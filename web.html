@@ -15,7 +15,7 @@ button.small{padding:6px 12px;font-size:13px}
 .row{display:flex;gap:8px;align-items:center}.row>*{flex:1}
 .chip{display:inline-block;padding:6px 12px;border:1px solid #e5c9d1;border-radius:999px;margin:3px;cursor:pointer;font-size:14px;background:#fff}
 .chip.on{background:#ff4d7e;color:#fff;border-color:#ff4d7e}
-.win{padding:12px;border:1px solid #f3d7de;border-radius:12px;margin:8px 0;background:#fff;cursor:pointer}
+.avatar{width:48px;height:48px;border-radius:50%;object-fit:cover;flex:0 0 48px}.avatarFallback{width:48px;height:48px;border-radius:50%;background:#ff4d7e;color:#fff;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:700;flex:0 0 48px}.win{display:flex;gap:12px;align-items:center;padding:12px;border:1px solid #f3d7de;border-radius:12px;margin:8px 0;background:#fff;cursor:pointer}
 .msg{max-width:82%;padding:9px 12px;border-radius:14px;margin:6px 0;white-space:pre-wrap;word-break:break-word}
 .her{background:#fff;border:1px solid #eee;margin-right:auto}
 .me{background:#ffe3ec;margin-left:auto}
@@ -44,7 +44,7 @@ img.preview{max-width:100%;border-radius:10px;margin:6px 0}
 <div id="main" class="hide">
   <section id="tab-windows">
     <div class="card"><b>新建聊天窗口</b><div class="sub">每个女生一个窗口，你自己备注，不会串话。</div>
-      <input id="newRemark" placeholder="备注，如：小雨-探探">
+      <input id="newRemark" placeholder="备注，如：小雨-探探"><textarea id="newProfile" rows="2" placeholder="她的资料（可选）：性格、喜好、情况，写得越细回复越准"></textarea>
       <button id="createWin">新建窗口</button><div id="winMsg"></div>
     </div>
     <div id="winList"></div>
@@ -53,6 +53,11 @@ img.preview{max-width:100%;border-radius:10px;margin:6px 0}
   <section id="tab-chat" class="hide">
     <div class="row"><button class="ghost small" id="backBtn" style="flex:0 0 90px">← 窗口</button>
     <b id="chatTitle"></b></div>
+    <div class="card"><b>她的资料</b><div class="sub">头像和资料只帮达令更懂她，回复更准。</div>
+      <div class="row" style="align-items:center"><span id="profileAvatar"></span>
+      <input id="avatarFile" type="file" accept="image/*"></div>
+      <textarea id="profileNotes" rows="3" placeholder="性格 / 喜好 / 情况，如：慢热，喜欢猫和奶茶，最近在准备考试"></textarea>
+      <button id="saveProfile" class="small">保存资料</button><div id="profileMsg"></div></div>
     <div id="history"></div>
     <div class="card">
       <b>她说了</b><textarea id="herMsg" rows="2" placeholder="把她刚说的话粘贴到这里"></textarea>
@@ -105,12 +110,38 @@ async function refreshStatus(){const {data,error}=await sb.rpc("my_status"); if(
   $("statusbar").textContent=`${data.email} · ${tierName}${data.expires_at&&data.tier!=="free"?"（到期 "+data.expires_at.slice(0,10)+"）":""} · 窗口 ${data.window_count}/${data.window_limit>9999?"不限":data.window_limit} · 今日 ${data.today_used}/${data.daily_limit} 次`;
 }
 
+function avatarHtml(w,size){const st=size?` style="width:${size}px;height:${size}px;flex-basis:${size}px"`:"";
+  return w.avatar_url?`<img class="avatar"${st} src="${w.avatar_url.replace(/"/g,"&quot;")}">`
+    :`<span class="avatarFallback"${st}>${(w.remark||"?").slice(0,1).replace(/</g,"&lt;")}</span>`;}
+let winCache={};
 async function loadWindows(){const {data}=await sb.from("chat_windows").select("*").order("updated_at",{ascending:false});
-  $("winList").innerHTML=(data||[]).map(w=>`<div class="win" data-id="${w.id}" data-remark="${w.remark.replace(/"/g,"&quot;")}"><b>${w.remark}</b><div class="sub">点开继续聊</div></div>`).join("")||'<div class="sub">还没有窗口，先新建一个。</div>';
-  document.querySelectorAll(".win").forEach(el=>el.onclick=()=>openWin(el.dataset.id,el.dataset.remark));}
+  winCache={};(data||[]).forEach(w=>winCache[w.id]=w);
+  $("winList").innerHTML=(data||[]).map(w=>`<div class="win" data-id="${w.id}">${avatarHtml(w)}<span><b>${w.remark.replace(/</g,"&lt;")}</b><div class="sub">${w.profile_notes?w.profile_notes.replace(/</g,"&lt;").slice(0,40):"点开继续聊"}</div></span></div>`).join("")||'<div class="sub">还没有窗口，先新建一个。</div>';
+  document.querySelectorAll(".win").forEach(el=>el.onclick=()=>openWin(winCache[el.dataset.id]));}
 
-async function openWin(id,remark){curWin={id,remark};$("chatTitle").textContent=remark;$("result").innerHTML="";
+async function openWin(w){curWin=w;$("chatTitle").textContent=w.remark;$("result").innerHTML="";
+  $("profileAvatar").innerHTML=avatarHtml(w,64);$("profileNotes").value=w.profile_notes||"";$("profileMsg").innerHTML="";
   showTab("chat");loadHistory();}
+$("avatarFile").onchange=async e=>{const f=e.target.files[0];if(!f||!curWin)return;
+  $("profileMsg").innerHTML="头像上传中…";
+  try{const bmp=await createImageBitmap(f);const scale=Math.min(1,256/Math.max(bmp.width,bmp.height));
+    const c=document.createElement("canvas");c.width=Math.round(bmp.width*scale);c.height=Math.round(bmp.height*scale);
+    c.getContext("2d").drawImage(bmp,0,0,c.width,c.height);
+    const blob=await new Promise(r=>c.toBlob(r,"image/jpeg",0.85));
+    const {data:{user}}=await sb.auth.getUser();
+    const path=`${user.id}/${curWin.id}.jpg`;
+    const {error}=await sb.storage.from("avatars").upload(path,blob,{upsert:true,contentType:"image/jpeg"});
+    if(error)throw error;
+    const url=sb.storage.from("avatars").getPublicUrl(path).data.publicUrl+"?t="+Date.now();
+    const {error:e2}=await sb.from("chat_windows").update({avatar_url:url}).eq("id",curWin.id);
+    if(e2)throw e2;curWin.avatar_url=url;$("profileAvatar").innerHTML=avatarHtml(curWin,64);
+    $("profileMsg").innerHTML='<span class="ok">头像已保存</span>';
+  }catch(err){$("profileMsg").innerHTML='<span class="err">头像上传失败：'+err.message+'</span>';}};
+$("saveProfile").onclick=async()=>{if(!curWin)return;
+  const notes=$("profileNotes").value.trim();
+  const {error}=await sb.from("chat_windows").update({profile_notes:notes}).eq("id",curWin.id);
+  if(error){$("profileMsg").innerHTML='<span class="err">保存失败：'+error.message+'</span>';return;}
+  curWin.profile_notes=notes;$("profileMsg").innerHTML='<span class="ok">资料已保存，达令记住了</span>';};
 async function loadHistory(){if(!curWin)return;
   const {data}=await sb.from("window_messages").select("*").eq("window_id",curWin.id).order("created_at").limit(100);
   $("history").innerHTML=(data||[]).map(m=>`<div class="msg ${m.sender}">${m.content.replace(/</g,"&lt;")}</div>`).join("");}
@@ -119,9 +150,9 @@ $("backBtn").onclick=()=>{showTab("windows");loadWindows();};
 $("createWin").onclick=async()=>{const remark=$("newRemark").value.trim();
   if(!remark){$("winMsg").innerHTML='<span class="err">先填备注</span>';return;}
   const {data:{user}}=await sb.auth.getUser();
-  const {data,error}=await sb.from("chat_windows").insert({user_id:user.id,remark}).select().single();
+  const {data,error}=await sb.from("chat_windows").insert({user_id:user.id,remark,profile_notes:$("newProfile").value.trim()}).select().single();
   if(error){$("winMsg").innerHTML=`<span class="err">${error.message.includes("上限")?error.message:"新建失败："+error.message}</span>`;return;}
-  $("newRemark").value="";$("winMsg").innerHTML="";await refreshStatus();openWin(data.id,data.remark);};
+  $("newRemark").value="";$("newProfile").value="";$("winMsg").innerHTML="";await refreshStatus();openWin(data);};
 
 $("shot").onchange=e=>{const f=e.target.files[0];if(!f)return;
   const r=new FileReader();r.onload=()=>{shotB64=r.result.split(",")[1];
