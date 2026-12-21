@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>达令代聊助手 · 管理后台</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:#fff5f7;color:#222}
+.wrap{width:100%;max-width:720px;margin:0 auto;padding:16px 14px 60px}
+@media(min-width:768px){.wrap{max-width:960px;padding:24px 24px 70px}h1{font-size:30px}}
+@media(max-width:380px){.wrap{padding:12px 10px 50px}h1{font-size:21px}}
+h1{font-size:24px;margin:8px 0 2px}.sub{color:#888;font-size:13px;margin-bottom:14px}
+.card{background:#fff;border:1px solid #f3d7de;border-radius:14px;padding:14px;margin-bottom:12px}
+input,select{width:100%;padding:11px;border:1px solid #e5c9d1;border-radius:10px;font-size:16px;margin:6px 0;background:#fff}
+button{background:#ff4d7e;color:#fff;border:0;border-radius:10px;padding:11px 16px;font-size:15px;cursor:pointer}
+button.ghost{background:#fff;color:#ff4d7e;border:1px solid #ff4d7e}
+button.small{padding:6px 12px;font-size:13px;white-space:nowrap}
+.row{display:flex;gap:8px;align-items:center}.row>*{flex:1}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+@media(min-width:640px){.stats{grid-template-columns:repeat(4,1fr)}}
+.stat{background:#fff;border:1px solid #f3d7de;border-radius:14px;padding:14px;text-align:center}
+.stat .num{font-size:28px;font-weight:800;color:#ff4d7e}
+.stat .lab{color:#888;font-size:13px;margin-top:2px}
+.win{border:1px solid #f3d7de;border-radius:12px;padding:12px;margin:8px 0;background:#fff;cursor:pointer}
+.msg{max-width:82%;padding:9px 12px;border-radius:14px;margin:6px 0;white-space:pre-wrap;word-break:break-word}
+.her{background:#fff;border:1px solid #eee;margin-right:auto}
+.me{background:#ffe3ec;margin-left:auto}
+.opt{border:1px solid #f3d7de;border-radius:12px;padding:12px;margin:8px 0;background:#fff}
+.tag{color:#ff4d7e;font-size:12px;font-weight:700}
+.hide{display:none}.err{color:#d33;font-size:14px}.ok{color:#2a9d4a;font-size:14px}
+.tablewrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{width:100%;border-collapse:collapse;font-size:13px;min-width:640px}
+td,th{border-bottom:1px solid #f0e0e5;padding:7px 4px;text-align:left;word-break:break-all;vertical-align:middle}
+.badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;background:#ffe3ec;color:#ff4d7e;white-space:nowrap}
+.badge.free{background:#f1f1f1;color:#888}
+</style></head><body><div class="wrap">
+<h1>🛠️ 达令管理后台</h1>
+<div class="sub">用户、会员、用量和聊天记录，都在这里管。</div>
+<div id="statusbar" class="sub"></div>
+
+<div id="auth" class="card">
+  <b>管理员登录</b>
+  <input id="email" type="email" placeholder="管理员邮箱" autocomplete="username">
+  <input id="password" type="password" placeholder="密码" autocomplete="current-password">
+  <button id="loginBtn" style="width:100%">登录</button>
+  <div id="authMsg"></div>
+</div>
+
+<div id="denied" class="card hide">
+  <b>🚫 无管理员权限</b>
+  <p class="sub">这个账号不是管理员，进不了后台。请换管理员账号登录。</p>
+  <button class="ghost small" id="deniedLogout">退出，换账号</button>
+</div>
+
+<div id="main" class="hide">
+  <div class="stats">
+    <div class="stat"><div class="num" id="stTotal">-</div><div class="lab">总用户</div></div>
+    <div class="stat"><div class="num" id="stPaid">-</div><div class="lab">付费用户</div></div>
+    <div class="stat"><div class="num" id="stToday">-</div><div class="lab">今日总用量（次）</div></div>
+    <div class="stat"><div class="num" id="stAll">-</div><div class="lab">累计建议（次）</div></div>
+  </div>
+  <div style="height:12px"></div>
+
+  <div class="card"><b>开通 / 续费会员</b>
+    <input id="admEmail" placeholder="用户注册邮箱">
+    <div class="row">
+      <select id="admTier">
+        <option value="standard">标准版 ¥99</option>
+        <option value="pro">专业版 ¥199</option>
+        <option value="free">取消会员（免费）</option>
+      </select>
+      <input id="admDays" type="number" value="30" min="1" placeholder="天数">
+    </div>
+    <button id="admSet">开通</button>
+    <div id="admMsg"></div>
+  </div>
+
+  <div class="card">
+    <div class="row"><b>用户列表</b>
+      <button class="ghost small" id="refreshBtn" style="flex:0 0 80px">刷新</button>
+    </div>
+    <input id="search" placeholder="搜邮箱…">
+    <div class="tablewrap"><div id="admUsers">加载中…</div></div>
+  </div>
+
+  <div class="card hide" id="admRecordsCard">
+    <div class="row"><b id="admRecordsTitle">聊天记录</b>
+      <button class="ghost small hide" id="backWins" style="flex:0 0 110px">← 返回窗口</button>
+    </div>
+    <div id="admRecords"></div>
+  </div>
+
+  <div style="text-align:center;margin-top:16px">
+    <button class="ghost small" id="logoutBtn">退出登录</button>
+  </div>
+</div>
+</div>
+
+<script>
+const sb = supabase.createClient("https://kdxveegbjsvdtcgrmtan.supabase.co", "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtkeHZlZWdianN2ZHRjZ3JtdGFuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc4NDI3NDcsImV4cCI6MjExMzQxODc0N30.90WMdSuY9ItYHBGHYOgUaPve7c249drVaLPvkxgzJoY");
+const $ = id => document.getElementById(id);
+const esc = t => String(t ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+let users = [], curEmail = null;
+
+const tierName = t => ({free:"免费版",standard:"标准版",pro:"专业版"}[t] || t);
+
+async function enterAdmin(){
+  const {data,error} = await sb.rpc("my_status");
+  if(error || !data){
+    $("authMsg").innerHTML = '<span class="err">读取账号状态失败，请重新登录</span>';
+    return;
+  }
+  $("auth").classList.add("hide");
+  if(!data.is_admin){
+    $("statusbar").textContent = data.email;
+    $("denied").classList.remove("hide");
+    $("main").classList.add("hide");
+    return;
+  }
+  $("denied").classList.add("hide");
+  $("main").classList.remove("hide");
+  $("statusbar").textContent = data.email + " · 管理员";
+  loadAdmin();
+}
+
+async function loadAdmin(){
+  const {data,error} = await sb.rpc("admin_list_users");
+  if(error){
+    $("admUsers").innerHTML = '<span class="err">' + esc(error.message) + '</span>';
+    return;
+  }
+  users = data || [];
+  $("stTotal").textContent = users.length;
+  $("stPaid").textContent = users.filter(u => u.effective_tier !== "free").length;
+  $("stToday").textContent = users.reduce((s,u) => s + (u.today_used || 0), 0);
+  $("stAll").textContent = users.reduce((s,u) => s + (u.total_suggestions || 0), 0);
+  renderUsers();
+}
+
+function renderUsers(){
+  const kw = $("search").value.trim().toLowerCase();
+  const list = users.filter(u => !kw || (u.email || "").toLowerCase().includes(kw));
+  if(!list.length){
+    $("admUsers").innerHTML = '<div class="sub">没有符合的用户。</div>';
+    return;
+  }
+  $("admUsers").innerHTML =
+    "<table><tr><th>邮箱</th><th>档位</th><th>到期</th><th>窗口</th><th>今日</th><th>总用量</th><th></th></tr>" +
+    list.map(u => `<tr>
+      <td>${esc(u.email)}${u.is_admin ? "（管理员）" : ""}</td>
+      <td><span class="badge${u.effective_tier === "free" ? " free" : ""}">${tierName(u.effective_tier)}</span></td>
+      <td>${u.expires_at ? u.expires_at.slice(0,10) : "-"}</td>
+      <td>${u.window_count}</td>
+      <td>${u.today_used}</td>
+      <td>${u.total_suggestions}</td>
+      <td><button class="small ghost" onclick="admWindows('${esc(u.email).replace(/'/g,"\\'")}')">看记录</button></td>
+    </tr>`).join("") + "</table>";
+}
+$("search").oninput = renderUsers;
+$("refreshBtn").onclick = loadAdmin;
+
+window.admWindows = async email => {
+  curEmail = email;
+  $("admRecordsCard").classList.remove("hide");
+  $("backWins").classList.add("hide");
+  $("admRecordsTitle").textContent = "聊天记录 · " + email;
+  $("admRecords").innerHTML = "加载中…";
+  $("admRecordsCard").scrollIntoView({behavior:"smooth"});
+  const {data,error} = await sb.rpc("admin_list_windows",{p_email:email});
+  if(error){
+    $("admRecords").innerHTML = '<span class="err">' + esc(error.message) + '</span>';
+    return;
+  }
+  $("admRecords").innerHTML = (data || []).map(w =>
+    `<div class="win" onclick="admMessages('${w.id}')">
+      <b>${esc(w.remark)}</b>
+      <div class="sub">${w.message_count} 条消息 · ${w.suggestion_count} 次建议 · ${w.created_at.slice(0,10)} 建 · 点开看</div>
+    </div>`).join("") || '<div class="sub">这个用户还没有窗口。</div>';
+};
+
+window.admMessages = async wid => {
+  $("admRecords").innerHTML = "加载中…";
+  const {data,error} = await sb.rpc("admin_window_messages",{p_window_id:wid});
+  if(error){
+    $("admRecords").innerHTML = '<span class="err">' + esc(error.message) + '</span>';
+    return;
+  }
+  $("backWins").classList.remove("hide");
+  $("admRecordsTitle").textContent = "聊天记录 · " + data.window.email + " · " + data.window.remark;
+  const msgs = (data.messages || []).map(m =>
+    `<div class="msg ${m.sender}">${esc(m.content)}
+      <div class="sub">${m.sender === "her" ? "她" : "我"} · ${m.created_at.slice(5,16).replace("T"," ")}</div>
+    </div>`).join("") || '<div class="sub">暂无消息。</div>';
+  const sugs = (data.suggestions || []).map(sg =>
+    `<div class="opt"><span class="tag">建议记录 · ${esc(sg.intent || "自由")} · ${sg.created_at.slice(5,16).replace("T"," ")}</span>
+      ${sg.her_message ? `<p>她说：${esc(sg.her_message)}</p>` : ""}
+      ${sg.analysis ? `<p>🔍 ${esc(sg.analysis)}</p>` : ""}
+      ${(sg.options || []).map((o,i) =>
+        `<p>${i === sg.chosen_index ? "✅ " : ""}<span class="tag">${esc(o.tag)}</span> ${esc(o.text)}</p>`).join("")}
+    </div>`).join("");
+  $("admRecords").innerHTML = msgs +
+    (sugs ? '<b style="display:block;margin:12px 0 4px">建议记录（✅为用户选用的）</b>' + sugs : "");
+};
+$("backWins").onclick = () => { if(curEmail) admWindows(curEmail); };
+
+$("admSet").onclick = async () => {
+  const email = $("admEmail").value.trim();
+  if(!email){
+    $("admMsg").innerHTML = '<span class="err">先填用户邮箱</span>';
+    return;
+  }
+  const {data,error} = await sb.rpc("admin_set_membership",{
+    p_email: email,
+    p_tier: $("admTier").value,
+    p_days: parseInt($("admDays").value) || 30
+  });
+  $("admMsg").innerHTML = error
+    ? `<span class="err">${esc(error.message)}</span>`
+    : `<span class="ok">已开通：${esc(data.email)} ${tierName(data.tier)} 到期 ${data.expires_at ? data.expires_at.slice(0,10) : "-"}</span>`;
+  if(!error) loadAdmin();
+};
+
+$("loginBtn").onclick = async () => {
+  const {error} = await sb.auth.signInWithPassword({
+    email: $("email").value.trim(),
+    password: $("password").value
+  });
+  if(error){
+    $("authMsg").innerHTML = '<span class="err">登录失败：邮箱或密码不对</span>';
+    return;
+  }
+  enterAdmin();
+};
+$("password").addEventListener("keydown", e => { if(e.key === "Enter") $("loginBtn").click(); });
+
+async function logout(){ await sb.auth.signOut(); location.reload(); }
+$("logoutBtn").onclick = logout;
+$("deniedLogout").onclick = logout;
+
+sb.auth.getSession().then(({data}) => { if(data.session) enterAdmin(); });
+</script></body></html>
