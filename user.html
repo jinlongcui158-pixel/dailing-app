@@ -28,6 +28,9 @@ button.small{padding:6px 12px;font-size:13px}
 table{width:100%;border-collapse:collapse;font-size:13px}td,th{border-bottom:1px solid #f0e0e5;padding:7px 4px;text-align:left;word-break:break-all}
 .price{font-size:26px;font-weight:800;color:#ff4d7e}
 img.preview{max-width:100%;border-radius:10px;margin:6px 0}
+.histSug{background:#fff;border:1px dashed #f3b8ca;border-radius:12px;padding:10px 12px;margin:8px 0}
+.histOpt{border-top:1px solid #f7e3ea;padding:7px 0}.histOpt p{margin:4px 0}
+.chosenMark{color:#2a9d4a;font-size:12px;font-weight:700}.histTime{color:#aaa;font-size:12px}
 </style></head><body><div class="wrap">
 <h1>💌 达令代聊助手</h1>
 <div class="sub">她说一句，达令帮你想三句。不油腻、不翻车，你自己选一句发。</div>
@@ -94,7 +97,7 @@ img.preview{max-width:100%;border-radius:10px;margin:6px 0}
 <script>
 const sb = supabase.createClient("https://kdxveegbjsvdtcgrmtan.supabase.co", "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtkeHZlZWdianN2ZHRjZ3JtdGFuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc4NDI3NDcsImV4cCI6MjExMzQxODc0N30.90WMdSuY9ItYHBGHYOgUaPve7c249drVaLPvkxgzJoY");
 const $ = id => document.getElementById(id);
-let status=null, curWin=null, intent="自由", shotB64=null, lastSug=null;
+let status=null, curWin=null, intent="自由", shotB64=null, lastSug=null, histSugCache={};
 const INTENTS=["自由","邀约","关心","幽默","推进","化解尴尬"];
 $("intents").innerHTML = INTENTS.map(i=>`<span class="chip${i===intent?' on':''}" data-i="${i}">${i}</span>`).join("");
 document.querySelectorAll("#intents .chip").forEach(c=>c.onclick=()=>{intent=c.dataset.i;
@@ -119,7 +122,7 @@ async function loadWindows(){const {data}=await sb.from("chat_windows").select("
   $("winList").innerHTML=(data||[]).map(w=>`<div class="win" data-id="${w.id}">${avatarHtml(w)}<span><b>${w.remark.replace(/</g,"&lt;")}</b><div class="sub">${w.profile_notes?w.profile_notes.replace(/</g,"&lt;").slice(0,40):"点开继续聊"}</div></span></div>`).join("")||'<div class="sub">还没有窗口，先新建一个。</div>';
   document.querySelectorAll(".win").forEach(el=>el.onclick=()=>openWin(winCache[el.dataset.id]));}
 
-async function openWin(w){curWin=w;$("chatTitle").textContent=w.remark;$("result").innerHTML="";
+async function openWin(w){curWin=w;lastSug=null;$("chatTitle").textContent=w.remark;$("result").innerHTML="";
   $("profileAvatar").innerHTML=avatarHtml(w,64);$("profileNotes").value=w.profile_notes||"";$("profileMsg").innerHTML="";
   showTab("chat");loadHistory();}
 $("avatarFile").onchange=async e=>{const f=e.target.files[0];if(!f||!curWin)return;
@@ -142,9 +145,31 @@ $("saveProfile").onclick=async()=>{if(!curWin)return;
   const {error}=await sb.from("chat_windows").update({profile_notes:notes}).eq("id",curWin.id);
   if(error){$("profileMsg").innerHTML='<span class="err">保存失败：'+error.message+'</span>';return;}
   curWin.profile_notes=notes;$("profileMsg").innerHTML='<span class="ok">资料已保存，达令记住了</span>';};
+function esc(t){return String(t??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
+function fmtTime(iso){if(!iso)return "";const d=new Date(iso);return `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`;}
 async function loadHistory(){if(!curWin)return;
-  const {data}=await sb.from("window_messages").select("*").eq("window_id",curWin.id).order("created_at").limit(100);
-  $("history").innerHTML=(data||[]).map(m=>`<div class="msg ${m.sender}">${m.content.replace(/</g,"&lt;")}</div>`).join("");}
+  const [msgRes,sugRes]=await Promise.all([
+    sb.from("window_messages").select("*").eq("window_id",curWin.id).order("created_at").limit(200),
+    sb.from("suggestions").select("id,her_message,intent,analysis,options,chosen_index,created_at").eq("window_id",curWin.id).order("created_at").limit(100)]);
+  histSugCache={};(sugRes.data||[]).forEach(x=>histSugCache[x.id]=x);
+  const items=[...(msgRes.data||[]).map(m=>({t:m.created_at,k:0,html:`<div class="msg ${m.sender}">${esc(m.content)}<div class="histTime">${m.sender==="her"?"她":"我"} · ${fmtTime(m.created_at)}</div></div>`})),
+    ...(sugRes.data||[]).filter(x=>!lastSug||x.id!==lastSug.suggestion_id).map(x=>({t:x.created_at,k:1,html:
+      `<div class="histSug"><b>🔍 潜台词分析</b> <span class="histTime">${fmtTime(x.created_at)}${x.intent?" · "+esc(x.intent):""}</span><p>${esc(x.analysis)}</p>`+
+      (Array.isArray(x.options)?x.options:[]).map((o,i)=>`<div class="histOpt"><span class="tag">${esc(o.tag)}</span>${x.chosen_index===i?' <span class="chosenMark">✓ 已选用</span>':""}<p>${esc(o.text)}</p><button class="small ghost" onclick="copyHist('${x.id}',${i})">复制这条</button></div>`).join("")+"</div>"}))];
+  items.sort((a,b)=>a.t<b.t?-1:a.t>b.t?1:a.k-b.k);
+  $("history").innerHTML=items.length?'<div class="sub">历史记录（自动保存）</div>'+items.map(x=>x.html).join("")
+    :'<div class="sub">暂无历史记录，投喂一次就会自动保存到这个窗口。</div>';}
+async function saveChosen(suggestionId,text,i,alreadyIndex){
+  if(alreadyIndex===i)return true;
+  if(suggestionId){const {error}=await sb.from("suggestions").update({chosen_index:i}).eq("id",suggestionId);if(error)return false;}
+  const {data:{user}}=await sb.auth.getUser();if(!user)return false;
+  const {error}=await sb.from("window_messages").insert({window_id:curWin.id,user_id:user.id,sender:"me",content:text,source:"chosen"});
+  return !error;}
+window.copyHist=async(sid,i)=>{const s=histSugCache[sid];if(!s||!s.options[i])return;
+  await copyText(s.options[i].text);
+  const ok=await saveChosen(sid,s.options[i].text,i,s.chosen_index);
+  if(ok){s.chosen_index=i;$("genMsg").innerHTML='<span class="ok">已复制，已自动保存到这个窗口的历史</span>';loadHistory();}
+  else $("genMsg").innerHTML='<span class="err">已复制，但保存历史失败，请稍后再试</span>';};
 $("backBtn").onclick=()=>{showTab("windows");loadWindows();};
 
 $("createWin").onclick=async()=>{const remark=$("newRemark").value.trim();
@@ -174,18 +199,19 @@ $("genBtn").onclick=async()=>{if(!curWin){$("genMsg").innerHTML='<span class="er
       <p>${o.text.replace(/</g,"&lt;")}</p>
       <div class="row"><button class="small" onclick="choose(${i})">就发这条（复制）</button>
       <button class="small ghost" onclick="copyOnly(${i})">只复制</button></div></div>`).join("");
+  $("genMsg").innerHTML='<span class="ok">已自动保存到这个窗口的历史</span>';
   $("herMsg").value="";$("myMsg").value="";shotB64=null;$("shot").value="";
   $("shotPreview").classList.add("hide");loadHistory();refreshStatus();};
 
 async function copyText(t){try{await navigator.clipboard.writeText(t);}catch(e){
   const ta=document.createElement("textarea");ta.value=t;document.body.appendChild(ta);
   ta.select();document.execCommand("copy");ta.remove();}}
-window.copyOnly=async i=>{await copyText(lastSug.options[i].text);$("genMsg").innerHTML='<span class="ok">已复制，去粘贴发送吧</span>';};
-window.choose=async i=>{const text=lastSug.options[i].text;await copyText(text);
-  if(lastSug.suggestion_id) await sb.from("suggestions").update({chosen_index:i}).eq("id",lastSug.suggestion_id);
-  const {data:{user}}=await sb.auth.getUser();
-  await sb.from("window_messages").insert({window_id:curWin.id,user_id:user.id,sender:"me",content:text,source:"chosen"});
-  $("genMsg").innerHTML='<span class="ok">已复制，去粘贴发送吧</span>';loadHistory();};
+async function pickReply(i){const text=lastSug.options[i].text;await copyText(text);
+  const ok=await saveChosen(lastSug.suggestion_id,text,i,lastSug._savedIndex);
+  if(ok){lastSug._savedIndex=i;$("genMsg").innerHTML='<span class="ok">已复制，已自动保存到这个窗口的历史，去粘贴发送吧</span>';loadHistory();}
+  else $("genMsg").innerHTML='<span class="err">已复制，但保存历史失败，请稍后再试</span>';}
+window.copyOnly=pickReply;
+window.choose=pickReply;
 
 async function enterApp(){$("auth").classList.add("hide");$("main").classList.remove("hide");
   $("tabs").classList.remove("hide");await refreshStatus();loadWindows();}
