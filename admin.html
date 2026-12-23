@@ -76,7 +76,7 @@ td,th{border-bottom:1px solid #f0e0e5;padding:7px 4px;text-align:left;word-break
 
   <div class="card">
     <div class="row"><b>用户列表</b>
-      <button class="ghost small" id="refreshBtn" style="flex:0 0 80px">刷新</button>
+      <button class="ghost small" id="refreshBtn" style="flex:0 0 80px">刷新</button><button class="ghost small" id="updateBtn" style="flex:0 0 80px">更新页面</button>
     </div>
     <input id="search" placeholder="搜邮箱…">
     <div class="tablewrap"><div id="admUsers">加载中…</div></div>
@@ -135,7 +135,8 @@ async function loadAdmin(){
     </div>`).join("");
 }
 $("search").oninput = renderUsers;
-$("refreshBtn").onclick = loadAdmin;
+$("refreshBtn").onclick = async () => { await loadAdmin(); };
+$("updateBtn").onclick = () => { location.href = location.pathname + "?v=" + Date.now(); };
 
 window.admWindows = async email => {
   curEmail = email;
