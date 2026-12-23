@@ -99,6 +99,7 @@ td,th{border-bottom:1px solid #f0e0e5;padding:7px 4px;text-align:left;word-break
 const sb = supabase.createClient("https://kdxveegbjsvdtcgrmtan.supabase.co", "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtkeHZlZWdianN2ZHRjZ3JtdGFuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc4NDI3NDcsImV4cCI6MjExMzQxODc0N30.90WMdSuY9ItYHBGHYOgUaPve7c249drVaLPvkxgzJoY");
 const $ = id => document.getElementById(id);
 const esc = t => String(t ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+function fmtTime(ts){if(!ts)return "-";const d=new Date(ts);if(isNaN(d))return String(ts).slice(0,16).replace("T"," ");const p=n=>String(n).padStart(2,"0");return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate())+" "+p(d.getHours())+":"+p(d.getMinutes());}
 let users = [], curEmail = null;
 
 const tierName = t => ({free:"免费版",standard:"标准版",pro:"专业版"}[t] || t);
@@ -144,9 +145,10 @@ function renderUsers(){
     return;
   }
   $("admUsers").innerHTML =
-    "<table><tr><th>邮箱</th><th>档位</th><th>到期</th><th>窗口</th><th>今日</th><th>总用量</th><th></th></tr>" +
+    "<table><tr><th>邮箱</th><th>注册时间</th><th>档位</th><th>到期</th><th>窗口</th><th>今日用了</th><th>总共用了</th><th></th></tr>" +
     list.map(u => `<tr>
       <td>${esc(u.email)}${u.is_admin ? "（管理员）" : ""}</td>
+      <td>${fmtTime(u.created_at)}</td>
       <td><span class="badge${u.effective_tier === "free" ? " free" : ""}">${tierName(u.effective_tier)}</span></td>
       <td>${u.expires_at ? u.expires_at.slice(0,10) : "-"}</td>
       <td>${u.window_count}</td>
