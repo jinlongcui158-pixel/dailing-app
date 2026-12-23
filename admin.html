@@ -104,6 +104,54 @@ input,select,button,.badge{-webkit-backdrop-filter:blur(22px) saturate(190%);bac
 button{border:1px solid rgba(255,255,255,.55)!important}
 #logoutBtn{padding:10px 22px}
 @media(max-width:380px){.topbar{border-radius:26px;padding:12px 14px 9px}.userRow,.payRow{border-radius:22px;padding:11px 12px!important}}
+
+/* 微信胶囊列表（2026-12-23）：白胶囊+浅灰选中，照微信底栏 */
+.win,.opt,.histSug,.payMineRow{background:#fff!important;color:#111;
+ border:1px solid rgba(0,0,0,.08)!important;box-shadow:0 2px 10px rgba(0,0,0,.06),inset 0 1px 0 #fff!important;
+ -webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.win{border-radius:999px!important;padding:10px 12px 10px 14px!important;margin:10px 0!important}
+.win:active,.opt:active{background:#f2f2f2!important;transform:scale(.99)}
+.opt,.histSug{border-radius:36px!important;padding:16px 18px!important;margin:10px 0!important}
+.histOpt{background:#f7f7f7;border:1px solid rgba(0,0,0,.06);border-radius:28px;
+ padding:10px 14px!important;margin:8px 0;border-top:0!important}
+.msg{border-radius:28px!important;color:#111;box-shadow:0 2px 8px rgba(0,0,0,.05)!important;
+ -webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.msg.her{background:#fff!important;border:1px solid rgba(0,0,0,.08)!important}
+.msg.me{background:#ededed!important;border:1px solid rgba(0,0,0,.06)!important}
+.chip{background:#fff!important;color:#111!important;border:1px solid rgba(0,0,0,.10)!important;
+ border-radius:999px!important;padding:8px 16px!important;box-shadow:0 2px 8px rgba(0,0,0,.05);
+ -webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.chip.on{background:#ededed!important;color:#111!important;font-weight:700;border-color:rgba(0,0,0,.06)!important}
+.badge{background:#ededed!important;color:#111!important;border:1px solid rgba(0,0,0,.06)!important;border-radius:999px!important}
+.badge.free{background:#f1f1f1!important;color:#888!important}
+.delBtn{background:#f7f7f7!important;color:#d33!important;border:1px solid rgba(0,0,0,.08)!important;
+ border-radius:999px!important;box-shadow:none!important}
+
+.topbar{background:rgba(250,250,250,.94)!important;border:1px solid rgba(0,0,0,.09)!important;
+ border-radius:36px!important;box-shadow:0 6px 22px rgba(0,0,0,.10),inset 0 1px 0 #fff!important}
+.card{background:rgba(255,255,255,.94)!important;border:1px solid rgba(0,0,0,.08)!important;
+ border-radius:36px!important;box-shadow:0 4px 18px rgba(0,0,0,.07),inset 0 1px 0 #fff!important}
+.stat{background:#fff!important;border:1px solid rgba(0,0,0,.08)!important;border-radius:36px!important;
+ box-shadow:0 2px 10px rgba(0,0,0,.06),inset 0 1px 0 #fff!important;
+ -webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.stat .num{color:#111!important}
+.userRow,.payRow{background:#f7f7f7!important;color:#111;border:1px solid rgba(0,0,0,.07)!important;
+ border-radius:36px!important;padding:14px 18px!important;margin:10px 0!important;
+ box-shadow:inset 0 1px 0 #fff!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.userRow:active{background:#ededed!important}
+.win{background:#f7f7f7!important;border-radius:36px!important;padding:14px 18px!important}
+.opt{background:#f7f7f7!important}
+.tablewrap{background:#f7f7f7!important;border:1px solid rgba(0,0,0,.07)!important;border-radius:32px!important;
+ -webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-shadow:inset 0 1px 0 #fff!important}
+table{border-collapse:separate!important;border-spacing:0 8px!important}
+td,th{background:#fff!important;border:0!important;padding:10px 12px!important;
+ -webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+td:first-child,th:first-child{border-radius:999px 0 0 999px!important;padding-left:18px!important}
+td:last-child,th:last-child{border-radius:0 999px 999px 0!important;padding-right:18px!important}
+#payBadge{background:#fa5151!important;color:#fff!important;border:0!important}
+.userRow button.ghost,.payRow button.ghost,.win button.ghost{background:#fff!important;color:#111!important;
+ border:1px solid rgba(0,0,0,.10)!important;box-shadow:0 2px 8px rgba(0,0,0,.05)!important}
+@media(max-width:380px){.userRow,.payRow{border-radius:30px!important;padding:12px 14px!important}}
 </style></head><body><div class="wrap">
 <div class="topbar"><h1>🛠️ 达令管理后台</h1>
 <div class="sub">用户、会员、用量和聊天记录，都在这里管。</div>
