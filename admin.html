@@ -65,11 +65,12 @@ button.ghost{background:rgba(255,255,255,.5)!important;color:#ff4d7e!important;
 .price{background:linear-gradient(90deg,#ff4d7e,#a855f7);-webkit-background-clip:text;background-clip:text;color:transparent!important}
 .badge{background:rgba(255,255,255,.55)!important;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
  border:1px solid rgba(255,255,255,.85)}
-.tabs{left:50%!important;right:auto!important;transform:translateX(-50%);
- width:min(520px,calc(100% - 24px));bottom:calc(env(safe-area-inset-bottom) / 2)!important;
+#tabs.tabs{position:fixed!important;left:50%!important;right:auto!important;transform:translateX(-50%)!important;
+ width:min(520px,calc(100% - 24px))!important;bottom:calc(14px + env(safe-area-inset-bottom) / 2)!important;z-index:999!important;display:flex!important;
  background:rgba(255,255,255,.48)!important;border:1px solid rgba(255,255,255,.8)!important;
  -webkit-backdrop-filter:blur(28px) saturate(195%);backdrop-filter:blur(28px) saturate(195%);
  border-radius:999px!important;padding:5px;box-shadow:0 14px 36px rgba(150,80,160,.25),inset 0 1px 0 rgba(255,255,255,.95)}
+#tabs.tabs.hide{display:none!important}
 .tabs button{background:transparent!important;box-shadow:none;border-radius:999px!important;padding:11px 0!important}
 .tabs button.on{background:rgba(255,255,255,.75)!important;color:#ff4d7e!important;
  box-shadow:0 4px 14px rgba(190,90,140,.18),inset 0 1px 0 #fff}
