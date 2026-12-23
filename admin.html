@@ -32,6 +32,49 @@ table{width:100%;border-collapse:collapse;font-size:13px;min-width:640px}
 td,th{border-bottom:1px solid #f0e0e5;padding:7px 4px;text-align:left;word-break:break-all;vertical-align:middle}
 .badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;background:#ffe3ec;color:#ff4d7e;white-space:nowrap}
 .badge.free{background:#f1f1f1;color:#888}
+
+/* 悬浮液态玻璃（2026-12-23） */
+body{background:linear-gradient(160deg,#ffeef4 0%,#f3eaff 45%,#e6f4ff 100%);min-height:100dvh}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+ background:radial-gradient(420px 320px at 12% 8%,rgba(255,120,170,.38),transparent 65%),
+ radial-gradient(460px 360px at 88% 22%,rgba(150,120,255,.32),transparent 65%),
+ radial-gradient(520px 420px at 50% 96%,rgba(90,190,255,.30),transparent 65%)}
+.card,.win,.opt,.histSug,.stat{background:rgba(255,255,255,.52)!important;
+ -webkit-backdrop-filter:blur(24px) saturate(185%);backdrop-filter:blur(24px) saturate(185%);
+ border:1px solid rgba(255,255,255,.75)!important;border-radius:28px!important;
+ box-shadow:0 10px 32px rgba(190,90,140,.16),inset 0 1px 0 rgba(255,255,255,.9)}
+input,textarea,select{background:rgba(255,255,255,.55)!important;
+ -webkit-backdrop-filter:blur(18px) saturate(170%);backdrop-filter:blur(18px) saturate(170%);
+ border:1px solid rgba(255,255,255,.8)!important;border-radius:999px!important;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 4px 14px rgba(190,90,140,.10);outline:none}
+textarea{border-radius:24px!important}
+input:focus,textarea:focus,select:focus{border-color:rgba(255,77,126,.55)!important;box-shadow:0 0 0 3px rgba(255,77,126,.16)}
+button{border-radius:999px!important;background:linear-gradient(135deg,rgba(255,92,150,.92),rgba(176,92,255,.92))!important;
+ box-shadow:0 8px 20px rgba(255,77,150,.32),inset 0 1px 0 rgba(255,255,255,.55)}
+button:active{transform:scale(.97)}
+button.ghost{background:rgba(255,255,255,.5)!important;color:#ff4d7e!important;
+ -webkit-backdrop-filter:blur(18px) saturate(170%);backdrop-filter:blur(18px) saturate(170%);
+ border:1px solid rgba(255,255,255,.85)!important;box-shadow:0 6px 16px rgba(190,90,140,.14),inset 0 1px 0 rgba(255,255,255,.9)}
+.chip{background:rgba(255,255,255,.5)!important;border:1px solid rgba(255,255,255,.85)!important;
+ -webkit-backdrop-filter:blur(16px) saturate(170%);backdrop-filter:blur(16px) saturate(170%)}
+.chip.on{background:linear-gradient(135deg,rgba(255,92,150,.92),rgba(176,92,255,.92))!important;color:#fff!important}
+.msg{-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);
+ border:1px solid rgba(255,255,255,.75);border-radius:24px!important;box-shadow:0 6px 18px rgba(190,90,140,.12)}
+.msg.her{background:rgba(255,255,255,.58)!important}
+.msg.me{background:linear-gradient(135deg,rgba(255,140,180,.55),rgba(190,140,255,.55))!important}
+.price{background:linear-gradient(90deg,#ff4d7e,#a855f7);-webkit-background-clip:text;background-clip:text;color:transparent!important}
+.badge{background:rgba(255,255,255,.55)!important;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+ border:1px solid rgba(255,255,255,.85)}
+.tabs{left:50%!important;right:auto!important;transform:translateX(-50%);
+ width:min(520px,calc(100% - 24px));bottom:calc(env(safe-area-inset-bottom) / 2)!important;
+ background:rgba(255,255,255,.48)!important;border:1px solid rgba(255,255,255,.8)!important;
+ -webkit-backdrop-filter:blur(28px) saturate(195%);backdrop-filter:blur(28px) saturate(195%);
+ border-radius:999px!important;padding:5px;box-shadow:0 14px 36px rgba(150,80,160,.25),inset 0 1px 0 rgba(255,255,255,.95)}
+.tabs button{background:transparent!important;box-shadow:none;border-radius:999px!important;padding:11px 0!important}
+.tabs button.on{background:rgba(255,255,255,.75)!important;color:#ff4d7e!important;
+ box-shadow:0 4px 14px rgba(190,90,140,.18),inset 0 1px 0 #fff}
+.avatar,.avatarFallback{box-shadow:0 6px 16px rgba(255,77,150,.30),inset 0 1px 0 rgba(255,255,255,.6)}
+img.preview{border-radius:22px!important}
 </style></head><body><div class="wrap">
 <h1>🛠️ 达令管理后台</h1>
 <div class="sub">用户、会员、用量和聊天记录，都在这里管。</div>
@@ -59,6 +102,11 @@ td,th{border-bottom:1px solid #f0e0e5;padding:7px 4px;text-align:left;word-break
     <div class="stat"><div class="num" id="stAll">-</div><div class="lab">累计建议（次）</div></div>
   </div>
   <div style="height:12px"></div>
+
+  <div class="card" id="payCard"><b>待开通申请</b> <span class="badge hide" id="payBadge"></span> <button class="ghost small" id="payRefresh">刷新</button>
+    <div class="sub" style="margin:4px 0 8px">用户扫码付款后带截图提交的，点截图看大图，核对微信到账再点开通。有新的待开通这里会显示数量提醒。</div>
+    <div id="payList">加载中…</div><div id="payMsg"></div>
+  </div>
 
   <div class="card"><b>开通 / 续费会员</b>
     <input id="admEmail" placeholder="用户注册邮箱">
@@ -120,7 +168,7 @@ async function enterAdmin(){
   $("denied").classList.add("hide");
   $("main").classList.remove("hide");
   $("statusbar").textContent = data.email + " · 管理员";
-  loadAdmin();
+  loadAdmin(); loadPayRequests();
 }
 
 async function loadAdmin(){
@@ -239,4 +287,42 @@ $("logoutBtn").onclick = logout;
 $("deniedLogout").onclick = logout;
 
 sb.auth.getSession().then(({data}) => { if(data.session) enterAdmin(); });
+
+const PAY_NAMES={standard:"标准版 ¥99",pro:"专业版 ¥199"};
+const PAY_STATUS={pending:"待开通",approved:"已开通",rejected:"已驳回"};
+async function loadPayRequests(){
+  const {data,error}=await sb.rpc("admin_list_payment_requests");
+  if(error){$("payList").innerHTML='<span class="err">'+esc(error.message)+'</span>';return;}
+  const pending=(data||[]).filter(r=>r.status==="pending").length;
+  $("payBadge").textContent=pending?pending+" 条待开通":"";
+  $("payBadge").classList.toggle("hide",!pending);
+  document.title=pending?`(${pending}) 达令管理后台 · 待开通`:"达令代聊助手 · 管理后台";
+  if(!data.length){$("payList").innerHTML='<span class="sub">暂无申请</span>';return;}
+  const proofUrls={};
+  await Promise.all(data.filter(r=>r.proof_path).map(async r=>{
+    const {data:sd}=await sb.storage.from("payment-proofs").createSignedUrl(r.proof_path,3600);
+    if(sd)proofUrls[r.id]=sd.signedUrl;}));
+  $("payList").innerHTML=data.map(r=>`<div class="row" style="margin:8px 0;align-items:center">
+    ${proofUrls[r.id]?`<a href="${esc(proofUrls[r.id])}" target="_blank" rel="noopener" style="flex:0 0 auto"><img src="${esc(proofUrls[r.id])}" alt="付款截图" style="width:54px;height:54px;object-fit:cover;border-radius:10px"></a>`:'<span class="sub" style="flex:0 0 auto">无截图</span>'}
+    <span style="flex:1"><b>${esc(r.email)}</b><br><span class="sub">${PAY_NAMES[r.item]||r.item} · 应付 ¥${r.amount_yuan} · ${fmtTime(r.created_at)} · ${PAY_STATUS[r.status]||r.status}${r.status==="rejected"&&r.reject_reason?`<br><span class="err">驳回原因：${esc(r.reject_reason)}</span>`:""}</span></span>
+    ${r.status==="pending"?`<button class="small" data-pay-ok="${r.id}" style="flex:0 0 auto">开通</button>
+    <button class="ghost small" data-pay-no="${r.id}" style="flex:0 0 auto">驳回</button>`:""}
+  </div>`).join("");
+  const handle=async(id,approve)=>{
+    let reason=null;
+    if(approve){if(!confirm("确认已核对到账，开通这一条？"))return;}
+    else{
+      reason=prompt("驳回原因（用户端会看到，如：没查到到账 / 金额不对 / 截图看不清）：","");
+      if(reason===null)return;
+      reason=reason.trim();
+      if(!reason){$("payMsg").innerHTML='<span class="err">驳回要填原因，用户才知道为什么</span>';return;}
+    }
+    const {data,error}=await sb.rpc("admin_handle_payment_request",{p_id:id,p_approve:approve,p_reason:reason});
+    $("payMsg").innerHTML=error?'<span class="err">'+esc(error.message)+'</span>'
+      :`<span class="ok">${approve?"已开通":"已驳回"}：${esc(data.email)} ${PAY_NAMES[data.item]||data.item}${!approve&&data.reject_reason?"，原因："+esc(data.reject_reason):""}</span>`;
+    loadPayRequests();loadAdmin();};
+  document.querySelectorAll("[data-pay-ok]").forEach(b=>b.onclick=()=>handle(b.dataset.payOk,true));
+  document.querySelectorAll("[data-pay-no]").forEach(b=>b.onclick=()=>handle(b.dataset.payNo,false));
+}
+$("payRefresh").onclick=loadPayRequests;
 </script></body></html>

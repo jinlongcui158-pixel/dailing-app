@@ -32,6 +32,49 @@ img.preview{max-width:100%;border-radius:10px;margin:6px 0}
 .histOpt{border-top:1px solid #f7e3ea;padding:7px 0}.histOpt p{margin:4px 0}
 .chosenMark{color:#2a9d4a;font-size:12px;font-weight:700}.histTime{color:#aaa;font-size:12px}
 .delBtn{flex:0 0 auto;background:#fff;color:#d33;border:1px solid #f0b8c4;padding:6px 12px;font-size:13px}
+
+/* 悬浮液态玻璃（2026-12-23） */
+body{background:linear-gradient(160deg,#ffeef4 0%,#f3eaff 45%,#e6f4ff 100%);min-height:100dvh}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+ background:radial-gradient(420px 320px at 12% 8%,rgba(255,120,170,.38),transparent 65%),
+ radial-gradient(460px 360px at 88% 22%,rgba(150,120,255,.32),transparent 65%),
+ radial-gradient(520px 420px at 50% 96%,rgba(90,190,255,.30),transparent 65%)}
+.card,.win,.opt,.histSug,.stat{background:rgba(255,255,255,.52)!important;
+ -webkit-backdrop-filter:blur(24px) saturate(185%);backdrop-filter:blur(24px) saturate(185%);
+ border:1px solid rgba(255,255,255,.75)!important;border-radius:28px!important;
+ box-shadow:0 10px 32px rgba(190,90,140,.16),inset 0 1px 0 rgba(255,255,255,.9)}
+input,textarea,select{background:rgba(255,255,255,.55)!important;
+ -webkit-backdrop-filter:blur(18px) saturate(170%);backdrop-filter:blur(18px) saturate(170%);
+ border:1px solid rgba(255,255,255,.8)!important;border-radius:999px!important;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 4px 14px rgba(190,90,140,.10);outline:none}
+textarea{border-radius:24px!important}
+input:focus,textarea:focus,select:focus{border-color:rgba(255,77,126,.55)!important;box-shadow:0 0 0 3px rgba(255,77,126,.16)}
+button{border-radius:999px!important;background:linear-gradient(135deg,rgba(255,92,150,.92),rgba(176,92,255,.92))!important;
+ box-shadow:0 8px 20px rgba(255,77,150,.32),inset 0 1px 0 rgba(255,255,255,.55)}
+button:active{transform:scale(.97)}
+button.ghost{background:rgba(255,255,255,.5)!important;color:#ff4d7e!important;
+ -webkit-backdrop-filter:blur(18px) saturate(170%);backdrop-filter:blur(18px) saturate(170%);
+ border:1px solid rgba(255,255,255,.85)!important;box-shadow:0 6px 16px rgba(190,90,140,.14),inset 0 1px 0 rgba(255,255,255,.9)}
+.chip{background:rgba(255,255,255,.5)!important;border:1px solid rgba(255,255,255,.85)!important;
+ -webkit-backdrop-filter:blur(16px) saturate(170%);backdrop-filter:blur(16px) saturate(170%)}
+.chip.on{background:linear-gradient(135deg,rgba(255,92,150,.92),rgba(176,92,255,.92))!important;color:#fff!important}
+.msg{-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);
+ border:1px solid rgba(255,255,255,.75);border-radius:24px!important;box-shadow:0 6px 18px rgba(190,90,140,.12)}
+.msg.her{background:rgba(255,255,255,.58)!important}
+.msg.me{background:linear-gradient(135deg,rgba(255,140,180,.55),rgba(190,140,255,.55))!important}
+.price{background:linear-gradient(90deg,#ff4d7e,#a855f7);-webkit-background-clip:text;background-clip:text;color:transparent!important}
+.badge{background:rgba(255,255,255,.55)!important;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+ border:1px solid rgba(255,255,255,.85)}
+.tabs{left:50%!important;right:auto!important;transform:translateX(-50%);
+ width:min(520px,calc(100% - 24px));bottom:calc(env(safe-area-inset-bottom) / 2)!important;
+ background:rgba(255,255,255,.48)!important;border:1px solid rgba(255,255,255,.8)!important;
+ -webkit-backdrop-filter:blur(28px) saturate(195%);backdrop-filter:blur(28px) saturate(195%);
+ border-radius:999px!important;padding:5px;box-shadow:0 14px 36px rgba(150,80,160,.25),inset 0 1px 0 rgba(255,255,255,.95)}
+.tabs button{background:transparent!important;box-shadow:none;border-radius:999px!important;padding:11px 0!important}
+.tabs button.on{background:rgba(255,255,255,.75)!important;color:#ff4d7e!important;
+ box-shadow:0 4px 14px rgba(190,90,140,.18),inset 0 1px 0 #fff}
+.avatar,.avatarFallback{box-shadow:0 6px 16px rgba(255,77,150,.30),inset 0 1px 0 rgba(255,255,255,.6)}
+img.preview{border-radius:22px!important}
 </style></head><body><div class="wrap">
 <h1>💌 达令代聊助手</h1>
 <div class="sub">她说一句，达令帮你想三句。不油腻、不翻车，你自己选一句发。</div>
@@ -77,9 +120,28 @@ img.preview{max-width:100%;border-radius:10px;margin:6px 0}
 
   <section id="tab-member" class="hide">
     <div class="card"><b>免费版</b><div class="price">¥0</div>1 个窗口 · 每天 10 次建议</div>
-    <div class="card"><b>标准版</b><div class="price">¥99<span style="font-size:14px">/月</span></div>5 个窗口 · 每天 300 次建议</div>
-    <div class="card"><b>专业版</b><div class="price">¥199<span style="font-size:14px">/月</span></div>不限窗口 · 每天 1000 次建议</div>
-    <div class="card">开通方式：付款后联系管理员，把你的注册邮箱发过去，管理员手动开通，到账即生效。</div>
+    <div class="card payCard" data-item="standard"><div class="payHead" style="cursor:pointer"><b>标准版</b><div class="price">¥99<span style="font-size:14px">/月</span></div>5 个窗口 · 每天 300 次建议<div class="sub" style="margin-top:6px;color:#ff4d7e">点开付款开通 <span class="payChev">›</span></div></div>
+      <div class="payPanel hide" style="text-align:center;margin-top:12px">
+        <div class="sub">微信扫码付 <b style="color:#ff4d7e;font-size:18px">¥99</b>（1个月），<b>备注你的注册邮箱 + 标准版</b></div>
+        <img src="pay-qr.jpg" alt="微信收款码" style="width:220px;max-width:70vw;height:auto;border-radius:16px;background:#fff;padding:8px;box-sizing:border-box">
+        <div class="sub" style="font-size:12px">本机付款：长按保存图片，再到微信「扫一扫」从相册选取。个人收款码点开不能直接跳转付款。</div>
+        <div style="text-align:left"><div class="sub" style="margin:8px 0 2px">付完上传付款截图（必填，没付款不能提交）</div>
+        <input class="payProof" type="file" accept="image/*">
+        <button class="paySubmit" data-item="standard" style="width:100%">我已付款，提交开通申请</button>
+        <div class="payMsg" style="margin-top:6px"></div></div>
+      </div></div>
+    <div class="card payCard" data-item="pro"><div class="payHead" style="cursor:pointer"><b>专业版</b><div class="price">¥199<span style="font-size:14px">/月</span></div>不限窗口 · 每天 1000 次建议<div class="sub" style="margin-top:6px;color:#ff4d7e">点开付款开通 <span class="payChev">›</span></div></div>
+      <div class="payPanel hide" style="text-align:center;margin-top:12px">
+        <div class="sub">微信扫码付 <b style="color:#ff4d7e;font-size:18px">¥199</b>（1个月），<b>备注你的注册邮箱 + 专业版</b></div>
+        <img src="pay-qr.jpg" alt="微信收款码" style="width:220px;max-width:70vw;height:auto;border-radius:16px;background:#fff;padding:8px;box-sizing:border-box">
+        <div class="sub" style="font-size:12px">本机付款：长按保存图片，再到微信「扫一扫」从相册选取。个人收款码点开不能直接跳转付款。</div>
+        <div style="text-align:left"><div class="sub" style="margin:8px 0 2px">付完上传付款截图（必填，没付款不能提交）</div>
+        <input class="payProof" type="file" accept="image/*">
+        <button class="paySubmit" data-item="pro" style="width:100%">我已付款，提交开通申请</button>
+        <div class="payMsg" style="margin-top:6px"></div></div>
+      </div></div>
+    <div class="card hide" id="payMineCard"><b>我的开通申请</b><div id="payMine" class="sub" style="margin-top:8px"></div></div>
+    <div class="card">开通方式：点档位扫码付款，上传付款截图提交申请，管理员核对到账后开通。截图只能证明你传了图，真假以到账为准。</div>
   </section>
 
   
@@ -109,7 +171,7 @@ function showTab(t){["windows","chat","member"].forEach(x=>$("tab-"+x).classList
 }
 document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
 
-async function refreshStatus(){const {data,error}=await sb.rpc("my_status"); if(error)return;
+async function refreshStatus(){const {data,error}=await sb.rpc("my_status"); if(error)return; loadMyPayRequests();
   status=data; const tierName={free:"免费版",standard:"标准版",pro:"专业版"}[data.tier];
   $("statusbar").textContent=`${data.email} · ${tierName}${data.expires_at&&data.tier!=="free"?"（到期 "+data.expires_at.slice(0,10)+"）":""} · 窗口 ${data.window_count}/${data.window_limit>9999?"不限":data.window_limit} · 今日 ${data.today_used}/${data.daily_limit} 次`;
 }
@@ -273,4 +335,58 @@ $("signupBtn").onclick=async()=>{const {data,error}=await sb.auth.signUp(
   if(data.session){enterApp();}else{$("authMsg").innerHTML='<span class="ok">注册成功，请点登录</span>';}};
 $("logoutBtn").onclick=async()=>{await sb.auth.signOut();location.reload();};
 sb.auth.getSession().then(({data})=>{if(data.session)enterApp();});
+
+const PAY_NAMES={standard:"标准版",pro:"专业版"};
+const PAY_STATUS={pending:"待开通",approved:"已开通",rejected:"已驳回"};
+const escPay=t=>String(t??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+async function loadMyPayRequests(){
+  const {data,error}=await sb.rpc("my_payment_requests");
+  if(error||!data||!data.length){$("payMine").innerHTML="";$("payMineCard").classList.add("hide");return;}
+  $("payMineCard").classList.remove("hide");
+  $("payMine").innerHTML=data.map(r=>
+    `${PAY_NAMES[r.item]||r.item} ¥${r.amount_yuan} · ${PAY_STATUS[r.status]||r.status}`+
+    (r.status==="rejected"?`<br><span class="err">驳回原因：${escPay(r.reject_reason||"管理员未填写")}</span><br>核对无误后可重新付款提交`:"")).join("<br>");
+}
+async function compressProof(file){
+  const bmp=await createImageBitmap(file);
+  const scale=Math.min(1,1080/Math.max(bmp.width,bmp.height));
+  const canvas=document.createElement("canvas");
+  canvas.width=Math.round(bmp.width*scale);canvas.height=Math.round(bmp.height*scale);
+  canvas.getContext("2d").drawImage(bmp,0,0,canvas.width,canvas.height);
+  const blob=await new Promise(r=>canvas.toBlob(r,"image/jpeg",0.85));
+  if(!blob)throw new Error("截图处理失败，换一张试试");
+  return blob;}
+document.querySelectorAll(".payCard").forEach(cardEl=>{
+  const head=cardEl.querySelector(".payHead"),panel=cardEl.querySelector(".payPanel");
+  head.onclick=()=>{
+    const willOpen=panel.classList.contains("hide");
+    document.querySelectorAll(".payPanel").forEach(x=>x.classList.add("hide"));
+    document.querySelectorAll(".payChev").forEach(x=>x.textContent="›");
+    if(willOpen){panel.classList.remove("hide");head.querySelector(".payChev").textContent="⌄";
+      setTimeout(()=>cardEl.scrollIntoView({behavior:"smooth",block:"start"}),50);}
+  };});
+document.querySelectorAll(".paySubmit").forEach(btn=>btn.onclick=async()=>{
+  const item=btn.dataset.item,cardEl=btn.closest(".payCard");
+  const proofEl=cardEl.querySelector(".payProof"),msgEl=cardEl.querySelector(".payMsg");
+  const proofFile=proofEl.files[0];
+  if(!proofFile){msgEl.innerHTML='<span class="err">请先上传付款截图，没付款不能提交</span>';return;}
+  btn.disabled=true;msgEl.innerHTML="上传截图中…";
+  let proofPath=null;
+  try{
+    const blob=await compressProof(proofFile);
+    const {data:{user}}=await sb.auth.getUser();
+    if(!user)throw new Error("请先登录");
+    proofPath=`${user.id}/proof-${Date.now()}.jpg`;
+    const {error:upErr}=await sb.storage.from("payment-proofs").upload(proofPath,blob,{contentType:"image/jpeg"});
+    if(upErr)throw new Error("截图上传失败："+upErr.message);
+    const {data,error}=await sb.rpc("submit_payment_request",{p_item:item,p_proof_path:proofPath});
+    if(error)throw new Error(error.message||"提交失败");
+    msgEl.innerHTML=`<span class="ok">已提交：${PAY_NAMES[data.item]} ¥${data.amount_yuan}，等管理员核对截图到账后开通</span>`;
+    proofEl.value="";
+  }catch(e){
+    if(proofPath){try{await sb.storage.from("payment-proofs").remove([proofPath]);}catch(_){}}
+    msgEl.innerHTML='<span class="err">'+escPay(e.message||"提交失败")+'</span>';
+  }
+  btn.disabled=false;loadMyPayRequests();});
+loadMyPayRequests();
 </script></body></html>
