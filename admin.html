@@ -81,7 +81,8 @@ img.preview{border-radius:22px!important}
 <div class="sub">用户、会员、用量和聊天记录，都在这里管。</div>
 <div id="statusbar" class="sub"></div>
 
-<div id="auth" class="card">
+<div id="authLoading" class="card">正在恢复登录…</div>
+<div id="auth" class="card hide">
   <b>管理员登录</b>
   <input id="email" type="email" placeholder="管理员邮箱" autocomplete="username">
   <input id="password" type="password" placeholder="密码" autocomplete="current-password">
@@ -145,7 +146,7 @@ img.preview{border-radius:22px!important}
 </div>
 
 <script>
-const sb = supabase.createClient("https://kdxveegbjsvdtcgrmtan.supabase.co", "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtkeHZlZWdianN2ZHRjZ3JtdGFuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc4NDI3NDcsImV4cCI6MjExMzQxODc0N30.90WMdSuY9ItYHBGHYOgUaPve7c249drVaLPvkxgzJoY");
+const sb = supabase.createClient("https://kdxveegbjsvdtcgrmtan.supabase.co", "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtkeHZlZWdianN2ZHRjZ3JtdGFuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc4NDI3NDcsImV4cCI6MjExMzQxODc0N30.90WMdSuY9ItYHBGHYOgUaPve7c249drVaLPvkxgzJoY",{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
 const $ = id => document.getElementById(id);
 const esc = t => String(t ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
 function fmtTime(ts){if(!ts)return "-";const d=new Date(ts);if(isNaN(d))return String(ts).slice(0,16).replace("T"," ");const p=n=>String(n).padStart(2,"0");return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate())+" "+p(d.getHours())+":"+p(d.getMinutes());}
@@ -156,9 +157,11 @@ const tierName = t => ({free:"免费版",standard:"标准版",pro:"专业版"}[t
 async function enterAdmin(){
   const {data,error} = await sb.rpc("my_status");
   if(error || !data){
+    $("authLoading").classList.add("hide");$("auth").classList.remove("hide");
     $("authMsg").innerHTML = '<span class="err">读取账号状态失败，请重新登录</span>';
     return;
   }
+  $("authLoading").classList.add("hide");
   $("auth").classList.add("hide");
   if(!data.is_admin){
     $("statusbar").textContent = data.email;
@@ -279,6 +282,7 @@ $("loginBtn").onclick = async () => {
     $("authMsg").innerHTML = '<span class="err">登录失败：邮箱或密码不对</span>';
     return;
   }
+  try{localStorage.setItem("dailing_email",$("email").value.trim());}catch(e){}
   enterAdmin();
 };
 $("password").addEventListener("keydown", e => { if(e.key === "Enter") $("loginBtn").click(); });
@@ -287,7 +291,12 @@ async function logout(){ await sb.auth.signOut(); location.reload(); }
 $("logoutBtn").onclick = logout;
 $("deniedLogout").onclick = logout;
 
-sb.auth.getSession().then(({data}) => { if(data.session) enterAdmin(); });
+try{const savedEmail=localStorage.getItem("dailing_email");if(savedEmail)$("email").value=savedEmail;}catch(e){}
+(async()=>{try{let {data,error}=await sb.auth.getSession();
+  if(error){await new Promise(r=>setTimeout(r,800));({data}=await sb.auth.getSession());}
+  if(data&&data.session)enterAdmin();
+  else{$("authLoading").classList.add("hide");$("auth").classList.remove("hide");}
+ }catch(e){$("authLoading").classList.add("hide");$("auth").classList.remove("hide");}})();
 
 const PAY_NAMES={standard:"标准版 ¥99",pro:"专业版 ¥199"};
 const PAY_STATUS={pending:"待开通",approved:"已开通",rejected:"已驳回"};

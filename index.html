@@ -81,10 +81,11 @@ img.preview{border-radius:22px!important}
 <div class="sub">她说一句，达令帮你想三句。不油腻、不翻车，你自己选一句发。</div>
 <div id="statusbar" class="sub"></div>
 
-<div id="auth" class="card">
+<div id="authLoading" class="card">正在恢复登录…</div>
+<div id="auth" class="card hide">
   <b>登录 / 注册</b>
-  <input id="email" type="email" placeholder="邮箱">
-  <input id="password" type="password" placeholder="密码（至少6位）">
+  <input id="email" name="email" type="email" placeholder="邮箱" autocomplete="username">
+  <input id="password" name="password" type="password" placeholder="密码（至少6位）" autocomplete="current-password">
   <div class="row"><button id="loginBtn">登录</button><button id="signupBtn" class="ghost">注册新账号</button></div>
   <div id="authMsg"></div>
 </div>
@@ -159,7 +160,7 @@ img.preview{border-radius:22px!important}
 </nav>
 
 <script>
-const sb = supabase.createClient("https://kdxveegbjsvdtcgrmtan.supabase.co", "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtkeHZlZWdianN2ZHRjZ3JtdGFuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc4NDI3NDcsImV4cCI6MjExMzQxODc0N30.90WMdSuY9ItYHBGHYOgUaPve7c249drVaLPvkxgzJoY");
+const sb = supabase.createClient("https://kdxveegbjsvdtcgrmtan.supabase.co", "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtkeHZlZWdianN2ZHRjZ3JtdGFuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc4NDI3NDcsImV4cCI6MjExMzQxODc0N30.90WMdSuY9ItYHBGHYOgUaPve7c249drVaLPvkxgzJoY",{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
 const $ = id => document.getElementById(id);
 let status=null, curWin=null, intent="自由", shotB64=null, shotParts=null, lastSug=null, histSugCache={};
 const INTENTS=["自由","邀约","关心","幽默","推进","化解尴尬"];
@@ -325,17 +326,29 @@ window.regen=async()=>{if(!window._lastPayload)return;
 window.copyOnly=pickReply;
 window.choose=pickReply;
 
-async function enterApp(){$("auth").classList.add("hide");$("main").classList.remove("hide");
+let entered=false;
+function rememberEmail(){try{localStorage.setItem("dailing_email",$("email").value.trim());}catch(e){}}
+try{const savedEmail=localStorage.getItem("dailing_email");if(savedEmail)$("email").value=savedEmail;}catch(e){}
+function showAuth(){$("authLoading").classList.add("hide");$("auth").classList.remove("hide");}
+async function enterApp(){if(entered)return;entered=true;
+  $("authLoading").classList.add("hide");$("auth").classList.add("hide");$("main").classList.remove("hide");
   $("tabs").classList.remove("hide");await refreshStatus();loadWindows();}
 $("loginBtn").onclick=async()=>{const {error}=await sb.auth.signInWithPassword(
   {email:$("email").value.trim(),password:$("password").value});
-  if(error){$("authMsg").innerHTML='<span class="err">登录失败：邮箱或密码不对</span>';return;}enterApp();};
+  if(error){$("authMsg").innerHTML='<span class="err">登录失败：邮箱或密码不对</span>';return;}rememberEmail();enterApp();};
 $("signupBtn").onclick=async()=>{const {data,error}=await sb.auth.signUp(
   {email:$("email").value.trim(),password:$("password").value});
   if(error){$("authMsg").innerHTML='<span class="err">注册失败：'+error.message+'</span>';return;}
+  rememberEmail();
   if(data.session){enterApp();}else{$("authMsg").innerHTML='<span class="ok">注册成功，请点登录</span>';}};
 $("logoutBtn").onclick=async()=>{await sb.auth.signOut();location.reload();};
-sb.auth.getSession().then(({data})=>{if(data.session)enterApp();});
+// 打开先恢复本地持久会话，不闪登录框；会话在当前域名下长期保存并自动续期
+(async()=>{try{let {data,error}=await sb.auth.getSession();
+  if(error){await new Promise(r=>setTimeout(r,800));({data}=await sb.auth.getSession());}
+  if(data&&data.session)enterApp();else showAuth();
+ }catch(e){showAuth();}})();
+sb.auth.onAuthStateChange((event,session)=>{
+  if(session&&(event==="SIGNED_IN"||event==="TOKEN_REFRESHED"||event==="INITIAL_SESSION"))enterApp();});
 
 const PAY_NAMES={standard:"标准版",pro:"专业版"};
 const PAY_STATUS={pending:"待开通",approved:"已开通",rejected:"已驳回"};
@@ -389,5 +402,4 @@ document.querySelectorAll(".paySubmit").forEach(btn=>btn.onclick=async()=>{
     msgEl.innerHTML='<span class="err">'+escPay(e.message||"提交失败")+'</span>';
   }
   btn.disabled=false;loadMyPayRequests();});
-loadMyPayRequests();
 </script></body></html>
