@@ -215,6 +215,7 @@ $("shot").onchange=async e=>{const f=e.target.files[0];if(!f)return;
 $("genBtn").onclick=async()=>{if(!curWin){$("genMsg").innerHTML='<span class="err">先选一个窗口</span>';return;}
   const her=$("herMsg").value.trim(), my=$("myMsg").value.trim();
   if(!her&&!shotB64){$("genMsg").innerHTML='<span class="err">填她说的话，或上传截图</span>';return;}
+  window._lastPayload={window_id:curWin.id,her_message:her,my_message:my,intent,screenshot_base64:shotB64,screenshot_parts:shotParts};
   $("genBtn").disabled=true;$("genBtn").textContent="达令思考中…";$("genMsg").innerHTML="";
   const {data,error}=await sb.functions.invoke("suggest-reply",{body:{
     window_id:curWin.id,her_message:her,my_message:my,intent,screenshot_base64:shotB64,screenshot_parts:shotParts}});
@@ -228,7 +229,8 @@ $("genBtn").onclick=async()=>{if(!curWin){$("genMsg").innerHTML='<span class="er
     data.options.map((o,i)=>`<div class="opt"><span class="tag">${o.tag}</span>
       <p>${o.text.replace(/</g,"&lt;")}</p>
       <div class="row"><button class="small" onclick="choose(${i})">就发这条（复制）</button>
-      <button class="small ghost" onclick="copyOnly(${i})">只复制</button></div></div>`).join("");
+      <button class="small ghost" onclick="copyOnly(${i})">只复制</button></div></div>`).join("")+
+    `<button class="ghost" id="regenBtn" style="width:100%;margin-top:10px" onclick="regen()">🔄 不满意，重新生成回复</button>`;
   $("genMsg").innerHTML='<span class="ok">已自动保存到这个窗口的历史</span>';
   $("herMsg").value="";$("myMsg").value="";shotB64=null;shotParts=null;$("shot").value="";
   $("shotPreview").classList.add("hide");loadHistory();refreshStatus();};
@@ -240,6 +242,23 @@ async function pickReply(i){const text=lastSug.options[i].text;await copyText(te
   const ok=await saveChosen(lastSug.suggestion_id,text,i,lastSug._savedIndex);
   if(ok){lastSug._savedIndex=i;$("genMsg").innerHTML='<span class="ok">已复制，已自动保存到这个窗口的历史，去粘贴发送吧</span>';loadHistory();}
   else $("genMsg").innerHTML='<span class="err">已复制，但保存历史失败，请稍后再试</span>';}
+window.regen=async()=>{if(!window._lastPayload)return;
+  const b=$("regenBtn");if(b){b.disabled=true;b.textContent="达令重新思考中…";}
+  const {data,error}=await sb.functions.invoke("suggest-reply",{body:window._lastPayload});
+  if(error||data?.error){let msg=data?.error;
+    if(!msg&&error?.context){try{msg=(await error.context.json()).error;}catch(e){}}
+    $("genMsg").innerHTML=`<span class="err">${msg||"重新生成失败，请稍后再试"}</span>`;
+    if(b){b.disabled=false;b.textContent="🔄 不满意，重新生成回复";}return;}
+  lastSug=data;
+  $("result").innerHTML=(data.her_message?`<div class="card"><b>她最后一句</b><p>${esc(data.her_message)}</p></div>`:"")+
+    `<div class="card"><b>🔍 潜台词分析</b><p>${(data.analysis||"").replace(/</g,"&lt;")}</p></div>`+
+    data.options.map((o,i)=>`<div class="opt"><span class="tag">${o.tag}</span>
+      <p>${o.text.replace(/</g,"&lt;")}</p>
+      <div class="row"><button class="small" onclick="choose(${i})">就发这条（复制）</button>
+      <button class="small ghost" onclick="copyOnly(${i})">只复制</button></div></div>`).join("")+
+    `<button class="ghost" id="regenBtn" style="width:100%;margin-top:10px" onclick="regen()">🔄 不满意，重新生成回复</button>`;
+  $("genMsg").innerHTML='<span class="ok">已重新生成，自动保存到历史</span>';
+  loadHistory();refreshStatus();};
 window.copyOnly=pickReply;
 window.choose=pickReply;
 
