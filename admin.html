@@ -126,7 +126,25 @@ async function enterAdmin(){
 async function loadAdmin(){
   const {data,error} = await sb.rpc("admin_list_users");
   if(error){
-    $("admUsers").innerHTML = list.map(u => `
+    $("admUsers").innerHTML = '<span class="err">' + esc(error.message) + '</span>';
+    return;
+  }
+  users = data || [];
+  $("stTotal").textContent = users.length;
+  $("stPaid").textContent = users.filter(u => u.effective_tier !== "free").length;
+  $("stToday").textContent = users.reduce((s,u) => s + (u.today_used || 0), 0);
+  $("stAll").textContent = users.reduce((s,u) => s + (u.total_suggestions || 0), 0);
+  renderUsers();
+}
+
+function renderUsers(){
+  const kw = $("search").value.trim().toLowerCase();
+  const list = users.filter(u => !kw || (u.email || "").toLowerCase().includes(kw));
+  if(!list.length){
+    $("admUsers").innerHTML = '<div class="sub">没有符合的用户。</div>';
+    return;
+  }
+  $("admUsers").innerHTML = list.map(u => `
     <div style="border:1px solid #f3d7e0;border-radius:14px;padding:12px;margin-bottom:10px">
       <div style="font-weight:600;word-break:break-all">${esc(u.email)}${u.is_admin ? "（管理员）" : ""}</div>
       <div class="sub" style="margin:4px 0">注册 ${fmtTime(u.created_at)} · <span class="badge${u.effective_tier === "free" ? " free" : ""}">${tierName(u.effective_tier)}</span>${u.expires_at ? " 到期 " + u.expires_at.slice(0,10) : ""}</div>
