@@ -31,6 +31,7 @@ img.preview{max-width:100%;border-radius:10px;margin:6px 0}
 .histSug{background:#fff;border:1px dashed #f3b8ca;border-radius:12px;padding:10px 12px;margin:8px 0}
 .histOpt{border-top:1px solid #f7e3ea;padding:7px 0}.histOpt p{margin:4px 0}
 .chosenMark{color:#2a9d4a;font-size:12px;font-weight:700}.histTime{color:#aaa;font-size:12px}
+.delBtn{flex:0 0 auto;background:#fff;color:#d33;border:1px solid #f0b8c4;padding:6px 12px;font-size:13px}
 </style></head><body><div class="wrap">
 <h1>💌 达令代聊助手</h1>
 <div class="sub">她说一句，达令帮你想三句。不油腻、不翻车，你自己选一句发。</div>
@@ -97,7 +98,7 @@ img.preview{max-width:100%;border-radius:10px;margin:6px 0}
 <script>
 const sb = supabase.createClient("https://kdxveegbjsvdtcgrmtan.supabase.co", "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtkeHZlZWdianN2ZHRjZ3JtdGFuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc4NDI3NDcsImV4cCI6MjExMzQxODc0N30.90WMdSuY9ItYHBGHYOgUaPve7c249drVaLPvkxgzJoY");
 const $ = id => document.getElementById(id);
-let status=null, curWin=null, intent="自由", shotB64=null, lastSug=null, histSugCache={};
+let status=null, curWin=null, intent="自由", shotB64=null, shotParts=null, lastSug=null, histSugCache={};
 const INTENTS=["自由","邀约","关心","幽默","推进","化解尴尬"];
 $("intents").innerHTML = INTENTS.map(i=>`<span class="chip${i===intent?' on':''}" data-i="${i}">${i}</span>`).join("");
 document.querySelectorAll("#intents .chip").forEach(c=>c.onclick=()=>{intent=c.dataset.i;
@@ -119,8 +120,18 @@ function avatarHtml(w,size){const st=size?` style="width:${size}px;height:${size
 let winCache={};
 async function loadWindows(){const {data}=await sb.from("chat_windows").select("*").order("updated_at",{ascending:false});
   winCache={};(data||[]).forEach(w=>winCache[w.id]=w);
-  $("winList").innerHTML=(data||[]).map(w=>`<div class="win" data-id="${w.id}">${avatarHtml(w)}<span><b>${w.remark.replace(/</g,"&lt;")}</b><div class="sub">${w.profile_notes?w.profile_notes.replace(/</g,"&lt;").slice(0,40):"点开继续聊"}</div></span></div>`).join("")||'<div class="sub">还没有窗口，先新建一个。</div>';
-  document.querySelectorAll(".win").forEach(el=>el.onclick=()=>openWin(winCache[el.dataset.id]));}
+  $("winList").innerHTML=(data||[]).map(w=>`<div class="win" data-id="${w.id}">${avatarHtml(w)}<span style="flex:1"><b>${w.remark.replace(/</g,"&lt;")}</b><div class="sub">${w.profile_notes?w.profile_notes.replace(/</g,"&lt;").slice(0,40):"点开继续聊"}</div></span><button class="delBtn" data-del="${w.id}">删除</button></div>`).join("")||'<div class="sub">还没有窗口，先新建一个。</div>';
+  document.querySelectorAll(".win").forEach(el=>el.onclick=()=>openWin(winCache[el.dataset.id]));
+  document.querySelectorAll("[data-del]").forEach(b=>b.onclick=async e=>{e.stopPropagation();await deleteWindow(winCache[b.dataset.del]);});}
+async function deleteWindow(w){if(!w)return;
+  if(!confirm(`删除窗口「${w.remark}」？里面的聊天记录和回复建议会一起删掉，删了恢复不了。`))return;
+  const {error}=await sb.from("chat_windows").delete().eq("id",w.id);
+  if(error){$("winMsg").innerHTML='<span class="err">删除失败：'+esc(error.message)+'</span>';return;}
+  try{const {data:{user}}=await sb.auth.getUser();
+    if(user)await sb.storage.from("avatars").remove([`${user.id}/${w.id}.jpg`]);}catch(e){}
+  if(curWin&&curWin.id===w.id){curWin=null;lastSug=null;$("result").innerHTML="";$("history").innerHTML="";}
+  $("winMsg").innerHTML='<span class="ok">窗口已删除</span>';
+  await refreshStatus();loadWindows();}
 
 async function openWin(w){curWin=w;lastSug=null;$("chatTitle").textContent=w.remark;$("result").innerHTML="";
   $("profileAvatar").innerHTML=avatarHtml(w,64);$("profileNotes").value=w.profile_notes||"";$("profileMsg").innerHTML="";
@@ -179,28 +190,47 @@ $("createWin").onclick=async()=>{const remark=$("newRemark").value.trim();
   if(error){$("winMsg").innerHTML=`<span class="err">${error.message.includes("上限")?error.message:"新建失败："+error.message}</span>`;return;}
   $("newRemark").value="";$("newProfile").value="";$("winMsg").innerHTML="";await refreshStatus();openWin(data);};
 
-$("shot").onchange=e=>{const f=e.target.files[0];if(!f)return;
-  const r=new FileReader();r.onload=()=>{shotB64=r.result.split(",")[1];
-    $("shotPreview").src=r.result;$("shotPreview").classList.remove("hide");};r.readAsDataURL(f);};
+$("shot").onchange=async e=>{const f=e.target.files[0];if(!f)return;
+  shotB64=null;shotParts=null;
+  const r=new FileReader();r.onload=()=>{$("shotPreview").src=r.result;
+    $("shotPreview").classList.remove("hide");};r.readAsDataURL(f);
+  try{const bmp=await createImageBitmap(f);
+    const W=Math.min(1080,bmp.width),scale=W/bmp.width,H=Math.round(bmp.height*scale);
+    // 长截图切成最多4段（带重叠），每段字够大，识别才不会漏掉最下面一条
+    let sliceH=Math.round(W*1.9);
+    if(H>sliceH*4)sliceH=Math.ceil(H/4);
+    const overlap=Math.round(sliceH*0.12),parts=[];
+    for(let y=0;y<H;y+=sliceH-overlap){
+      const h=Math.min(sliceH,H-y);
+      const c=document.createElement("canvas");c.width=W;c.height=h;
+      c.getContext("2d").drawImage(bmp,0,y/scale,bmp.width,h/scale,0,0,W,h);
+      parts.push(c.toDataURL("image/jpeg",0.85).split(",")[1]);
+      if(y+h>=H)break;}
+    shotParts=parts;shotB64=parts[parts.length-1];
+    if(parts.length>1)$("genMsg").innerHTML='<span class="ok">长截图已切成'+parts.length+'段识别，会对准最下面一条回复</span>';
+  }catch(err){const r2=new FileReader();
+    r2.onload=()=>{shotB64=r2.result.split(",")[1];shotParts=[shotB64];};
+    r2.readAsDataURL(f);}};
 
 $("genBtn").onclick=async()=>{if(!curWin){$("genMsg").innerHTML='<span class="err">先选一个窗口</span>';return;}
   const her=$("herMsg").value.trim(), my=$("myMsg").value.trim();
   if(!her&&!shotB64){$("genMsg").innerHTML='<span class="err">填她说的话，或上传截图</span>';return;}
   $("genBtn").disabled=true;$("genBtn").textContent="达令思考中…";$("genMsg").innerHTML="";
   const {data,error}=await sb.functions.invoke("suggest-reply",{body:{
-    window_id:curWin.id,her_message:her,my_message:my,intent,screenshot_base64:shotB64}});
+    window_id:curWin.id,her_message:her,my_message:my,intent,screenshot_base64:shotB64,screenshot_parts:shotParts}});
   $("genBtn").disabled=false;$("genBtn").textContent="生成回复建议";
   if(error||data?.error){let msg=data?.error;
     if(!msg&&error?.context){try{msg=(await error.context.json()).error;}catch(e){}}
     $("genMsg").innerHTML=`<span class="err">${msg||"生成失败，请稍后再试"}</span>`;return;}
   lastSug=data;
-  $("result").innerHTML=`<div class="card"><b>🔍 潜台词分析</b><p>${(data.analysis||"").replace(/</g,"&lt;")}</p></div>`+
+  $("result").innerHTML=(data.her_message?`<div class="card"><b>她最后一句</b><p>${esc(data.her_message)}</p><div class="sub">下面三条就是回这句的；识别不对就把截图裁到最后几条再发一次。</div></div>`:"")+
+    `<div class="card"><b>🔍 潜台词分析</b><p>${(data.analysis||"").replace(/</g,"&lt;")}</p></div>`+
     data.options.map((o,i)=>`<div class="opt"><span class="tag">${o.tag}</span>
       <p>${o.text.replace(/</g,"&lt;")}</p>
       <div class="row"><button class="small" onclick="choose(${i})">就发这条（复制）</button>
       <button class="small ghost" onclick="copyOnly(${i})">只复制</button></div></div>`).join("");
   $("genMsg").innerHTML='<span class="ok">已自动保存到这个窗口的历史</span>';
-  $("herMsg").value="";$("myMsg").value="";shotB64=null;$("shot").value="";
+  $("herMsg").value="";$("myMsg").value="";shotB64=null;shotParts=null;$("shot").value="";
   $("shotPreview").classList.add("hide");loadHistory();refreshStatus();};
 
 async function copyText(t){try{await navigator.clipboard.writeText(t);}catch(e){
