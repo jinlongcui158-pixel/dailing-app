@@ -76,10 +76,38 @@ button.ghost{background:rgba(255,255,255,.5)!important;color:#ff4d7e!important;
  box-shadow:0 4px 14px rgba(190,90,140,.18),inset 0 1px 0 #fff}
 .avatar,.avatarFallback{box-shadow:0 6px 16px rgba(255,77,150,.30),inset 0 1px 0 rgba(255,255,255,.6)}
 img.preview{border-radius:22px!important}
+
+/* 后台全部悬浮液态玻璃（2026-12-23，含列表） */
+.topbar{position:sticky;top:calc(10px + env(safe-area-inset-top));z-index:50;margin:0 0 14px;padding:14px 18px 10px;
+ background:linear-gradient(135deg,rgba(255,255,255,.58),rgba(255,255,255,.34))!important;
+ -webkit-backdrop-filter:blur(28px) saturate(195%);backdrop-filter:blur(28px) saturate(195%);
+ border:1px solid rgba(255,255,255,.82);border-radius:32px;
+ box-shadow:0 16px 40px rgba(165,85,155,.20),inset 0 1px 0 rgba(255,255,255,.95),inset 0 -1px 0 rgba(255,255,255,.35)}
+.topbar h1{margin:0}.topbar .sub{margin:3px 0 0}.topbar #statusbar:empty{display:none}
+.card,.stat,.win,.opt{position:relative;background:linear-gradient(145deg,rgba(255,255,255,.60),rgba(255,255,255,.36))!important;
+ -webkit-backdrop-filter:blur(28px) saturate(195%)!important;backdrop-filter:blur(28px) saturate(195%)!important;
+ box-shadow:0 16px 42px rgba(165,85,155,.18),inset 0 1px 0 rgba(255,255,255,.95),inset 0 -1px 0 rgba(255,255,255,.32)!important}
+.stats{gap:12px}.stat{border-radius:30px!important;padding:16px 10px}
+.userRow,.payRow{margin:9px 0;padding:12px 14px!important;border:1px solid rgba(255,255,255,.82)!important;border-radius:26px;
+ background:linear-gradient(145deg,rgba(255,255,255,.58),rgba(255,255,255,.34));
+ -webkit-backdrop-filter:blur(24px) saturate(190%);backdrop-filter:blur(24px) saturate(190%);
+ box-shadow:0 10px 28px rgba(165,85,155,.15),inset 0 1px 0 rgba(255,255,255,.95)}
+.userRow:active,.win:active{transform:scale(.99)}
+.payRow img{border-radius:18px!important;border:1px solid rgba(255,255,255,.85);box-shadow:0 8px 20px rgba(165,85,155,.20)}
+.tablewrap{border-radius:26px;padding:4px 8px;background:rgba(255,255,255,.34);
+ -webkit-backdrop-filter:blur(24px) saturate(190%);backdrop-filter:blur(24px) saturate(190%);
+ border:1px solid rgba(255,255,255,.78);box-shadow:inset 0 1px 0 rgba(255,255,255,.9)}
+table{border-collapse:separate;border-spacing:0 8px}td,th{border:0!important;background:rgba(255,255,255,.42);
+ -webkit-backdrop-filter:blur(18px) saturate(180%);backdrop-filter:blur(18px) saturate(180%)}
+td:first-child,th:first-child{border-radius:18px 0 0 18px}td:last-child,th:last-child{border-radius:0 18px 18px 0}
+input,select,button,.badge{-webkit-backdrop-filter:blur(22px) saturate(190%);backdrop-filter:blur(22px) saturate(190%)}
+button{border:1px solid rgba(255,255,255,.55)!important}
+#logoutBtn{padding:10px 22px}
+@media(max-width:380px){.topbar{border-radius:26px;padding:12px 14px 9px}.userRow,.payRow{border-radius:22px;padding:11px 12px!important}}
 </style></head><body><div class="wrap">
-<h1>🛠️ 达令管理后台</h1>
+<div class="topbar"><h1>🛠️ 达令管理后台</h1>
 <div class="sub">用户、会员、用量和聊天记录，都在这里管。</div>
-<div id="statusbar" class="sub"></div>
+<div id="statusbar" class="sub"></div></div>
 
 <div id="authLoading" class="card">正在恢复登录…</div>
 <div id="auth" class="card hide">
@@ -197,7 +225,7 @@ function renderUsers(){
     return;
   }
   $("admUsers").innerHTML = list.map((u,i) => `
-    <div style="border-bottom:1px solid #f3d7e0;padding:10px 2px">
+    <div class="userRow">
       <div onclick="document.getElementById('ud${i}').classList.toggle('hide')" style="display:flex;justify-content:space-between;align-items:center;gap:8px;cursor:pointer">
         <span style="font-weight:600;word-break:break-all">${esc(u.email)}${u.is_admin ? "（管理员）" : ""}</span>
         <span style="flex:0 0 auto"><span class="badge${u.effective_tier === "free" ? " free" : ""}">${tierName(u.effective_tier)}</span> <span class="sub">今日${u.today_used} · 总${u.total_suggestions} ▾</span></span>
@@ -312,7 +340,7 @@ async function loadPayRequests(){
   await Promise.all(data.filter(r=>r.proof_path).map(async r=>{
     const {data:sd}=await sb.storage.from("payment-proofs").createSignedUrl(r.proof_path,3600);
     if(sd)proofUrls[r.id]=sd.signedUrl;}));
-  $("payList").innerHTML=data.map(r=>`<div class="row" style="margin:8px 0;align-items:center">
+  $("payList").innerHTML=data.map(r=>`<div class="row payRow" style="align-items:center">
     ${proofUrls[r.id]?`<a href="${esc(proofUrls[r.id])}" target="_blank" rel="noopener" style="flex:0 0 auto"><img src="${esc(proofUrls[r.id])}" alt="付款截图" style="width:54px;height:54px;object-fit:cover;border-radius:10px"></a>`:'<span class="sub" style="flex:0 0 auto">无截图</span>'}
     <span style="flex:1"><b>${esc(r.email)}</b><br><span class="sub">${PAY_NAMES[r.item]||r.item} · 应付 ¥${r.amount_yuan} · ${fmtTime(r.created_at)} · ${PAY_STATUS[r.status]||r.status}${r.status==="rejected"&&r.reject_reason?`<br><span class="err">驳回原因：${esc(r.reject_reason)}</span>`:""}</span></span>
     ${r.status==="pending"?`<button class="small" data-pay-ok="${r.id}" style="flex:0 0 auto">开通</button>
