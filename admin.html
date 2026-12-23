@@ -126,36 +126,13 @@ async function enterAdmin(){
 async function loadAdmin(){
   const {data,error} = await sb.rpc("admin_list_users");
   if(error){
-    $("admUsers").innerHTML = '<span class="err">' + esc(error.message) + '</span>';
-    return;
-  }
-  users = data || [];
-  $("stTotal").textContent = users.length;
-  $("stPaid").textContent = users.filter(u => u.effective_tier !== "free").length;
-  $("stToday").textContent = users.reduce((s,u) => s + (u.today_used || 0), 0);
-  $("stAll").textContent = users.reduce((s,u) => s + (u.total_suggestions || 0), 0);
-  renderUsers();
-}
-
-function renderUsers(){
-  const kw = $("search").value.trim().toLowerCase();
-  const list = users.filter(u => !kw || (u.email || "").toLowerCase().includes(kw));
-  if(!list.length){
-    $("admUsers").innerHTML = '<div class="sub">没有符合的用户。</div>';
-    return;
-  }
-  $("admUsers").innerHTML =
-    "<table><tr><th>邮箱</th><th>注册时间</th><th>档位</th><th>到期</th><th>窗口</th><th>今日用了</th><th>总共用了</th><th></th></tr>" +
-    list.map(u => `<tr>
-      <td>${esc(u.email)}${u.is_admin ? "（管理员）" : ""}</td>
-      <td>${fmtTime(u.created_at)}</td>
-      <td><span class="badge${u.effective_tier === "free" ? " free" : ""}">${tierName(u.effective_tier)}</span></td>
-      <td>${u.expires_at ? u.expires_at.slice(0,10) : "-"}</td>
-      <td>${u.window_count}</td>
-      <td>${u.today_used}</td>
-      <td>${u.total_suggestions}</td>
-      <td><button class="small ghost" onclick="admWindows('${esc(u.email).replace(/'/g,"\\'")}')">看记录</button></td>
-    </tr>`).join("") + "</table>";
+    $("admUsers").innerHTML = list.map(u => `
+    <div style="border:1px solid #f3d7e0;border-radius:14px;padding:12px;margin-bottom:10px">
+      <div style="font-weight:600;word-break:break-all">${esc(u.email)}${u.is_admin ? "（管理员）" : ""}</div>
+      <div class="sub" style="margin:4px 0">注册 ${fmtTime(u.created_at)} · <span class="badge${u.effective_tier === "free" ? " free" : ""}">${tierName(u.effective_tier)}</span>${u.expires_at ? " 到期 " + u.expires_at.slice(0,10) : ""}</div>
+      <div style="display:flex;gap:16px;margin:6px 0"><span>窗口 <b>${u.window_count}</b></span><span>今日用了 <b>${u.today_used}</b></span><span>总共用了 <b>${u.total_suggestions}</b></span></div>
+      <button class="small ghost" onclick="admWindows('${esc(u.email).replace(/'/g,"\\'")}')">看记录</button>
+    </div>`).join("");
 }
 $("search").oninput = renderUsers;
 $("refreshBtn").onclick = loadAdmin;
