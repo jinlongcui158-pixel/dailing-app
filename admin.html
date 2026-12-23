@@ -144,12 +144,16 @@ function renderUsers(){
     $("admUsers").innerHTML = '<div class="sub">没有符合的用户。</div>';
     return;
   }
-  $("admUsers").innerHTML = list.map(u => `
-    <div style="border:1px solid #f3d7e0;border-radius:14px;padding:12px;margin-bottom:10px">
-      <div style="font-weight:600;word-break:break-all">${esc(u.email)}${u.is_admin ? "（管理员）" : ""}</div>
-      <div class="sub" style="margin:4px 0">注册 ${fmtTime(u.created_at)} · <span class="badge${u.effective_tier === "free" ? " free" : ""}">${tierName(u.effective_tier)}</span>${u.expires_at ? " 到期 " + u.expires_at.slice(0,10) : ""}</div>
-      <div style="display:flex;gap:16px;margin:6px 0"><span>窗口 <b>${u.window_count}</b></span><span>今日用了 <b>${u.today_used}</b></span><span>总共用了 <b>${u.total_suggestions}</b></span></div>
-      <button class="small ghost" onclick="admWindows('${esc(u.email).replace(/'/g,"\\'")}')">看记录</button>
+  $("admUsers").innerHTML = list.map((u,i) => `
+    <div style="border-bottom:1px solid #f3d7e0;padding:10px 2px">
+      <div onclick="document.getElementById('ud${i}').classList.toggle('hide')" style="display:flex;justify-content:space-between;align-items:center;gap:8px;cursor:pointer">
+        <span style="font-weight:600;word-break:break-all">${esc(u.email)}${u.is_admin ? "（管理员）" : ""}</span>
+        <span style="flex:0 0 auto"><span class="badge${u.effective_tier === "free" ? " free" : ""}">${tierName(u.effective_tier)}</span> <span class="sub">今日${u.today_used} · 总${u.total_suggestions} ▾</span></span>
+      </div>
+      <div id="ud${i}" class="hide" style="margin-top:8px">
+        <div class="sub">注册 ${fmtTime(u.created_at)}${u.expires_at ? " · 到期 " + u.expires_at.slice(0,10) : ""} · 窗口 ${u.window_count} 个 · 今日用了 ${u.today_used} 次 · 总共用了 ${u.total_suggestions} 次</div>
+        <button class="small ghost" style="margin-top:6px" onclick="admWindows('${esc(u.email).replace(/'/g,"\\'")}')">看记录</button>
+      </div>
     </div>`).join("");
 }
 $("search").oninput = renderUsers;
