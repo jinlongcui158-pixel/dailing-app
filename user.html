@@ -206,6 +206,19 @@ body{min-height:0!important}
 .logoutRow{text-align:center;margin:14px 0 4px}
 @media(max-height:560px){.wrap{padding-bottom:calc(74px + env(safe-area-inset-bottom))!important}.wrap>h1{font-size:17px;margin-bottom:4px}#tabs.tabs{bottom:calc(8px + env(safe-area-inset-bottom)/2)!important}.tabs button{padding:4px 0!important}.tabs button svg{width:20px;height:20px}#supportFab{bottom:calc(76px + env(safe-area-inset-bottom))}}
 @media(min-width:768px){.wrap{padding-left:24px!important;padding-right:24px!important}}
+
+/*dailing-user-refresh-float-20261225 用户页悬浮刷新液态玻璃胶囊（客服按钮上方）*/
+#userRefreshFloat{position:fixed;right:calc(14px + env(safe-area-inset-right));bottom:calc(154px + env(safe-area-inset-bottom));z-index:1000;
+ display:flex;align-items:center;gap:5px;min-height:38px!important;padding:8px 15px!important;font-size:13px!important;font-weight:600;
+ border-radius:999px!important;color:#ff4d7e!important;
+ background:linear-gradient(145deg,rgba(255,255,255,.62),rgba(255,255,255,.34))!important;
+ -webkit-backdrop-filter:blur(26px) saturate(190%)!important;backdrop-filter:blur(26px) saturate(190%)!important;
+ border:1px solid rgba(255,255,255,.88)!important;box-shadow:0 10px 28px rgba(190,90,140,.22),inset 0 1px 0 rgba(255,255,255,.95)!important}
+#userRefreshFloat.hide{display:none!important}
+#userRefreshFloat .rfIcon{display:inline-block;font-size:16px;line-height:1}
+#userRefreshFloat.spinning .rfIcon{animation:dlRfSpin .7s linear infinite}
+@keyframes dlRfSpin{to{transform:rotate(360deg)}}
+@media(max-height:560px){#userRefreshFloat{bottom:calc(138px + env(safe-area-inset-bottom))}}
 </style></head><body><div class="wrap">
 <h1>💌 达令代聊助手</h1>
 <!--dailing-swipe-noheader-20261225 顶部只留标题-->
@@ -290,6 +303,7 @@ body{min-height:0!important}
   
 </nav>
 
+<!--dailing-user-refresh-float-20261225--><button id="userRefreshFloat" class="hide" aria-label="刷新"><span class="rfIcon">↻</span>刷新</button>
 <!--dailing-support-20261224-->
 <button id="supportFab" class="hide" aria-label="客服">💬<span id="supportBadge" class="hide"></span></button>
 <div id="supportView" class="hide">
@@ -471,7 +485,7 @@ try{const savedEmail=localStorage.getItem("dailing_email");if(savedEmail)$("emai
 function showAuth(){$("authLoading").classList.add("hide");$("auth").classList.remove("hide");}
 async function enterApp(){if(entered)return;entered=true;
   $("authLoading").classList.add("hide");$("auth").classList.add("hide");$("main").classList.remove("hide");
-  $("tabs").classList.remove("hide");$("supportFab").classList.remove("hide");refreshSupportUnread();setInterval(refreshSupportUnread,15000);await refreshStatus();loadWindows();}
+  $("tabs").classList.remove("hide");$("supportFab").classList.remove("hide");$("userRefreshFloat").classList.remove("hide");refreshSupportUnread();setInterval(refreshSupportUnread,15000);await refreshStatus();loadWindows();}
 $("loginBtn").onclick=async()=>{const {error}=await sb.auth.signInWithPassword(
   {email:$("email").value.trim(),password:$("password").value});
   if(error){$("authMsg").innerHTML='<span class="err">登录失败：邮箱或密码不对</span>';return;}rememberEmail();enterApp();};
@@ -592,6 +606,14 @@ $("pushTestBtn").onclick=async()=>{const msg=$("pushMsg");msg.textContent="测�
   msg.innerHTML=error?'<span class="err">发送失败，刷新再试。</span>':'<span class="ok">已发送 '+(data&&data.sent||0)+' 条，看手机通知栏。</span>';};
 refreshPushBtn();
 
+/*dailing-user-refresh-float-20261225 悬浮刷新：状态/窗口/当前历史/客服未读一起刷*/
+$("userRefreshFloat").onclick=async()=>{
+  const b=$("userRefreshFloat"); if(b.classList.contains("spinning"))return;
+  b.classList.add("spinning");
+  try{ await Promise.allSettled([refreshStatus(),loadWindows(),curWin?loadHistory():Promise.resolve(),refreshSupportUnread()]); refreshPushBtn(); }
+  finally{ setTimeout(()=>b.classList.remove("spinning"),500); }
+};
+
 /*dailing-support-glass-swipe-20261225 中间右滑彻底修：指针+触摸双通道、松手用最终位置判定*/
 (function(){
  let st=null,suppressUntil=0,coolUntil=0;
@@ -603,7 +625,7 @@ refreshPushBtn();
  }
  function begin(src,x,y,tgt){
    if(st||Date.now()<coolUntil)return;
-   if(tgt&&tgt.closest&&tgt.closest("input,textarea,select"))return;
+   if(tgt&&tgt.closest&&tgt.closest("input,textarea,select,#userRefreshFloat,#supportFab"))return;
    const p=pick(); if(!p)return;
    st={src:src,sx:x,sy:y,dx:0,dy:0,t0:Date.now(),el:p.el,fn:p.fn,locked:false,cancelled:false,lastX:x,lastAt:Date.now(),vx:0};
  }
