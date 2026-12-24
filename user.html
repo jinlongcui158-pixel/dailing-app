@@ -737,4 +737,166 @@ setH();[50,200,600,1200].forEach(function(t){setTimeout(setH,t)});addEventListen
 (function(){var c=document.getElementById("profileCard"),b=document.getElementById("profileToggle");if(!c||!b)return;
 b.onclick=function(){var open=c.classList.toggle("collapsed");b.textContent=open?"展开 ›":"收起 ⌄";};})();
 </script>
+<style>/*drag-float-20261225 刷新/客服悬浮按住拖动*/#userRefreshFloat,#supportFab{touch-action:none!important;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;cursor:grab}#userRefreshFloat,#supportFab.dragFloatMoving{cursor:grabbing!important;transition:none!important;opacity:.92}</style>
+<script>/*drag-float-20261225 按住拖动、松手停住、记住位置、轻点原功能*/
+(function(){
+var ids=['userRefreshFloat', 'supportFab'];
+function clamp(v,min,max){return Math.max(min,Math.min(max,v));}
+function viewport(){return {w:document.documentElement.clientWidth||innerWidth,h:innerHeight};}
+function place(el,x,y,save){
+ var vp=viewport(),w=el.offsetWidth||52,h=el.offsetHeight||52;
+ x=clamp(x,4,Math.max(4,vp.w-w-4));y=clamp(y,4,Math.max(4,vp.h-h-4));
+ el.style.left=x+'px';el.style.top=y+'px';el.style.right='auto';el.style.bottom='auto';el.style.margin='0';
+ if(save){try{localStorage.setItem(el.dataset.dragFloatKey,JSON.stringify({x:x,y:y}));}catch(e){}}
+ return {x:x,y:y};
+}
+ids.forEach(function(id){
+ var el=document.getElementById(id);if(!el)return;
+ var key='drag-float-20261225:'+location.pathname+':'+id;el.dataset.dragFloatKey=key;
+ var saved=null;try{saved=JSON.parse(localStorage.getItem(key)||'null');}catch(e){}
+ if(saved&&isFinite(saved.x)&&isFinite(saved.y))place(el,saved.x,saved.y,false);
+ var start=null,dragging=false,suppressClickUntil=0,clamping=false;
+ function reclamp(){
+   if(clamping||!el.style.left||el.classList.contains('hide')||getComputedStyle(el).display==='none')return;
+   var x=parseFloat(el.style.left),y=parseFloat(el.style.top);if(!isFinite(x)||!isFinite(y))return;
+   var vp=viewport(),w=el.offsetWidth||52,h=el.offsetHeight||52;
+   var nx=clamp(x,4,Math.max(4,vp.w-w-4)),ny=clamp(y,4,Math.max(4,vp.h-h-4));
+   if(Math.abs(nx-x)<.5&&Math.abs(ny-y)<.5)return;
+   clamping=true;place(el,nx,ny,true);clamping=false;
+ }
+ if(window.MutationObserver)new MutationObserver(reclamp).observe(el,{attributes:true,attributeFilter:['class','style']});
+ addEventListener('resize',reclamp);addEventListener('orientationchange',function(){setTimeout(reclamp,250);});
+ el.addEventListener('contextmenu',function(e){e.preventDefault();});
+ el.addEventListener('dragstart',function(e){e.preventDefault();});
+ el.addEventListener('pointerdown',function(e){
+   if(e.button!==undefined&&e.button!==0)return;
+   var r=el.getBoundingClientRect();
+   start={id:e.pointerId,x:e.clientX,y:e.clientY,left:r.left,top:r.top};
+   dragging=false;
+   try{el.setPointerCapture(e.pointerId);}catch(err){}
+   e.stopPropagation();
+ });
+ el.addEventListener('pointermove',function(e){
+   if(!start||e.pointerId!==start.id)return;
+   var dx=e.clientX-start.x,dy=e.clientY-start.y;
+   if(!dragging&&Math.hypot(dx,dy)<=7)return;
+   dragging=true;el.classList.add('dragFloatMoving');
+   place(el,start.left+dx,start.top+dy,false);
+   e.preventDefault();e.stopPropagation();
+ });
+ function finish(e){
+   if(!start||e.pointerId!==start.id)return;
+   if(dragging){
+     var r=el.getBoundingClientRect();place(el,r.left,r.top,true);
+     suppressClickUntil=Date.now()+700;
+     e.preventDefault();e.stopPropagation();
+   }
+   el.classList.remove('dragFloatMoving');start=null;dragging=false;
+ }
+ el.addEventListener('pointerup',finish);
+ el.addEventListener('pointercancel',finish);
+ addEventListener('click',function(e){
+   if(Date.now()<suppressClickUntil&&(e.target===el||el.contains(e.target))){e.preventDefault();e.stopImmediatePropagation();suppressClickUntil=0;}
+ },true);
+});
+})();
+</script>
+
+<style>/*dailing-support-dialog-swipe-20261225 客服对话框底部完整露出：锚定真实视口底，不用校准高度撑过屏幕*/
+#supportView{top:0!important;left:0!important;right:0!important;bottom:0!important;height:auto!important;max-height:100dvh!important;overflow:hidden!important}
+#supportView .supHead{flex:0 0 auto!important;order:1}
+#supportMsgs{flex:1 1 auto!important;min-height:0!important;order:2;overscroll-behavior:contain}
+#supportMsg{order:3;flex:0 0 auto!important;padding:0 14px!important}
+#supportMsg:empty{display:none!important}
+#supportView .supBar{order:4;flex:0 0 auto!important;align-items:center;padding:10px 12px calc(12px + env(safe-area-inset-bottom))!important}
+#supportView .supBar input{min-height:44px!important;margin:0!important}
+#supportView .supBar button{min-height:44px!important;white-space:nowrap}
+#supportView,#supportMsgs,#supportView .supHead,#supportView .supBar{touch-action:pan-y!important}
+</style>
+<script>/*dailing-support-dialog-swipe-20261225 客服中间右滑：触摸优先、指针转触摸不被取消、捕获阶段独占客服手势*/
+(function(){
+ var view=document.getElementById("supportView"),back=document.getElementById("supportBack");
+ if(!view||!back)return;
+ var st=null,suppressUntil=0;
+ function open(){return !view.classList.contains("hide");}
+ function excluded(t){return t&&t.closest&&t.closest("input,textarea,select,button,#userRefreshFloat,#supportFab");}
+ function begin(src,id,x,y){
+   if(st){ /* 指针先到、触摸后到：转成触摸通道，保留起点，pointercancel 不再杀掉手势 */
+     if(st.src==="pointer"&&src==="touch"){st.src="touch";st.id=id;}
+     return;
+   }
+   st={src:src,id:id,sx:x,sy:y,dx:0,dy:0,locked:false,cancelled:false,t0:Date.now(),lastX:x,lastAt:Date.now(),vx:0};
+ }
+ function move(src,id,x,y,ev){
+   if(!st||st.src!==src||st.id!==id||st.cancelled)return;
+   var now=Date.now();
+   if(now>st.lastAt){var inst=(x-st.lastX)/(now-st.lastAt);st.vx=st.vx*.6+inst*.4;st.lastX=x;st.lastAt=now;}
+   st.dx=x-st.sx;st.dy=y-st.sy;
+   if(!st.locked){
+     if(st.dx>4&&st.dx>Math.abs(st.dy)*.7)st.locked=true;
+     else if(Math.abs(st.dy)>16&&Math.abs(st.dy)>Math.max(0,st.dx)*1.2){st.cancelled=true;return;}
+     else return;
+   }
+   if(ev&&ev.cancelable)ev.preventDefault();
+   if(ev)ev.stopPropagation();
+   view.style.transition="none";
+   view.style.transform="translateX("+Math.max(0,st.dx)+"px)";
+ }
+ function reset(animate){
+   if(animate){view.style.transition="transform .18s ease-out";view.style.transform="";setTimeout(function(){view.style.transition="";},190);}
+   else{view.style.transition="";view.style.transform="";}
+ }
+ function finish(src,id,x,y,ev){
+   if(!st||st.src!==src||st.id!==id)return;
+   var s=st;st=null;
+   if(x!=null){s.dx=x-s.sx;s.dy=y-s.sy;}
+   if(s.cancelled){reset(false);return;}
+   if(!s.locked&&s.dx>4&&s.dx>Math.abs(s.dy)*.7)s.locked=true;
+   if(!s.locked)return;
+   if(ev)ev.stopPropagation();
+   suppressUntil=Date.now()+700;
+   var dt=Math.max(1,Date.now()-s.t0),vel=Math.max(s.vx,s.dx/dt);
+   if(s.dx>36||(s.dx>20&&vel>.3)){
+     view.style.transition="transform .18s ease-out";
+     view.style.transform="translateX(100%)";
+     setTimeout(function(){reset(false);back.click();},185);
+   }else reset(true);
+ }
+ function cancel(src,id){
+   if(!st||st.src!==src||st.id!==id)return;
+   /* 触摸通道还在时不因 pointercancel 放弃；真取消才回弹 */
+   st=null;reset(true);
+ }
+ document.addEventListener("touchstart",function(e){
+   if(!open()||e.touches.length!==1||excluded(e.target))return;
+   e.stopPropagation(); /* 旧双通道不再抢客服手势 */
+   begin("touch",e.touches[0].identifier,e.touches[0].clientX,e.touches[0].clientY);
+ },{passive:true,capture:true});
+ document.addEventListener("touchmove",function(e){
+   if(!st||e.touches.length!==1)return;
+   move("touch",e.touches[0].identifier,e.touches[0].clientX,e.touches[0].clientY,e);
+ },{passive:false,capture:true});
+ document.addEventListener("touchend",function(e){
+   var t=e.changedTouches&&e.changedTouches[0];if(!t)return;
+   finish("touch",t.identifier,t.clientX,t.clientY,e);
+ },{passive:true,capture:true});
+ document.addEventListener("touchcancel",function(e){
+   var t=e.changedTouches&&e.changedTouches[0];if(t)cancel("touch",t.identifier);
+ },{passive:true,capture:true});
+ document.addEventListener("pointerdown",function(e){
+   if(!open()||e.pointerType==="mouse"||excluded(e.target))return;
+   e.stopPropagation();
+   begin("pointer",e.pointerId,e.clientX,e.clientY);
+ },{passive:true,capture:true});
+ document.addEventListener("pointermove",function(e){move("pointer",e.pointerId,e.clientX,e.clientY,e);},{passive:false,capture:true});
+ document.addEventListener("pointerup",function(e){finish("pointer",e.pointerId,e.clientX,e.clientY,e);},{passive:true,capture:true});
+ document.addEventListener("pointercancel",function(e){cancel("pointer",e.pointerId);},{passive:true,capture:true});
+ document.addEventListener("click",function(e){
+   if(Date.now()<suppressUntil){e.preventDefault();e.stopPropagation();}
+ },true);
+ /* 每次打开客服清掉残留位移，输入栏贴底 */
+ var fab=document.getElementById("supportFab");
+ if(fab)fab.addEventListener("click",function(){reset(false);st=null;});
+})();
+</script>
 </body></html>
