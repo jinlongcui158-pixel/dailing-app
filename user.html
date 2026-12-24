@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <title>达令代聊助手</title><link rel="manifest" href="manifest.json"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="达令"><link rel="apple-touch-icon" href="icon-180.png"><meta name="theme-color" content="#ff4d7e">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2">
 </script>
@@ -933,4 +933,45 @@ html,body{height:min(var(--app-h),100dvh)!important;max-height:100dvh!important}
 }
 /*dailing-generate-btn-20261225 历史区占剩余空间内部滚动，输入卡贴导航上方，按钮不被挡*/
 </style>
+<style>/*dailing-keyboard-fix-20261225 键盘弹出不变形：输入框固定高、页面按可视区收缩、底栏悬浮先藏、内部滚动*/
+:root{--vvh:100dvh;--vvtop:0px}
+#herMsg{flex:0 0 auto!important;height:92px!important;min-height:92px!important;max-height:92px!important;resize:none!important;font-size:16px!important}
+#myMsg{flex:0 0 auto!important;height:54px!important;min-height:54px!important;max-height:54px!important;resize:none!important;font-size:16px!important}
+#tab-chat.hasResult #herMsg{height:40px!important;min-height:40px!important;max-height:40px!important}
+#tab-chat.hasResult #myMsg{height:34px!important;min-height:34px!important;max-height:34px!important}
+body.kb-open{position:fixed!important;left:0!important;right:0!important;top:0!important;width:100%!important;height:var(--vvh)!important;max-height:var(--vvh)!important;overflow:hidden!important}
+body.kb-open .wrap{height:var(--vvh)!important;max-height:var(--vvh)!important;padding-top:calc(6px + env(safe-area-inset-top))!important;padding-bottom:8px!important;transform:translateY(var(--vvtop))}
+body.kb-open .wrap>h1{display:none!important}
+body.kb-open #tabs.tabs,body.kb-open #userRefreshFloat,body.kb-open #supportFab{display:none!important}
+body.kb-open #tab-chat .profileCard,body.kb-open #tab-chat #history{display:none!important}
+body.kb-open #tab-chat .composeCard{flex:1 1 auto!important;min-height:0!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+body.kb-open #tab-chat #result{flex:0 1 auto!important;max-height:32%!important}
+body.kb-open #supportView{top:var(--vvtop)!important;bottom:auto!important;height:var(--vvh)!important;max-height:var(--vvh)!important}
+@media(max-height:700px){#herMsg{height:84px!important;min-height:84px!important;max-height:84px!important}#myMsg{height:50px!important;min-height:50px!important;max-height:50px!important}}
+/*dailing-keyboard-fix-20261225 键盘时她说了/我说了仍是固定高，不随dvh放大缩小*/
+</style>
+<script>/*dailing-keyboard-fix-20261225 跟可视区判键盘，锁住页面不被iOS顶上去重叠*/
+(function(){
+ var root=document.documentElement;
+ function editable(el){return el&&el.matches&&el.matches("input:not([type=file]):not([type=checkbox]):not([type=radio]),textarea,select");}
+ function update(){
+  try{
+   var vv=window.visualViewport;
+   var vvh=vv?vv.height:window.innerHeight;
+   var top=vv?vv.offsetTop:0;
+   var kb=window.innerHeight-vvh;
+   var open=kb>80&&editable(document.activeElement);
+   root.style.setProperty("--vvh",vvh+"px");
+   root.style.setProperty("--vvtop",(open?top:0)+"px");
+   document.body.classList.toggle("kb-open",!!open);
+   if(open){window.scrollTo(0,0);document.documentElement.scrollTop=0;document.body.scrollTop=0;}
+  }catch(e){}
+ }
+ document.addEventListener("focusin",function(e){if(editable(e.target)){[30,150,350].forEach(function(t){setTimeout(update,t);});}});
+ document.addEventListener("focusout",function(){setTimeout(update,80);setTimeout(update,300);});
+ if(window.visualViewport){visualViewport.addEventListener("resize",update);visualViewport.addEventListener("scroll",update);}
+ addEventListener("resize",update);addEventListener("orientationchange",function(){setTimeout(update,250);});
+ update();
+})();
+</script>
 </body></html>
