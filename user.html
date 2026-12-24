@@ -219,6 +219,41 @@ body{min-height:0!important}
 #userRefreshFloat.spinning .rfIcon{animation:dlRfSpin .7s linear infinite}
 @keyframes dlRfSpin{to{transform:rotate(360deg)}}
 @media(max-height:560px){#userRefreshFloat{bottom:calc(138px + env(safe-area-inset-bottom))}}
+
+/*dailing-onepage2-20261225 代聊真一屏：资料默认折叠、输入区弹性填满、生成钮在导航上、历史/结果内部滚，无中间大空白*/
+.wrap{padding-bottom:calc(98px + env(safe-area-inset-bottom))!important}
+#tab-chat{gap:6px;min-height:0!important}
+#tab-chat>.row{order:1}
+#tab-chat .profileCard{order:2;flex:0 0 auto;margin:0!important;padding:7px 11px!important}
+#tab-chat .composeCard{order:3;flex:1 1 auto;min-height:0;display:flex;flex-direction:column;margin:0!important;padding:9px 11px!important;overflow:hidden}
+#tab-chat #result{order:4;flex:0 1 auto;max-height:38%;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch}
+#tab-chat #history{order:5;flex:0 1 auto;max-height:30%;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0 1px 2px}
+#tab-chat #result:empty,#tab-chat #history:empty{display:none}
+.profileHead{display:flex;align-items:center;gap:8px}
+.profileHead b{flex:0 0 auto}
+.profileHead .sub{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#profileToggle{flex:0 0 auto;padding:4px 11px!important;font-size:12px!important}
+#profileCard.collapsed #profileBody{display:none}
+#profileBody{margin-top:6px}
+#profileBody .row{gap:8px}
+#tab-chat .composeCard>b{flex:0 0 auto;font-size:12.5px;line-height:1.25;margin-top:5px}
+#tab-chat .composeCard>b:first-child{margin-top:0}
+#herMsg{flex:2 1 46px;min-height:42px;height:auto!important}
+#myMsg{flex:1 1 36px;min-height:34px;height:auto!important}
+#intents{flex:0 0 auto;flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;padding-bottom:1px}
+#intents::-webkit-scrollbar{display:none}
+#intents .chip{flex:0 0 auto}
+#shot{flex:0 0 auto;height:34px!important}
+#shotPreview{flex:0 1 auto;min-height:0;object-fit:contain}
+#genBtn{flex:0 0 auto;min-height:42px;margin-top:6px!important}
+#genMsg{flex:0 0 auto}
+@media(max-height:700px){
+ .wrap{padding-bottom:calc(88px + env(safe-area-inset-bottom))!important}
+ #tab-chat .profileHead .sub{display:none}
+ #herMsg{min-height:38px}#myMsg{min-height:32px}
+ #genBtn{min-height:38px;padding:7px 14px!important}
+ #tab-chat #history{max-height:24%}
+}
 </style></head><body><div class="wrap">
 <h1>💌 达令代聊助手</h1>
 <!--dailing-swipe-noheader-20261225 顶部只留标题-->
@@ -244,13 +279,15 @@ body{min-height:0!important}
   <section id="tab-chat" class="hide">
     <div class="row"><button class="ghost small" id="backBtn" style="flex:0 0 90px">← 窗口</button>
     <b id="chatTitle"></b></div>
-    <div class="card"><b>她的资料</b><div class="sub">头像和资料只帮达令更懂她，回复更准。</div>
-      <div class="row" style="align-items:center"><span id="profileAvatar"></span>
-      <input id="avatarFile" type="file" accept="image/*"></div>
+    <!--dailing-onepage2-20261225 资料卡默认折叠一行，点开展开-->
+    <div class="card profileCard collapsed" id="profileCard">
+      <div class="profileHead"><span id="profileAvatar"></span><b>她的资料</b><div class="sub">头像和资料只帮达令更懂她</div><button type="button" class="ghost small" id="profileToggle">展开 ›</button></div>
+      <div id="profileBody">
+      <input id="avatarFile" type="file" accept="image/*">
       <textarea id="profileNotes" rows="3" placeholder="性格 / 喜好 / 情况，如：慢热，喜欢猫和奶茶，最近在准备考试"></textarea>
-      <button id="saveProfile" class="small">保存资料</button><div id="profileMsg"></div></div>
+      <button id="saveProfile" class="small">保存资料</button><div id="profileMsg"></div></div></div>
     <div id="history"></div>
-    <div class="card">
+    <div class="card composeCard">
       <b>她说了</b><textarea id="herMsg" rows="2" placeholder="把她刚说的话粘贴到这里"></textarea>
       <b>我说了（可选）</b><textarea id="myMsg" rows="1" placeholder="你刚发的话，没有可不填"></textarea>
       <b>我想</b><div id="intents"></div>
@@ -695,5 +732,9 @@ $("userRefreshFloat").onclick=async()=>{
 <script>/*dailing-fullscreen-one-exit-20261225 全屏高度校准，键盘弹出不缩*/
 (function(){function setH(){try{var vv=window.visualViewport;if(vv&&window.innerHeight-vv.height>80)return;var h=window.innerHeight;var standalone=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone;if(standalone&&screen&&screen.height){var sh=(innerWidth>innerHeight)?Math.min(screen.width,screen.height):Math.max(screen.width,screen.height);if(sh>h)h=sh;}document.documentElement.style.setProperty('--app-h',h+'px');}catch(e){}}
 setH();[50,200,600,1200].forEach(function(t){setTimeout(setH,t)});addEventListener('resize',setH);addEventListener('orientationchange',function(){setTimeout(setH,200)});addEventListener('pageshow',setH);if(window.visualViewport)visualViewport.addEventListener('resize',setH);})();
+</script>
+<script>/*dailing-onepage2-20261225 资料折叠切换*/
+(function(){var c=document.getElementById("profileCard"),b=document.getElementById("profileToggle");if(!c||!b)return;
+b.onclick=function(){var open=c.classList.toggle("collapsed");b.textContent=open?"展开 ›":"收起 ⌄";};})();
 </script>
 </body></html>
