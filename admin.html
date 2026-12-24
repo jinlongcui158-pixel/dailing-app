@@ -234,6 +234,19 @@ button.ghost{background:rgba(255,255,255,.48)!important;color:#ff4d7e!important;
 .sub,p{font-size:11px!important;line-height:1.4!important}
 h1{font-size:16px!important}h2{font-size:14px!important}h3{font-size:13px!important}
 .row{gap:6px!important}
+
+/*dailing-admin-refresh-float-20261225 右下悬浮刷新液态玻璃胶囊*/
+#adminRefreshFloat{position:fixed;right:calc(14px + env(safe-area-inset-right));bottom:calc(16px + env(safe-area-inset-bottom));z-index:300;
+ display:flex;align-items:center;gap:5px;min-height:38px!important;padding:8px 15px!important;font-size:13px!important;font-weight:600;
+ border-radius:999px!important;color:#ff4d7e!important;
+ background:linear-gradient(145deg,rgba(255,255,255,.62),rgba(255,255,255,.34))!important;
+ -webkit-backdrop-filter:blur(26px) saturate(190%)!important;backdrop-filter:blur(26px) saturate(190%)!important;
+ border:1px solid rgba(255,255,255,.88)!important;
+ box-shadow:0 12px 30px rgba(165,85,155,.22),inset 0 1px 0 rgba(255,255,255,.98)!important}
+#adminRefreshFloat:active{transform:scale(.96)}
+#adminRefreshFloat .rfIcon{display:inline-block;font-size:16px;line-height:1}
+#adminRefreshFloat.spinning .rfIcon{animation:rfSpin .7s linear infinite}
+@keyframes rfSpin{to{transform:rotate(360deg)}}
 </style></head><body><div class="wrap">
 <div class="topbar"><h1>🛠️ 达令管理后台</h1>
 <div class="sub">用户、会员、用量和聊天记录，都在这里管。</div>
@@ -328,6 +341,7 @@ h1{font-size:16px!important}h2{font-size:14px!important}h3{font-size:13px!import
   <div style="text-align:center;margin-top:16px">
     <button class="ghost small" id="logoutBtn">退出登录</button>
   </div>
+  <button id="adminRefreshFloat" aria-label="刷新后台"><!--dailing-admin-refresh-float-20261225--><span class="rfIcon">↻</span>刷新</button>
 </div>
 </div>
 
@@ -397,6 +411,13 @@ function renderUsers(){
 }
 $("search").oninput = renderUsers;
 $("refreshBtn").onclick = async () => { await loadAdmin(); };
+/*dailing-admin-refresh-float-20261225 悬浮刷新：用户/待开通/客服一起刷*/
+$("adminRefreshFloat").onclick = async () => {
+  const b=$("adminRefreshFloat"); if(b.classList.contains("spinning"))return;
+  b.classList.add("spinning");
+  try{ await Promise.allSettled([loadAdmin(),loadPayRequests(),loadSupportThreads()]); refreshAdminPushBtn(); }
+  finally{ setTimeout(()=>b.classList.remove("spinning"),500); }
+};
 $("updateBtn").onclick = () => { location.href = location.pathname + "?v=" + Date.now(); };
 
 window.admWindows = async email => {
