@@ -132,7 +132,7 @@ img.preview{border-radius:22px!important}
 .supBar input{flex:1;margin:0}.supBar button{flex:0 0 auto}
 
 /*dailing-swipe-noheader-20261225 中间右滑返回*/
-#tab-chat,#tab-member,#supportView{touch-action:pan-y;will-change:transform}
+#tab-chat,#tab-member,#supportView,#supportMsgs,.supHead,.supBar{touch-action:pan-y;will-change:transform}/*dailing-support-fix-20261225 中间右滑*/
 
 /*dailing-member-small-20261225 会员卡缩小紧凑液态玻璃*/
 #tab-member .card{padding:10px 14px!important;margin-bottom:8px!important;border-radius:26px!important;background:rgba(255,255,255,.46)!important;-webkit-backdrop-filter:blur(24px) saturate(190%);backdrop-filter:blur(24px) saturate(190%);border:1px solid rgba(255,255,255,.82)!important;box-shadow:0 8px 24px rgba(190,90,140,.14),inset 0 1px 0 rgba(255,255,255,.95)!important;font-size:13px;line-height:1.35}
@@ -525,7 +525,7 @@ document.querySelectorAll(".paySubmit").forEach(btn=>btn.onclick=async()=>{
 
 // dailing-support-20261224 客服+未读提示+推送（达令专属 dl_ 表/dl-push，不动心恋）
 const DL_VAPID_PUBLIC_KEY="BLoTuP4UBFctILBT61w31kxQ8u3mYsP2DlPLyJU5s0ySI8vcED50Uc3L3sFtsWX4j6UPZQxJQlqfPqPAfTSuTEg";
-function dlPushNotify(body){try{sb.functions.invoke("dl-push",{body}).catch(()=>{});}catch(e){}}
+async function dlPushNotify(body){for(let i=0;i<2;i++){try{const{error}=await sb.functions.invoke("dl-push",{body});if(!error)return;}catch(e){}}/*dailing-support-fix-20261225 推送重试*/}
 let supportOpen=false,supportTimer=null;
 async function refreshSupportUnread(){try{const{data}=await sb.rpc("dl_support_unread");
   const n=data||0,b=$("supportBadge");b.textContent=n>99?"99+":n;b.classList.toggle("hide",!n);
@@ -542,7 +542,7 @@ async function sendSupport(){const v=$("supportInput").value.trim();if(!v)return
   const{error}=await sb.rpc("dl_support_send",{p_body:v});
   $("supportSend").disabled=false;
   if(error){$("supportMsg").innerHTML='<span class="err">'+esc(error.message)+'</span>';return;}
-  $("supportInput").value="";$("supportMsg").innerHTML="";dlPushNotify({kind:"support_user"});loadSupport();}
+  $("supportInput").value="";$("supportMsg").innerHTML="";await dlPushNotify({kind:"support_user"});loadSupport(); /*dailing-support-fix-20261225 等推送发完*/}
 $("supportSend").onclick=sendSupport;
 $("supportInput").addEventListener("keydown",e=>{if(e.key==="Enter")sendSupport();});
 function dlUrlB64ToUint8(b64){const pad="=".repeat((4-b64.length%4)%4);const raw=atob((b64+pad).replace(/-/g,"+").replace(/_/g,"/"));const arr=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)arr[i]=raw.charCodeAt(i);return arr;}
@@ -593,8 +593,8 @@ refreshPushBtn();
    if(!target||e.touches.length!==1)return;
    dx=e.touches[0].clientX-sx; dy=e.touches[0].clientY-sy;
    if(!locked){
-     if(dx>12&&dx>Math.abs(dy)*1.4)locked=true;
-     else if(Math.abs(dy)>18&&Math.abs(dy)>dx){target=null;return;}
+     if(dx>8&&dx>Math.abs(dy)*1.15)locked=true; /*dailing-support-fix-20261225*/
+     else if(Math.abs(dy)>24&&Math.abs(dy)>dx*1.4){target=null;return;}
      else return;
    }
    e.preventDefault();

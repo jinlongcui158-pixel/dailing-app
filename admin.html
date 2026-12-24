@@ -372,7 +372,7 @@ async function enterAdmin(){
   $("denied").classList.add("hide");
   $("main").classList.remove("hide");
   $("statusbar").textContent = data.email + " · 管理员";
-  loadAdmin(); loadPayRequests(); loadSupportThreads(); refreshAdminPushBtn(); setInterval(()=>{loadPayRequests();loadSupportThreads();},15000); /*dailing-support-20261224 后台提醒自动刷新*/
+  loadAdmin(); loadPayRequests(); loadSupportThreads(); refreshAdminPushBtn(); if(!window._dlTimer)window._dlTimer=setInterval(()=>{loadPayRequests();loadSupportThreads();},5000); /*dailing-support-fix-20261225 5秒刷新*/
 }
 
 async function loadAdmin(){
@@ -626,4 +626,8 @@ $("adminPushBtn").onclick=async()=>{const msg=$("adminPushMsg");$("adminPushBtn"
 $("adminPushTestBtn").onclick=async()=>{const msg=$("adminPushMsg");msg.textContent="测试推送发送中…";
   const{data,error}=await sb.functions.invoke("dl-push",{body:{kind:"test"}});
   msg.innerHTML=error?'<span class="err">发送失败，刷新再试。</span>':'<span class="ok">已发送 '+(data&&data.sent||0)+' 条，看手机通知栏。</span>';};
+/*dailing-support-fix-20261225 回前台立刻刷新客服*/
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!$('main').classList.contains('hide')){loadSupportThreads();loadPayRequests();}});
+window.addEventListener('focus',()=>{if(!$('main').classList.contains('hide'))loadSupportThreads();});
+window.addEventListener('pageshow',()=>{if(!$('main').classList.contains('hide'))loadSupportThreads();});
 </script></body></html>
