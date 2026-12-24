@@ -125,6 +125,21 @@ img.preview{border-radius:22px!important}
 
 /*dailing-swipe-noheader-20261225 中间右滑返回*/
 #tab-chat,#tab-member,#supportView{touch-action:pan-y;will-change:transform}
+
+/*dailing-member-small-20261225 会员卡缩小紧凑液态玻璃*/
+#tab-member .card{padding:10px 14px!important;margin-bottom:8px!important;border-radius:26px!important;background:rgba(255,255,255,.46)!important;-webkit-backdrop-filter:blur(24px) saturate(190%);backdrop-filter:blur(24px) saturate(190%);border:1px solid rgba(255,255,255,.82)!important;box-shadow:0 8px 24px rgba(190,90,140,.14),inset 0 1px 0 rgba(255,255,255,.95)!important;font-size:13px;line-height:1.35}
+#tab-member .memberHead{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#tab-member .memberHead b{font-size:15px}
+#tab-member .price{font-size:21px!important;line-height:1.1}
+#tab-member .price span{font-size:12px!important}
+#tab-member .memberDesc{color:#555;font-size:12.5px;margin-top:2px}
+#tab-member .memberPayLink{color:#ff4d7e;font-size:12px;margin-top:3px}
+#tab-member .sub{font-size:12px;line-height:1.4;margin-bottom:6px}
+#tab-member .payPanel{margin-top:8px!important}
+#tab-member .payPanel img{width:180px!important;border-radius:14px!important;padding:6px!important}
+#tab-member button{padding:7px 14px!important;font-size:13px!important}
+#tab-member input{padding:8px 12px!important;font-size:14px!important;margin:4px 0!important}
+#tab-member .memberNote{color:#666;font-size:12px}
 </style></head><body><div class="wrap">
 <h1>💌 达令代聊助手</h1>
 <!--dailing-swipe-noheader-20261225 顶部只留标题-->
@@ -169,8 +184,8 @@ img.preview{border-radius:22px!important}
   </section>
 
   <section id="tab-member" class="hide">
-    <div class="card"><b>免费版</b><div class="price">¥0</div>1 个窗口 · 每天 10 次建议</div>
-    <div class="card payCard" data-item="standard"><div class="payHead" style="cursor:pointer"><b>标准版</b><div class="price">¥99<span style="font-size:14px">/月</span></div>5 个窗口 · 每天 300 次建议<div class="sub" style="margin-top:6px;color:#ff4d7e">点开付款开通 <span class="payChev">›</span></div></div>
+    <div class="card memberCard"><div class="memberHead"><b>免费版</b><div class="price">¥0</div></div><div class="memberDesc">1 个窗口 · 每天 10 次建议</div></div>
+    <div class="card payCard memberCard" data-item="standard"><div class="payHead" style="cursor:pointer"><div class="memberHead"><b>标准版</b><div class="price">¥99<span>/月</span></div></div><div class="memberDesc">5 个窗口 · 每天 300 次建议</div><div class="memberPayLink">点开付款开通 <span class="payChev">›</span></div></div>
       <div class="payPanel hide" style="text-align:center;margin-top:12px">
         <div class="sub">微信扫码付 <b style="color:#ff4d7e;font-size:18px">¥99</b>（1个月），<b>备注你的注册邮箱 + 标准版</b></div>
         <img src="pay-qr.jpg" alt="微信收款码" style="width:220px;max-width:70vw;height:auto;border-radius:16px;background:#fff;padding:8px;box-sizing:border-box">
@@ -180,7 +195,7 @@ img.preview{border-radius:22px!important}
         <button class="paySubmit" data-item="standard" style="width:100%">我已付款，提交开通申请</button>
         <div class="payMsg" style="margin-top:6px"></div></div>
       </div></div>
-    <div class="card payCard" data-item="pro"><div class="payHead" style="cursor:pointer"><b>专业版</b><div class="price">¥199<span style="font-size:14px">/月</span></div>不限窗口 · 每天 1000 次建议<div class="sub" style="margin-top:6px;color:#ff4d7e">点开付款开通 <span class="payChev">›</span></div></div>
+    <div class="card payCard memberCard" data-item="pro"><div class="payHead" style="cursor:pointer"><div class="memberHead"><b>专业版</b><div class="price">¥199<span>/月</span></div></div><div class="memberDesc">不限窗口 · 每天 1000 次建议</div><div class="memberPayLink">点开付款开通 <span class="payChev">›</span></div></div>
       <div class="payPanel hide" style="text-align:center;margin-top:12px">
         <div class="sub">微信扫码付 <b style="color:#ff4d7e;font-size:18px">¥199</b>（1个月），<b>备注你的注册邮箱 + 专业版</b></div>
         <img src="pay-qr.jpg" alt="微信收款码" style="width:220px;max-width:70vw;height:auto;border-radius:16px;background:#fff;padding:8px;box-sizing:border-box">
@@ -190,10 +205,10 @@ img.preview{border-radius:22px!important}
         <button class="paySubmit" data-item="pro" style="width:100%">我已付款，提交开通申请</button>
         <div class="payMsg" style="margin-top:6px"></div></div>
       </div></div>
-    <div class="card hide" id="payMineCard"><b>我的开通申请</b><div id="payMine" class="sub" style="margin-top:8px"></div></div>
-    <div class="card"><b>消息推送</b><div class="sub">开启后客服回复、会员开通/驳回会推到手机通知栏，有声音提醒。iPhone 请先添加到桌面，再从桌面图标打开开启。</div>
+    <div class="card memberCard hide" id="payMineCard"><b>我的开通申请</b><div id="payMine" class="sub" style="margin-top:8px"></div></div>
+    <div class="card memberCard"><b>消息推送</b><div class="sub">开启后客服回复、会员开通/驳回会推到手机通知栏，有声音提醒。iPhone 请先添加到桌面，再从桌面图标打开开启。</div>
       <div class="row"><button id="pushBtn" class="small">开启通知</button><button id="pushTestBtn" class="ghost small hide">发测试推送</button></div><div id="pushMsg" style="margin-top:6px"></div></div>
-    <div class="card">开通方式：点档位扫码付款，上传付款截图提交申请，管理员核对到账后开通。截图只能证明你传了图，真假以到账为准。</div>
+    <div class="card memberCard memberNote">开通方式：点档位扫码付款，上传付款截图提交申请，管理员核对到账后开通。截图只能证明你传了图，真假以到账为准。</div>
   </section>
 
   
