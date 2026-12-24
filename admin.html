@@ -162,6 +162,10 @@ h1{font-size:16px!important} h2{font-size:14px!important} h3{font-size:13px!impo
 button,.btn{min-height:32px!important;height:auto!important;padding:6px 12px!important;font-size:12px!important}
 input,select,textarea{min-height:36px!important;padding:7px 10px!important;font-size:13px!important}
 p,.sub,.muted{font-size:12px!important;line-height:1.4!important}
+
+/*dailing-support-20261224 后台客服+未读+推送*/
+#supBadge{background:#fa5151!important;color:#fff!important;border:0!important}
+.supThread{cursor:pointer}.supThread:active{background:#ededed!important}
 </style></head><body><div class="wrap">
 <div class="topbar"><h1>🛠️ 达令管理后台</h1>
 <div class="sub">用户、会员、用量和聊天记录，都在这里管。</div>
@@ -194,6 +198,24 @@ p,.sub,.muted{font-size:12px!important;line-height:1.4!important}
   <div class="card" id="payCard"><b>待开通申请</b> <span class="badge hide" id="payBadge"></span> <button class="ghost small" id="payRefresh">刷新</button>
     <div class="sub" style="margin:4px 0 8px">用户扫码付款后带截图提交的，点截图看大图，核对微信到账再点开通。有新的待开通这里会显示数量提醒。</div>
     <div id="payList">加载中…</div><div id="payMsg"></div>
+  </div>
+
+
+  <div class="card" id="supCard"><b>客服消息</b> <span class="badge hide" id="supBadge"></span> <button class="ghost small" id="supRefresh">刷新</button>
+    <div class="sub" style="margin:4px 0 8px">用户发客服这里显示未读，点用户进对话回复，回复会推送到用户手机（用户开启通知后）。</div>
+    <div id="supList">加载中…</div>
+    <div id="supThread" class="hide" style="margin-top:10px">
+      <div class="row"><b id="supThreadTitle" style="flex:1">客服对话</b><button class="ghost small" id="supBack" style="flex:0 0 90px">← 列表</button></div>
+      <div id="supMsgs" style="margin:8px 0"></div>
+      <div class="row"><input id="supInput" placeholder="回复用户…" maxlength="1000"><button id="supSend" style="flex:0 0 90px">回复</button></div>
+      <div id="supMsg"></div>
+    </div>
+  </div>
+
+  <div class="card"><b>客服/开通通知推送</b>
+    <div class="sub" style="margin:4px 0 8px">开启后用户发客服、提交待开通申请，会推到这台手机通知栏，有声音提醒，点开进后台一键开通。iPhone 请先把后台添加到桌面，再从桌面图标打开开启。</div>
+    <div class="row"><button id="adminPushBtn" class="small">开启客服通知</button><button id="adminPushTestBtn" class="ghost small hide">发测试推送</button></div>
+    <div id="adminPushMsg" style="margin-top:6px"></div>
   </div>
 
   <div class="card"><b>开通 / 续费会员</b>
@@ -258,7 +280,7 @@ async function enterAdmin(){
   $("denied").classList.add("hide");
   $("main").classList.remove("hide");
   $("statusbar").textContent = data.email + " · 管理员";
-  loadAdmin(); loadPayRequests();
+  loadAdmin(); loadPayRequests(); loadSupportThreads(); refreshAdminPushBtn(); setInterval(()=>{loadPayRequests();loadSupportThreads();},15000); /*dailing-support-20261224 后台提醒自动刷新*/
 }
 
 async function loadAdmin(){
@@ -392,7 +414,7 @@ async function loadPayRequests(){
   const pending=(data||[]).filter(r=>r.status==="pending").length;
   $("payBadge").textContent=pending?pending+" 条待开通":"";
   $("payBadge").classList.toggle("hide",!pending);
-  document.title=pending?`(${pending}) 达令管理后台 · 待开通`:"达令代聊助手 · 管理后台";
+  window._dlPending=pending;dlAdminTitle();
   if(!data.length){$("payList").innerHTML='<span class="sub">暂无申请</span>';return;}
   const proofUrls={};
   await Promise.all(data.filter(r=>r.proof_path).map(async r=>{
@@ -401,7 +423,7 @@ async function loadPayRequests(){
   $("payList").innerHTML=data.map(r=>`<div class="row payRow" style="align-items:center">
     ${proofUrls[r.id]?`<a href="${esc(proofUrls[r.id])}" target="_blank" rel="noopener" style="flex:0 0 auto"><img src="${esc(proofUrls[r.id])}" alt="付款截图" style="width:54px;height:54px;object-fit:cover;border-radius:10px"></a>`:'<span class="sub" style="flex:0 0 auto">无截图</span>'}
     <span style="flex:1"><b>${esc(r.email)}</b><br><span class="sub">${PAY_NAMES[r.item]||r.item} · 应付 ¥${r.amount_yuan} · ${fmtTime(r.created_at)} · ${PAY_STATUS[r.status]||r.status}${r.status==="rejected"&&r.reject_reason?`<br><span class="err">驳回原因：${esc(r.reject_reason)}</span>`:""}</span></span>
-    ${r.status==="pending"?`<button class="small" data-pay-ok="${r.id}" style="flex:0 0 auto">开通</button>
+    ${r.status==="pending"?`<button class="small" data-pay-ok="${r.id}" style="flex:0 0 auto">一键开通</button>
     <button class="ghost small" data-pay-no="${r.id}" style="flex:0 0 auto">驳回</button>`:""}
   </div>`).join("");
   const handle=async(id,approve)=>{
@@ -416,9 +438,74 @@ async function loadPayRequests(){
     const {data,error}=await sb.rpc("admin_handle_payment_request",{p_id:id,p_approve:approve,p_reason:reason});
     $("payMsg").innerHTML=error?'<span class="err">'+esc(error.message)+'</span>'
       :`<span class="ok">${approve?"已开通":"已驳回"}：${esc(data.email)} ${PAY_NAMES[data.item]||data.item}${!approve&&data.reject_reason?"，原因："+esc(data.reject_reason):""}</span>`;
-    loadPayRequests();loadAdmin();};
+    dlPushNotify({kind:"payment_result",request_id:id});loadPayRequests();loadAdmin();}; /*dailing-support-20261224 开通/驳回推送用户*/
   document.querySelectorAll("[data-pay-ok]").forEach(b=>b.onclick=()=>handle(b.dataset.payOk,true));
   document.querySelectorAll("[data-pay-no]").forEach(b=>b.onclick=()=>handle(b.dataset.payNo,false));
 }
 $("payRefresh").onclick=loadPayRequests;
+
+// dailing-support-20261224 后台客服+未读提醒+推送（达令专属 dl_ 表/dl-push，不动心恋）
+const DL_VAPID_PUBLIC_KEY="BLoTuP4UBFctILBT61w31kxQ8u3mYsP2DlPLyJU5s0ySI8vcED50Uc3L3sFtsWX4j6UPZQxJQlqfPqPAfTSuTEg";
+function dlPushNotify(body){try{sb.functions.invoke("dl-push",{body}).catch(()=>{});}catch(e){}}
+function dlAdminTitle(){const p=window._dlPending||0,u=window._dlSupUnread||0;
+  document.title=(p||u)?`(${p+u}) 达令管理后台${p?" · 待开通"+p:""}${u?" · 客服未读"+u:""}`:"达令代聊助手 · 管理后台";}
+let supUser=null,supTimer=null;
+async function loadSupportThreads(){
+  const{data,error}=await sb.rpc("dl_admin_support_threads");
+  if(error){$("supList").innerHTML='<span class="err">'+esc(error.message)+'</span>';return;}
+  const unread=(data||[]).reduce((a,t)=>a+(t.unread||0),0);
+  window._dlSupUnread=unread;dlAdminTitle();
+  $("supBadge").textContent=unread?unread+" 条未读":"";
+  $("supBadge").classList.toggle("hide",!unread);
+  $("supList").innerHTML=(data||[]).map(t=>`<div class="userRow supThread" data-sup="${t.user_id}" data-email="${esc(t.email)}">
+    <b>${esc(t.email)}</b>${t.unread?` <span class="badge" style="background:#fa5151!important;color:#fff!important">${t.unread} 未读</span>`:""}
+    <div class="sub">${esc((t.last_body||"").slice(0,60))} · ${fmtTime(t.last_at)}</div></div>`).join("")
+    ||'<span class="sub">暂无客服消息</span>';
+  document.querySelectorAll("[data-sup]").forEach(el=>el.onclick=()=>openSupportThread(el.dataset.sup,el.dataset.email));}
+async function loadSupportThread(){if(!supUser)return;
+  const{data,error}=await sb.rpc("dl_admin_support_thread",{p_user_id:supUser});if(error)return;
+  $("supMsgs").innerHTML=(data||[]).map(m=>`<div class="msg ${m.from_admin?"me":"her"}">${esc(m.body)}<div class="sub">${m.from_admin?"客服":"用户"} · ${fmtTime(m.created_at)}</div></div>`).join("")
+   ||'<div class="sub">暂无消息</div>';loadSupportThreads();}
+function openSupportThread(uid,email){supUser=uid;$("supThread").classList.remove("hide");
+  $("supThreadTitle").textContent="客服对话 · "+email;loadSupportThread();
+  clearInterval(supTimer);supTimer=setInterval(loadSupportThread,8000);
+  $("supThread").scrollIntoView({behavior:"smooth"});}
+$("supBack").onclick=()=>{supUser=null;clearInterval(supTimer);$("supThread").classList.add("hide");loadSupportThreads();};
+$("supRefresh").onclick=loadSupportThreads;
+async function sendSupportReply(){if(!supUser)return;const v=$("supInput").value.trim();if(!v)return;
+  $("supSend").disabled=true;
+  const{error}=await sb.rpc("dl_admin_support_reply",{p_user_id:supUser,p_body:v});
+  $("supSend").disabled=false;
+  if(error){$("supMsg").innerHTML='<span class="err">'+esc(error.message)+'</span>';return;}
+  $("supInput").value="";$("supMsg").innerHTML='<span class="ok">已回复</span>';
+  dlPushNotify({kind:"support",user_id:supUser});loadSupportThread();}
+$("supSend").onclick=sendSupportReply;
+$("supInput").addEventListener("keydown",e=>{if(e.key==="Enter")sendSupportReply();});
+function dlUrlB64ToUint8(b64){const pad="=".repeat((4-b64.length%4)%4);const raw=atob((b64+pad).replace(/-/g,"+").replace(/_/g,"/"));const arr=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)arr[i]=raw.charCodeAt(i);return arr;}
+function dlBufToB64(buf){const bytes=new Uint8Array(buf);let bin="";bytes.forEach(b=>bin+=String.fromCharCode(b));return btoa(bin).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");}
+async function dlAdminPushReg(){if(!("serviceWorker" in navigator)||!("PushManager" in window)||!("Notification" in window))return null;
+  try{return await navigator.serviceWorker.register("sw.js",{scope:"./admin.html"});}catch(e){return navigator.serviceWorker.register("sw.js");}}
+async function refreshAdminPushBtn(){const btn=$("adminPushBtn"),msg=$("adminPushMsg");if(!btn)return;
+  if(!("serviceWorker" in navigator)||!("PushManager" in window)||!("Notification" in window)){
+    btn.disabled=true;btn.textContent="此浏览器不支持推送";msg.innerHTML='<span class="sub">iPhone 请先把后台添加到桌面，再从桌面图标打开开启。</span>';return;}
+  try{const reg=await dlAdminPushReg();const sub=await reg.pushManager.getSubscription();
+    if(sub&&Notification.permission==="granted"){btn.textContent="关闭客服通知";$("adminPushTestBtn").classList.remove("hide");
+      msg.innerHTML='<span class="ok">客服通知已开启，用户发客服/待开通会推到这台手机。</span>';}
+    else{btn.textContent="开启客服通知";$("adminPushTestBtn").classList.add("hide");
+      if(Notification.permission==="denied")msg.innerHTML='<span class="err">通知被拒绝了，去手机设置里允许达令通知再回来。</span>';}
+  }catch(e){msg.innerHTML='<span class="err">推送初始化失败，刷新再试。</span>';}}
+$("adminPushBtn").onclick=async()=>{const msg=$("adminPushMsg");$("adminPushBtn").disabled=true;
+  try{const reg=await dlAdminPushReg();if(!reg)throw new Error("不支持");
+    const sub0=await reg.pushManager.getSubscription();
+    if(sub0){await sb.rpc("dl_push_unsubscribe",{p_endpoint:sub0.endpoint});await sub0.unsubscribe();msg.textContent="客服通知已关闭。";}
+    else{const perm=await Notification.requestPermission();
+      if(perm!=="granted")msg.innerHTML='<span class="err">没允许通知，开启不了。去手机设置里允许后再试。</span>';
+      else{const sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:dlUrlB64ToUint8(DL_VAPID_PUBLIC_KEY)});
+        const{error}=await sb.rpc("dl_push_subscribe",{p_endpoint:sub.endpoint,p_p256dh:dlBufToB64(sub.getKey("p256dh")),p_auth:dlBufToB64(sub.getKey("auth")),p_ua:navigator.userAgent});
+        if(error)throw error;msg.innerHTML='<span class="ok">客服通知已开启，用户发客服/待开通会推到这台手机。</span>';}}
+  }catch(e){msg.innerHTML='<span class="err">开启失败：'+esc(e.message||e)+'</span>';}
+  $("adminPushBtn").disabled=false;refreshAdminPushBtn();};
+$("adminPushTestBtn").onclick=async()=>{const msg=$("adminPushMsg");msg.textContent="测试推送发送中…";
+  const{data,error}=await sb.functions.invoke("dl-push",{body:{kind:"test"}});
+  msg.innerHTML=error?'<span class="err">发送失败，刷新再试。</span>':'<span class="ok">已发送 '+(data&&data.sent||0)+' 条，看手机通知栏。</span>';};
 </script></body></html>
