@@ -189,6 +189,23 @@ img.preview{border-radius:22px!important}
  #genBtn{padding:7px 14px!important}
 }
 @media(min-width:768px){#tab-chat{height:calc(100dvh - 230px)}}
+
+/*dailing-fullscreen-one-exit-20261225 全站自适应全屏，退出只在会员页*/
+:root{--app-h:100dvh}
+html,body{height:var(--app-h);overflow:hidden;overscroll-behavior:none}
+body{min-height:0!important}
+.wrap{height:var(--app-h);display:flex;flex-direction:column;padding:calc(8px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) calc(88px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left))!important}
+.wrap>h1{flex:0 0 auto;font-size:21px;margin:2px 2px 8px}
+#authLoading,#auth{flex:0 0 auto;margin:auto 0}
+#main{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+#main.hide{display:none!important}
+#tab-windows,#tab-member{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:2px 1px 10px;scrollbar-width:none}
+#tab-windows::-webkit-scrollbar,#tab-member::-webkit-scrollbar{display:none}
+#tab-chat{height:auto!important;flex:1 1 auto;min-height:0!important}
+#supportView{height:var(--app-h)}
+.logoutRow{text-align:center;margin:14px 0 4px}
+@media(max-height:560px){.wrap{padding-bottom:calc(74px + env(safe-area-inset-bottom))!important}.wrap>h1{font-size:17px;margin-bottom:4px}#tabs.tabs{bottom:calc(8px + env(safe-area-inset-bottom)/2)!important}.tabs button{padding:4px 0!important}.tabs button svg{width:20px;height:20px}#supportFab{bottom:calc(76px + env(safe-area-inset-bottom))}}
+@media(min-width:768px){.wrap{padding-left:24px!important;padding-right:24px!important}}
 </style></head><body><div class="wrap">
 <h1>💌 达令代聊助手</h1>
 <!--dailing-swipe-noheader-20261225 顶部只留标题-->
@@ -258,11 +275,11 @@ img.preview{border-radius:22px!important}
     <div class="card memberCard"><b>消息推送</b><div class="sub">开启后客服回复、会员开通/驳回会推到手机通知栏，有声音提醒。iPhone 请先添加到桌面，再从桌面图标打开开启。</div>
       <div class="row"><button id="pushBtn" class="small">开启通知</button><button id="pushTestBtn" class="ghost small hide">发测试推送</button></div><div id="pushMsg" style="margin-top:6px"></div></div>
     <div class="card memberCard memberNote">开通方式：点档位扫码付款，上传付款截图提交申请，管理员核对到账后开通。截图只能证明你传了图，真假以到账为准。</div>
+    <!--dailing-fullscreen-one-exit-20261225 退出只留会员页一处--><div class="logoutRow"><button class="ghost small" id="logoutBtn">退出登录</button></div>
   </section>
 
   
 
-  <div style="text-align:center;margin-top:16px"><button class="ghost small" id="logoutBtn">退出登录</button></div>
 </div>
 </div>
 
@@ -652,4 +669,9 @@ refreshPushBtn();
  document.addEventListener("touchcancel",()=>{cancel("touch");},{passive:true});
  document.addEventListener("click",e=>{if(Date.now()<suppressUntil){e.preventDefault();e.stopPropagation();}},true);
 })();
-</script></body></html>
+</script>
+<script>/*dailing-fullscreen-one-exit-20261225 全屏高度校准，键盘弹出不缩*/
+(function(){function setH(){try{var vv=window.visualViewport;if(vv&&window.innerHeight-vv.height>80)return;var h=window.innerHeight;var standalone=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone;if(standalone&&screen&&screen.height){var sh=(innerWidth>innerHeight)?Math.min(screen.width,screen.height):Math.max(screen.width,screen.height);if(sh>h)h=sh;}document.documentElement.style.setProperty('--app-h',h+'px');}catch(e){}}
+setH();[50,200,600,1200].forEach(function(t){setTimeout(setH,t)});addEventListener('resize',setH);addEventListener('orientationchange',function(){setTimeout(setH,200)});addEventListener('pageshow',setH);if(window.visualViewport)visualViewport.addEventListener('resize',setH);})();
+</script>
+</body></html>

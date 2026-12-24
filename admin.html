@@ -299,6 +299,19 @@ body.supListOpen{overflow:hidden}
 .supListTitle .supNumBadge{position:static}
 .supThread{position:relative;padding-right:52px!important}
 .supThread .supNumBadge{top:10px;right:12px}
+
+/*dailing-fullscreen-one-exit-20261225 后台自适应全屏，退出只在首页一处*/
+:root{--app-h:100dvh}
+html,body{height:var(--app-h);overflow:hidden;overscroll-behavior:none}
+body{min-height:0!important}
+.wrap{height:var(--app-h);display:flex;flex-direction:column;padding:calc(8px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left))!important}
+.topbar{flex:0 0 auto}
+#authLoading,#auth,#denied{flex:0 0 auto;margin:auto 0}
+#main{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:2px 1px calc(76px + env(safe-area-inset-bottom));scrollbar-width:none}
+#main.hide{display:none!important}
+#main::-webkit-scrollbar{display:none}
+#usersView,#supListView,#supView{height:var(--app-h)}
+@media(min-width:768px){.wrap{padding-left:24px!important;padding-right:24px!important}}
 </style></head><body><div class="wrap">
 <div class="topbar"><h1>🛠️ 达令管理后台</h1>
 <div class="sub">用户、会员、用量和聊天记录，都在这里管。</div>
@@ -407,7 +420,7 @@ body.supListOpen{overflow:hidden}
   </div>
 
   <div style="text-align:center;margin-top:16px">
-    <button class="ghost small" id="logoutBtn">退出登录</button>
+    <!--dailing-fullscreen-one-exit-20261225 退出只留后台首页一处--><button class="ghost small" id="logoutBtn">退出登录</button>
   </div>
   <button id="adminRefreshFloat" aria-label="刷新后台"><!--dailing-admin-refresh-float-20261225--><span class="rfIcon">↻</span>刷新</button>
 </div>
@@ -755,4 +768,9 @@ $("adminPushTestBtn").onclick=async()=>{const msg=$("adminPushMsg");msg.textCont
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!$('main').classList.contains('hide')){loadSupportThreads();loadPayRequests();}});
 window.addEventListener('focus',()=>{if(!$('main').classList.contains('hide'))loadSupportThreads();});
 window.addEventListener('pageshow',()=>{if(!$('main').classList.contains('hide'))loadSupportThreads();});
-</script></body></html>
+</script>
+<script>/*dailing-fullscreen-one-exit-20261225 全屏高度校准，键盘弹出不缩*/
+(function(){function setH(){try{var vv=window.visualViewport;if(vv&&window.innerHeight-vv.height>80)return;var h=window.innerHeight;var standalone=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone;if(standalone&&screen&&screen.height){var sh=(innerWidth>innerHeight)?Math.min(screen.width,screen.height):Math.max(screen.width,screen.height);if(sh>h)h=sh;}document.documentElement.style.setProperty('--app-h',h+'px');}catch(e){}}
+setH();[50,200,600,1200].forEach(function(t){setTimeout(setH,t)});addEventListener('resize',setH);addEventListener('orientationchange',function(){setTimeout(setH,200)});addEventListener('pageshow',setH);if(window.visualViewport)visualViewport.addEventListener('resize',setH);})();
+</script>
+</body></html>
