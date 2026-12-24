@@ -254,6 +254,14 @@ body{min-height:0!important}
  #genBtn{min-height:38px;padding:7px 14px!important}
  #tab-chat #history{max-height:24%}
 }
+
+/*dailing-result-show-20261225 生成后结果占满展示、输入区收起、结果内部滚*/
+#tab-chat.hasResult .composeCard{flex:0 0 auto}
+#tab-chat.hasResult #herMsg{flex:0 0 40px;min-height:40px}
+#tab-chat.hasResult #myMsg{flex:0 0 34px;min-height:34px}
+#tab-chat.hasResult #result{flex:1 1 auto;max-height:none;min-height:160px;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding-bottom:6px}
+#tab-chat.hasResult #history{display:none}
+#tab-chat #result .card{margin:6px 0 0!important}
 </style></head><body><div class="wrap">
 <h1>💌 达令代聊助手</h1>
 <!--dailing-swipe-noheader-20261225 顶部只留标题-->
@@ -387,7 +395,7 @@ async function deleteWindow(w){if(!w)return;
   $("winMsg").innerHTML='<span class="ok">窗口已删除</span>';
   await refreshStatus();loadWindows();}
 
-async function openWin(w){curWin=w;lastSug=null;$("chatTitle").textContent=w.remark;$("result").innerHTML="";
+async function openWin(w){curWin=w;lastSug=null;$("tab-chat").classList.remove("hasResult");$("chatTitle").textContent=w.remark;$("result").innerHTML="";
   $("profileAvatar").innerHTML=avatarHtml(w,64);$("profileNotes").value=w.profile_notes||"";$("profileMsg").innerHTML="";
   showTab("chat");loadHistory();}
 $("avatarFile").onchange=async e=>{const f=e.target.files[0];if(!f||!curWin)return;
@@ -466,6 +474,7 @@ $("shot").onchange=async e=>{const f=e.target.files[0];if(!f)return;
     r2.onload=()=>{shotB64=r2.result.split(",")[1];shotParts=[shotB64];};
     r2.readAsDataURL(f);}};
 
+function showResult(){const t=$("tab-chat");t.classList.add("hasResult");const r=$("result");requestAnimationFrame(()=>{r.scrollTop=0;});}/*dailing-result-show-20261225*/
 $("genBtn").onclick=async()=>{if(!curWin){$("genMsg").innerHTML='<span class="err">先选一个窗口</span>';return;}
   const her=$("herMsg").value.trim(), my=$("myMsg").value.trim();
   if(!her&&!shotB64){$("genMsg").innerHTML='<span class="err">填她说的话，或上传截图</span>';return;}
@@ -485,7 +494,7 @@ $("genBtn").onclick=async()=>{if(!curWin){$("genMsg").innerHTML='<span class="er
       <div class="row"><button class="small" onclick="choose(${i})">就发这条（复制）</button>
       <button class="small ghost" onclick="copyOnly(${i})">只复制</button></div></div>`).join("")+
     `<button class="ghost" id="regenBtn" style="width:100%;margin-top:10px" onclick="regen()">🔄 不满意，重新生成回复</button>`;
-  $("genMsg").innerHTML='<span class="ok">已自动保存到这个窗口的历史</span>';
+  $("genMsg").innerHTML='<span class="ok">已自动保存到这个窗口的历史</span>';showResult();
   $("herMsg").value="";$("myMsg").value="";shotB64=null;shotParts=null;$("shot").value="";
   $("shotPreview").classList.add("hide");loadHistory();refreshStatus();};
 
@@ -511,7 +520,7 @@ window.regen=async()=>{if(!window._lastPayload)return;
       <div class="row"><button class="small" onclick="choose(${i})">就发这条（复制）</button>
       <button class="small ghost" onclick="copyOnly(${i})">只复制</button></div></div>`).join("")+
     `<button class="ghost" id="regenBtn" style="width:100%;margin-top:10px" onclick="regen()">🔄 不满意，重新生成回复</button>`;
-  $("genMsg").innerHTML='<span class="ok">已重新生成，自动保存到历史</span>';
+  $("genMsg").innerHTML='<span class="ok">已重新生成，自动保存到历史</span>';showResult();
   loadHistory();refreshStatus();};
 window.copyOnly=pickReply;
 window.choose=pickReply;
@@ -899,4 +908,30 @@ ids.forEach(function(id){
  if(fab)fab.addEventListener("click",function(){reset(false);st=null;});
 })();
 </script>
+
+<style>/*dailing-generate-btn-20261225 生成按钮完整露出：真实视口高度封顶，输入框限高不再弹性撑满*/
+html,body{height:min(var(--app-h),100dvh)!important;max-height:100dvh!important}
+.wrap{height:min(var(--app-h),100dvh)!important;max-height:100dvh!important;padding-bottom:max(88px,calc(70px + env(safe-area-inset-bottom)))!important}
+#tab-chat .profileCard{order:2}
+#tab-chat #history{order:3;flex:1 1 auto;min-height:0;max-height:none;overflow-y:auto;-webkit-overflow-scrolling:touch}
+#tab-chat #history:empty{display:block}
+#tab-chat .composeCard{order:4;flex:0 0 auto}
+#tab-chat #result{order:5;flex:0 1 auto;max-height:34%;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch}
+#herMsg{flex:0 0 auto!important;height:clamp(96px,15dvh,132px)!important;min-height:0!important;max-height:132px!important;resize:none}
+#myMsg{flex:0 0 auto!important;height:clamp(56px,9dvh,76px)!important;min-height:0!important;max-height:76px!important;resize:none}
+#genBtn{flex:0 0 auto!important;min-height:46px!important;margin-top:8px!important}
+#genMsg:empty{display:none}
+@media(max-height:700px){
+ #herMsg{height:88px!important}
+ #myMsg{height:52px!important}
+ #genBtn{min-height:42px!important}
+}
+@media(max-height:560px){
+ .wrap{padding-bottom:max(78px,calc(62px + env(safe-area-inset-bottom)))!important}
+ #herMsg{height:64px!important}
+ #myMsg{height:42px!important}
+ #genBtn{min-height:38px!important}
+}
+/*dailing-generate-btn-20261225 历史区占剩余空间内部滚动，输入卡贴导航上方，按钮不被挡*/
+</style>
 </body></html>
