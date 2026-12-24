@@ -247,6 +247,36 @@ h1{font-size:16px!important}h2{font-size:14px!important}h3{font-size:13px!import
 #adminRefreshFloat .rfIcon{display:inline-block;font-size:16px;line-height:1}
 #adminRefreshFloat.spinning .rfIcon{animation:rfSpin .7s linear infinite}
 @keyframes rfSpin{to{transform:rotate(360deg)}}
+
+/*dailing-admin-support-page-20261225 客服专用全屏聊天页+中间右滑返回*/
+#supView{position:fixed;inset:0;z-index:350;height:100dvh;display:flex;flex-direction:column;overflow:hidden;touch-action:pan-y;
+ background:linear-gradient(160deg,#ffeef4 0%,#f3eaff 45%,#e6f4ff 100%);will-change:transform}
+#supView.hide{display:none!important}
+body.supOpen{overflow:hidden}
+.supHead{flex:0 0 auto;display:flex;align-items:center;gap:10px;touch-action:pan-y;
+ margin:calc(8px + env(safe-area-inset-top)) 10px 8px;padding:6px 8px 6px 6px;border-radius:999px;
+ background:linear-gradient(145deg,rgba(255,255,255,.58),rgba(255,255,255,.34));
+ -webkit-backdrop-filter:blur(26px) saturate(190%);backdrop-filter:blur(26px) saturate(190%);
+ border:1px solid rgba(255,255,255,.85);box-shadow:0 12px 30px rgba(165,85,155,.18),inset 0 1px 0 rgba(255,255,255,.95)}
+.supHead b{flex:1;min-width:0;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#supBack{flex:0 0 auto}
+#supMsgs{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;
+ width:100%;max-width:720px;margin:0 auto;padding:6px 12px 12px}
+@media(min-width:768px){#supMsgs{max-width:960px}}
+.supRow{display:flex;flex-direction:column;margin:7px 0}
+.supRow.me{align-items:flex-end}.supRow.her{align-items:flex-start}
+#supMsgs .msg{width:fit-content;max-width:74%;padding:8px 12px!important;margin:0!important;
+ border-radius:18px!important;font-size:14px;line-height:1.45;white-space:pre-wrap;word-break:break-word}
+#supMsgs .msg.her{background:rgba(255,255,255,.72)!important;border-bottom-left-radius:6px!important}
+#supMsgs .msg.me{background:#95ec69!important;border-bottom-right-radius:6px!important}
+.supTime{font-size:10px;color:#999;margin:2px 4px 0}
+.supBar{flex:0 0 auto;touch-action:pan-y;width:100%;max-width:720px;margin:0 auto;
+ padding:8px 10px calc(10px + env(safe-area-inset-bottom))}
+@media(min-width:768px){.supBar{max-width:960px}}
+.supBar .row{align-items:center}
+#supInput{flex:1;min-width:0;min-height:40px!important;font-size:15px!important;background:rgba(255,255,255,.72)!important}
+#supSend{flex:0 0 84px;min-height:40px!important;font-size:14px!important}
+#supMsg{margin-top:4px}
 </style></head><body><div class="wrap">
 <div class="topbar"><h1>🛠️ 达令管理后台</h1>
 <div class="sub">用户、会员、用量和聊天记录，都在这里管。</div>
@@ -289,14 +319,8 @@ h1{font-size:16px!important}h2{font-size:14px!important}h3{font-size:13px!import
 
 
   <div class="card" id="supCard"><b>客服消息</b> <span class="badge hide" id="supBadge"></span> <button class="ghost small" id="supRefresh">刷新</button>
-    <div class="sub" style="margin:4px 0 8px">用户发客服这里显示未读，点用户进对话回复，回复会推送到用户手机（用户开启通知后）。</div>
+    <div class="sub" style="margin:4px 0 8px">用户发客服这里显示未读，点会话进专用聊天页回复，回复会推送到用户手机（用户开启通知后）。</div>
     <div id="supList">加载中…</div>
-    <div id="supThread" class="hide" style="margin-top:10px">
-      <div class="row"><b id="supThreadTitle" style="flex:1">客服对话</b><button class="ghost small" id="supBack" style="flex:0 0 90px">← 列表</button></div>
-      <div id="supMsgs" style="margin:8px 0"></div>
-      <div class="row"><input id="supInput" placeholder="回复用户…" maxlength="1000"><button id="supSend" style="flex:0 0 90px">回复</button></div>
-      <div id="supMsg"></div>
-    </div>
   </div>
 
   <div class="card"><b>客服/开通通知推送</b>
@@ -337,6 +361,16 @@ h1{font-size:16px!important}h2{font-size:14px!important}h3{font-size:13px!import
     <div id="admRecords"></div>
   </div>
   </div></div>
+
+  <!--dailing-admin-support-page-20261225 客服专用全屏聊天页-->
+  <div id="supView" class="hide">
+    <div class="supHead"><button class="ghost small" id="supBack">‹ 返回</button><b id="supThreadTitle">客服对话</b></div>
+    <div id="supMsgs">加载中…</div>
+    <div class="supBar">
+      <div class="row"><input id="supInput" placeholder="回复用户…" maxlength="1000"><button id="supSend">回复</button></div>
+      <div id="supMsg"></div>
+    </div>
+  </div>
 
   <div style="text-align:center;margin-top:16px">
     <button class="ghost small" id="logoutBtn">退出登录</button>
@@ -567,7 +601,7 @@ const DL_VAPID_PUBLIC_KEY="BLoTuP4UBFctILBT61w31kxQ8u3mYsP2DlPLyJU5s0ySI8vcED50U
 function dlPushNotify(body){try{sb.functions.invoke("dl-push",{body}).catch(()=>{});}catch(e){}}
 function dlAdminTitle(){const p=window._dlPending||0,u=window._dlSupUnread||0;
   document.title=(p||u)?`(${p+u}) 达令管理后台${p?" · 待开通"+p:""}${u?" · 客服未读"+u:""}`:"达令代聊助手 · 管理后台";}
-let supUser=null,supTimer=null;
+let supUser=null,supTimer=null,supClosedAt=0; /*dailing-admin-support-page-20261225*/
 async function loadSupportThreads(){
   const{data,error}=await sb.rpc("dl_admin_support_threads");
   if(error){$("supList").innerHTML='<span class="err">'+esc(error.message)+'</span>';return;}
@@ -581,14 +615,41 @@ async function loadSupportThreads(){
     ||'<span class="sub">暂无客服消息</span>';
   document.querySelectorAll("[data-sup]").forEach(el=>el.onclick=()=>openSupportThread(el.dataset.sup,el.dataset.email));}
 async function loadSupportThread(){if(!supUser)return;
-  const{data,error}=await sb.rpc("dl_admin_support_thread",{p_user_id:supUser});if(error)return;
-  $("supMsgs").innerHTML=(data||[]).map(m=>`<div class="msg ${m.from_admin?"me":"her"}">${esc(m.body)}<div class="sub">${m.from_admin?"客服":"用户"} · ${fmtTime(m.created_at)}</div></div>`).join("")
-   ||'<div class="sub">暂无消息</div>';loadSupportThreads();}
-function openSupportThread(uid,email){supUser=uid;$("supThread").classList.remove("hide");
-  $("supThreadTitle").textContent="客服对话 · "+email;loadSupportThread();
-  clearInterval(supTimer);supTimer=setInterval(loadSupportThread,8000);
-  $("supThread").scrollIntoView({behavior:"smooth"});}
-$("supBack").onclick=()=>{supUser=null;clearInterval(supTimer);$("supThread").classList.add("hide");loadSupportThreads();};
+  const box=$("supMsgs"),nearBottom=box.scrollHeight-box.scrollTop-box.clientHeight<120;
+  const{data,error}=await sb.rpc("dl_admin_support_thread",{p_user_id:supUser});if(error||!supUser)return;
+  /*dailing-admin-support-page-20261225 气泡贴合内容+时间在气泡外*/
+  box.innerHTML=(data||[]).map(m=>`<div class="supRow ${m.from_admin?"me":"her"}"><div class="msg ${m.from_admin?"me":"her"}">${esc(m.body)}</div><div class="supTime">${m.from_admin?"客服":"用户"} · ${fmtTime(m.created_at)}</div></div>`).join("")
+   ||'<div class="sub">暂无消息</div>';
+  if(nearBottom)box.scrollTop=box.scrollHeight;
+  loadSupportThreads();}
+function openSupportThread(uid,email){
+  if(Date.now()-supClosedAt<700)return; /*dailing-admin-support-page-20261225 防右滑松手残留点击重开*/
+  supUser=uid;const v=$("supView");v.classList.remove("hide");v.style.transition="";v.style.transform="";
+  document.body.classList.add("supOpen");
+  $("supThreadTitle").textContent="客服对话 · "+email;$("supMsgs").innerHTML="加载中…";$("supMsg").innerHTML="";
+  loadSupportThread().then(()=>{const b=$("supMsgs");b.scrollTop=b.scrollHeight;});
+  clearInterval(supTimer);supTimer=setInterval(loadSupportThread,8000);}
+function closeSupportThread(){ /*dailing-admin-support-page-20261225*/
+  const v=$("supView");if(v.classList.contains("hide"))return;
+  supClosedAt=Date.now();supUser=null;clearInterval(supTimer);
+  v.style.transition="transform .22s ease";v.style.transform="translateX(100%)";
+  setTimeout(()=>{v.classList.add("hide");v.style.transition="";v.style.transform="";document.body.classList.remove("supOpen");},230);
+  loadSupportThreads();}
+$("supBack").onclick=closeSupportThread;
+/*dailing-admin-support-page-20261225 中间任意位置右滑返回：跟手拖动、松手滑出/回弹，纵滚不抢*/
+(function(){const v=$("supView");let sx=0,sy=0,dx=0,drag=false,locked=false;
+  v.addEventListener("touchstart",e=>{
+    if(e.target.closest("input,button,a,textarea,select")){drag=false;return;}
+    const t=e.touches[0];sx=t.clientX;sy=t.clientY;dx=0;drag=true;locked=false;v.style.transition="";},{passive:true});
+  v.addEventListener("touchmove",e=>{if(!drag)return;const t=e.touches[0];dx=t.clientX-sx;const dy=t.clientY-sy;
+    if(!locked){if(Math.abs(dx)<8)return;
+      if(dx>0&&Math.abs(dx)>Math.abs(dy)*1.15)locked=true;else{drag=false;return;}}
+    if(dx>0)v.style.transform="translateX("+dx+"px)";},{passive:true});
+  const end=()=>{if(!drag)return;drag=false;
+    if(locked&&dx>56)closeSupportThread();
+    else{v.style.transition="transform .2s ease";v.style.transform="";setTimeout(()=>{v.style.transition="";},210);}};
+  v.addEventListener("touchend",end,{passive:true});
+  v.addEventListener("touchcancel",end,{passive:true});})();
 $("supRefresh").onclick=loadSupportThreads;
 async function sendSupportReply(){if(!supUser)return;const v=$("supInput").value.trim();if(!v)return;
   $("supSend").disabled=true;
