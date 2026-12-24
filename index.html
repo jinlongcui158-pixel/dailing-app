@@ -2,7 +2,8 @@
 <html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>达令代聊助手</title><link rel="manifest" href="manifest.json"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="达令"><link rel="apple-touch-icon" href="icon-180.png"><meta name="theme-color" content="#ff4d7e">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2">
+</script>
 <style>
 *{box-sizing:border-box}body{margin:0;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:#fff5f7;color:#222}
 .wrap{width:100%;max-width:720px;margin:0 auto;padding:16px 14px 112px}@media(min-width:768px){.wrap{max-width:860px;padding:24px 24px 118px}h1{font-size:30px}}@media(max-width:380px){.wrap{padding:12px 10px 108px}h1{font-size:21px}}
@@ -121,10 +122,12 @@ img.preview{border-radius:22px!important}
 #supportMsgs{flex:1;overflow-y:auto;padding:14px}
 .supBar{display:flex;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:rgba(255,255,255,.75);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
 .supBar input{flex:1;margin:0}.supBar button{flex:0 0 auto}
+
+/*dailing-swipe-noheader-20261225 中间右滑返回*/
+#tab-chat,#tab-member,#supportView{touch-action:pan-y;will-change:transform}
 </style></head><body><div class="wrap">
 <h1>💌 达令代聊助手</h1>
-<div class="sub">她说一句，达令帮你想三句。不油腻、不翻车，你自己选一句发。</div>
-<div id="statusbar" class="sub"></div>
+<!--dailing-swipe-noheader-20261225 顶部只留标题-->
 
 <div id="authLoading" class="card">正在恢复登录…</div>
 <div id="auth" class="card hide">
@@ -231,7 +234,6 @@ document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>showTab(b.dat
 
 async function refreshStatus(){const {data,error}=await sb.rpc("my_status"); if(error)return; loadMyPayRequests();
   status=data; const tierName={free:"免费版",standard:"标准版",pro:"专业版"}[data.tier];
-  $("statusbar").textContent=`${data.email} · ${tierName}${data.expires_at&&data.tier!=="free"?"（到期 "+data.expires_at.slice(0,10)+"）":""} · 窗口 ${data.window_count}/${data.window_limit>9999?"不限":data.window_limit} · 今日 ${data.today_used}/${data.daily_limit} 次`;
 }
 
 function avatarHtml(w,size){const st=size?` style="width:${size}px;height:${size}px;flex-basis:${size}px"`:"";
@@ -508,4 +510,53 @@ $("pushTestBtn").onclick=async()=>{const msg=$("pushMsg");msg.textContent="测�
   const{data,error}=await sb.functions.invoke("dl-push",{body:{kind:"test"}});
   msg.innerHTML=error?'<span class="err">发送失败，刷新再试。</span>':'<span class="ok">已发送 '+(data&&data.sent||0)+' 条，看手机通知栏。</span>';};
 refreshPushBtn();
+
+/*dailing-swipe-noheader-20261225 全部子页中间右滑返回*/
+(function(){
+ let sx=0,sy=0,dx=0,dy=0,t0=0,target=null,action=null,locked=false,suppressUntil=0;
+ function pick(){
+   if(!$("supportView").classList.contains("hide"))return{el:$("supportView"),fn:()=>$("supportBack").click()};
+   if(!$("main").classList.contains("hide")&&!$("tab-chat").classList.contains("hide"))return{el:$("tab-chat"),fn:()=>{showTab("windows");loadWindows();}};
+   if(!$("main").classList.contains("hide")&&!$("tab-member").classList.contains("hide"))return{el:$("tab-member"),fn:()=>showTab("windows")};
+   return null;
+ }
+ document.addEventListener("touchstart",e=>{
+   if(e.touches.length!==1)return;
+   const t=e.target;
+   if(t.closest("input,textarea,select")){target=null;return;}
+   const p=pick(); if(!p){target=null;return;}
+   target=p.el; action=p.fn; sx=e.touches[0].clientX; sy=e.touches[0].clientY; dx=dy=0; t0=Date.now(); locked=false;
+ },{passive:true});
+ document.addEventListener("touchmove",e=>{
+   if(!target||e.touches.length!==1)return;
+   dx=e.touches[0].clientX-sx; dy=e.touches[0].clientY-sy;
+   if(!locked){
+     if(dx>12&&dx>Math.abs(dy)*1.4)locked=true;
+     else if(Math.abs(dy)>18&&Math.abs(dy)>dx){target=null;return;}
+     else return;
+   }
+   e.preventDefault();
+   target.style.transition="none";
+   target.style.transform="translateX("+Math.max(0,dx)+"px)";
+ },{passive:false});
+ function end(){
+   if(!target)return;
+   const el=target,fn=action,dt=Math.max(1,Date.now()-t0),vel=dx/dt;
+   target=null;action=null;
+   if(!locked)return;
+   suppressUntil=Date.now()+700;
+   if(dx>56||(dx>34&&vel>0.45)){
+     el.style.transition="transform .18s ease-out";
+     el.style.transform="translateX(100%)";
+     setTimeout(()=>{el.style.transition="";el.style.transform="";fn&&fn();},185);
+   }else{
+     el.style.transition="transform .18s ease-out";
+     el.style.transform="";
+     setTimeout(()=>{el.style.transition="";},190);
+   }
+ }
+ document.addEventListener("touchend",end,{passive:true});
+ document.addEventListener("touchcancel",end,{passive:true});
+ document.addEventListener("click",e=>{if(Date.now()<suppressUntil){e.preventDefault();e.stopPropagation();}},true);
+})();
 </script></body></html>
