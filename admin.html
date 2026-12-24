@@ -291,6 +291,14 @@ body.supOpen{overflow:hidden}
 body.supListOpen{overflow:hidden}
 #supListBack{flex:0 0 auto}
 #supRefresh{flex:0 0 auto}
+/*dailing-admin-support-badge-20261225 入口和列表未读数字角标*/
+#supEntry .ueIcon{position:relative;overflow:visible}
+.supNumBadge{position:absolute;top:-7px;right:-9px;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:#fa5151;color:#fff;font-size:11px;font-weight:700;line-height:18px;text-align:center;box-shadow:0 2px 8px rgba(250,81,81,.45);z-index:2}
+.supNumBadge.hide{display:none!important}
+.supListTitle{display:inline-flex;align-items:center;gap:6px}
+.supListTitle .supNumBadge{position:static}
+.supThread{position:relative;padding-right:52px!important}
+.supThread .supNumBadge{top:10px;right:12px}
 </style></head><body><div class="wrap">
 <div class="topbar"><h1>🛠️ 达令管理后台</h1>
 <div class="sub">用户、会员、用量和聊天记录，都在这里管。</div>
@@ -332,10 +340,10 @@ body.supListOpen{overflow:hidden}
   </div>
 
 
-  <!--dailing-admin-support-list-20261225 客服消息入口，点进会话列表-->
+  <!--dailing-admin-support-list-20261225 客服消息入口，点进会话列表 dailing-admin-support-badge-20261225-->
   <div class="card" id="supEntry" role="button" aria-label="打开客服消息列表">
-    <div class="ueIcon">💬</div>
-    <div class="ueMain"><div class="ueTitle">客服消息 <span class="badge hide" id="supBadge"></span></div><div class="ueSub" id="supEntrySub">点开看会话</div></div>
+    <div class="ueIcon">💬<span class="supNumBadge hide" id="supBadge"></span></div>
+    <div class="ueMain"><div class="ueTitle">客服消息</div><div class="ueSub" id="supEntrySub">点开看会话</div></div>
     <div class="ueArrow">›</div>
   </div>
 
@@ -381,7 +389,7 @@ body.supListOpen{overflow:hidden}
   <!--dailing-admin-support-list-20261225 客服会话列表页，点列表进聊天-->
   <div id="supListView" class="hide">
   <div class="usersInner">
-  <div class="usersHead"><button class="ghost small" id="supListBack">‹ 返回</button><b>客服消息</b><button class="ghost small" id="supRefresh">刷新</button></div>
+  <div class="usersHead"><button class="ghost small" id="supListBack">‹ 返回</button><b class="supListTitle">客服消息<span class="supNumBadge hide" id="supListBadge"></span></b><button class="ghost small" id="supRefresh">刷新</button></div><!--dailing-admin-support-badge-20261225-->
   <div class="card">
     <div class="sub" style="margin:0 0 8px">点会话进聊天页回复，回复会推送到用户手机（用户开启通知后）。</div>
     <div id="supList">加载中…</div>
@@ -633,12 +641,15 @@ async function loadSupportThreads(){
   if(error){$("supList").innerHTML='<span class="err">'+esc(error.message)+'</span>';return;}
   const unread=(data||[]).reduce((a,t)=>a+(t.unread||0),0);
   window._dlSupUnread=unread;dlAdminTitle();
-  $("supBadge").textContent=unread?unread+" 条未读":"";
+  /*dailing-admin-support-badge-20261225 入口+列表标题数字角标*/
+  $("supBadge").textContent=unread>99?"99+":unread;
   $("supBadge").classList.toggle("hide",!unread);
+  $("supListBadge").textContent=unread>99?"99+":unread;
+  $("supListBadge").classList.toggle("hide",!unread);
   /*dailing-admin-support-list-20261225 入口副标题*/
   $("supEntrySub").textContent=(data||[]).length?("共 "+data.length+" 个会话"+(unread?" · "+unread+" 条未读":"")+"，点开看"):"暂无客服消息，点开看";
   $("supList").innerHTML=(data||[]).map(t=>`<div class="userRow supThread" data-sup="${t.user_id}" data-email="${esc(t.email)}">
-    <b>${esc(t.email)}</b>${t.unread?` <span class="badge" style="background:#fa5151!important;color:#fff!important">${t.unread} 未读</span>`:""}
+    <b>${esc(t.email)}</b>${t.unread?` <span class="supNumBadge">${t.unread>99?"99+":t.unread}</span>`:""}<!--dailing-admin-support-badge-20261225-->
     <div class="sub">${esc((t.last_body||"").slice(0,60))} · ${fmtTime(t.last_at)}</div></div>`).join("")
     ||'<span class="sub">暂无客服消息</span>';
   document.querySelectorAll("[data-sup]").forEach(el=>el.onclick=()=>openSupportThread(el.dataset.sup,el.dataset.email));}
