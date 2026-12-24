@@ -155,7 +155,7 @@ img.preview{border-radius:22px!important}
 #tab-chat{height:calc(100dvh - 218px - env(safe-area-inset-bottom));min-height:430px;display:flex;flex-direction:column;overflow:hidden}
 #tab-chat.hide{display:none!important}
 #tab-chat>.row{flex:0 0 auto;min-height:30px}
-#tab-chat #backBtn{padding:5px 12px!important;font-size:13px!important}
+/*dailing-no-window-float-20261225 去掉←窗口胶囊，右滑/底栏返回*/
 #tab-chat #chatTitle{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #tab-chat .card{flex:0 0 auto;padding:8px 11px!important;margin:6px 0 0!important;border-radius:24px!important;font-size:13px}
 #tab-chat .card b{font-size:13px}
@@ -285,8 +285,7 @@ body{min-height:0!important}
   </section>
 
   <section id="tab-chat" class="hide">
-    <div class="row"><button class="ghost small" id="backBtn" style="flex:0 0 90px">← 窗口</button>
-    <b id="chatTitle"></b></div>
+    <!--dailing-no-window-float-20261225 无窗口悬浮胶囊，中间右滑或底栏窗口返回--><div class="row"><b id="chatTitle"></b></div>
     <!--dailing-onepage2-20261225 资料卡默认折叠一行，点开展开-->
     <div class="card profileCard collapsed" id="profileCard">
       <div class="profileHead"><span id="profileAvatar"></span><b>她的资料</b><div class="sub">头像和资料只帮达令更懂她</div><button type="button" class="ghost small" id="profileToggle">展开 ›</button></div>
@@ -370,7 +369,7 @@ document.querySelectorAll("#intents .chip").forEach(c=>c.onclick=()=>{intent=c.d
 function showTab(t){["windows","chat","member"].forEach(x=>$("tab-"+x).classList.toggle("hide",x!==t));
   document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.tab===t));
 }
-document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
+document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>{showTab(b.dataset.tab);if(b.dataset.tab==="windows")loadWindows();});
 
 async function refreshStatus(){const {data,error}=await sb.rpc("my_status"); if(error)return; loadMyPayRequests();
   status=data; const tierName={free:"免费版",standard:"标准版",pro:"专业版"}[data.tier];
@@ -443,7 +442,7 @@ window.copyHist=async(sid,i)=>{const s=histSugCache[sid];if(!s||!s.options[i])re
   const ok=await saveChosen(sid,s.options[i].text,i,s.chosen_index);
   if(ok){s.chosen_index=i;$("genMsg").innerHTML='<span class="ok">已复制，已自动保存到这个窗口的历史</span>';loadHistory();}
   else $("genMsg").innerHTML='<span class="err">已复制，但保存历史失败，请稍后再试</span>';};
-$("backBtn").onclick=()=>{showTab("windows");loadWindows();};
+/*dailing-no-window-float-20261225 返回走右滑与底栏*/
 
 $("createWin").onclick=async()=>{const remark=$("newRemark").value.trim();
   if(!remark){$("winMsg").innerHTML='<span class="err">先填备注</span>';return;}
