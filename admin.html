@@ -165,7 +165,75 @@ p,.sub,.muted{font-size:12px!important;line-height:1.4!important}
 
 /*dailing-support-20261224 后台客服+未读+推送*/
 #supBadge{background:#fa5151!important;color:#fff!important;border:0!important}
+/*dailing-admin-users-entry-20261225 用户列表顶部入口+子页+统计紧凑*/
+.stats{grid-template-columns:repeat(4,1fr)!important;gap:6px!important}
+.stat{padding:8px 2px!important;border-radius:18px!important}
+.stat .num{font-size:17px!important;line-height:1.15}
+.stat .lab{font-size:10px!important;margin-top:1px;white-space:nowrap}
+#usersEntry{display:flex;align-items:center;gap:10px;width:100%;text-align:left;cursor:pointer;margin:0 0 8px}
+#usersEntry .ueIcon{flex:0 0 auto;width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px;background:#ffe3ec}
+#usersEntry .ueMain{flex:1;min-width:0}
+#usersEntry .ueTitle{font-size:15px;font-weight:700;color:#111}
+#usersEntry .ueSub{font-size:12px;color:#888;margin-top:1px}
+#usersEntry .ueArrow{flex:0 0 auto;color:#bbb;font-size:20px}
+#usersView{position:fixed;inset:0;z-index:200;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;
+ background:linear-gradient(160deg,#ffeef4 0%,#f3eaff 45%,#e6f4ff 100%);will-change:transform}
+#usersView.hide{display:none!important}
+.usersInner{width:100%;max-width:720px;margin:0 auto;padding:calc(10px + env(safe-area-inset-top)) 10px calc(30px + env(safe-area-inset-bottom))}
+@media(min-width:768px){.usersInner{max-width:960px;padding-left:24px;padding-right:24px}}
+.usersHead{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;margin:0 0 8px;padding:8px 12px;
+ background:rgba(250,250,250,.94);border:1px solid rgba(0,0,0,.09);border-radius:999px;box-shadow:0 6px 22px rgba(0,0,0,.10)}
+.usersHead b{flex:1;font-size:15px}
+#usersBack{flex:0 0 auto}
+body.usersOpen{overflow:hidden}
 .supThread{cursor:pointer}.supThread:active{background:#ededed!important}
+
+/*dailing-admin-users-entry-20261225 后台全部液态玻璃胶囊·小而紧凑*/
+body{font-size:12px!important}
+.wrap{padding:calc(8px + env(safe-area-inset-top)) 10px calc(24px + env(safe-area-inset-bottom))!important}
+.topbar{top:calc(6px + env(safe-area-inset-top))!important;margin:0 0 8px!important;padding:10px 14px 8px!important;border-radius:26px!important;
+ background:linear-gradient(135deg,rgba(255,255,255,.55),rgba(255,255,255,.30))!important;
+ -webkit-backdrop-filter:blur(26px) saturate(190%)!important;backdrop-filter:blur(26px) saturate(190%)!important;
+ border:1px solid rgba(255,255,255,.8)!important;box-shadow:0 12px 30px rgba(165,85,155,.18),inset 0 1px 0 rgba(255,255,255,.95)!important}
+.topbar h1{font-size:16px!important}.topbar .sub{font-size:11px!important}
+.card,.stat,.win,.opt,.userRow,.payRow,.supThread,#usersEntry,.usersHead,.tablewrap{
+ background:linear-gradient(145deg,rgba(255,255,255,.55),rgba(255,255,255,.32))!important;
+ -webkit-backdrop-filter:blur(24px) saturate(185%)!important;backdrop-filter:blur(24px) saturate(185%)!important;
+ border:1px solid rgba(255,255,255,.8)!important;
+ box-shadow:0 10px 26px rgba(165,85,155,.15),inset 0 1px 0 rgba(255,255,255,.95)!important;color:#222!important}
+.card{padding:10px 12px!important;margin:0 0 8px!important;border-radius:24px!important}
+#usersEntry{padding:8px 12px!important;border-radius:999px!important}
+#usersEntry .ueIcon{width:32px;height:32px;font-size:16px;background:rgba(255,255,255,.55)}
+#usersEntry .ueTitle{font-size:14px}#usersEntry .ueSub{font-size:11px}
+.stats{gap:6px!important;margin:0 0 8px}
+.stat{padding:7px 2px!important;border-radius:18px!important}
+.stat .num{font-size:16px!important}.stat .lab{font-size:10px!important}
+.userRow,.payRow,.win,.opt{padding:9px 12px!important;margin:6px 0!important;border-radius:22px!important}
+.msg{padding:7px 11px!important;margin:5px 0!important;border-radius:20px!important;
+ -webkit-backdrop-filter:blur(20px) saturate(180%)!important;backdrop-filter:blur(20px) saturate(180%)!important;
+ border:1px solid rgba(255,255,255,.75)!important;box-shadow:0 6px 16px rgba(165,85,155,.12)!important}
+.msg.her{background:rgba(255,255,255,.55)!important}
+.msg.me{background:linear-gradient(135deg,rgba(255,140,180,.50),rgba(190,140,255,.50))!important}
+input,select,textarea{min-height:34px!important;padding:6px 12px!important;margin:4px 0!important;font-size:13px!important;border-radius:999px!important;
+ background:rgba(255,255,255,.5)!important;-webkit-backdrop-filter:blur(18px) saturate(175%)!important;backdrop-filter:blur(18px) saturate(175%)!important;
+ border:1px solid rgba(255,255,255,.85)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.9)!important}
+textarea{border-radius:20px!important}
+button,.btn{min-height:30px!important;padding:5px 13px!important;font-size:12px!important;border-radius:999px!important;
+ background:linear-gradient(135deg,rgba(255,92,150,.9),rgba(176,92,255,.9))!important;color:#fff!important;
+ border:1px solid rgba(255,255,255,.55)!important;box-shadow:0 7px 18px rgba(255,77,150,.28),inset 0 1px 0 rgba(255,255,255,.55)!important}
+button.ghost{background:rgba(255,255,255,.48)!important;color:#ff4d7e!important;
+ -webkit-backdrop-filter:blur(18px) saturate(175%)!important;backdrop-filter:blur(18px) saturate(175%)!important;
+ border:1px solid rgba(255,255,255,.85)!important;box-shadow:0 5px 14px rgba(165,85,155,.13),inset 0 1px 0 rgba(255,255,255,.9)!important}
+.badge{padding:1px 7px!important;font-size:11px!important;border-radius:999px!important;
+ background:rgba(255,255,255,.55)!important;color:#ff4d7e!important;border:1px solid rgba(255,255,255,.85)!important;
+ -webkit-backdrop-filter:blur(14px)!important;backdrop-filter:blur(14px)!important}
+.badge.free{background:rgba(255,255,255,.4)!important;color:#888!important}
+#payBadge,#supBadge{background:#fa5151!important;color:#fff!important;border:0!important}
+.usersHead{padding:6px 8px 6px 6px!important;border-radius:999px!important;margin:0 0 8px!important}
+.usersHead b{font-size:14px}
+.sub,p{font-size:11px!important;line-height:1.4!important}
+h1{font-size:16px!important}h2{font-size:14px!important}h3{font-size:13px!important}
+.row{gap:6px!important}
 </style></head><body><div class="wrap">
 <div class="topbar"><h1>🛠️ 达令管理后台</h1>
 <div class="sub">用户、会员、用量和聊天记录，都在这里管。</div>
@@ -187,11 +255,17 @@ p,.sub,.muted{font-size:12px!important;line-height:1.4!important}
 </div>
 
 <div id="main" class="hide">
+  <!--dailing-admin-users-entry-20261225-->
+  <div class="card" id="usersEntry" role="button" aria-label="打开用户列表">
+    <div class="ueIcon">👥</div>
+    <div class="ueMain"><div class="ueTitle">用户列表</div><div class="ueSub" id="usersEntrySub">点开看全部用户</div></div>
+    <div class="ueArrow">›</div>
+  </div>
   <div class="stats">
     <div class="stat"><div class="num" id="stTotal">-</div><div class="lab">总用户</div></div>
-    <div class="stat"><div class="num" id="stPaid">-</div><div class="lab">付费用户</div></div>
-    <div class="stat"><div class="num" id="stToday">-</div><div class="lab">今日总用量（次）</div></div>
-    <div class="stat"><div class="num" id="stAll">-</div><div class="lab">累计建议（次）</div></div>
+    <div class="stat"><div class="num" id="stPaid">-</div><div class="lab">付费</div></div>
+    <div class="stat"><div class="num" id="stToday">-</div><div class="lab">今日用量</div></div>
+    <div class="stat"><div class="num" id="stAll">-</div><div class="lab">累计建议</div></div>
   </div>
   <div style="height:12px"></div>
 
@@ -232,8 +306,11 @@ p,.sub,.muted{font-size:12px!important;line-height:1.4!important}
     <div id="admMsg"></div>
   </div>
 
+  <div id="usersView" class="hide"><!--dailing-admin-users-entry-20261225-->
+  <div class="usersInner">
+  <div class="usersHead"><button class="ghost small" id="usersBack">‹ 返回</button><b>用户列表</b></div>
   <div class="card">
-    <div class="row"><b>用户列表</b>
+    <div class="row"><b>全部用户</b>
       <button class="ghost small" id="refreshBtn" style="flex:0 0 80px">刷新</button><button class="ghost small" id="updateBtn" style="flex:0 0 80px">更新页面</button>
     </div>
     <input id="search" placeholder="搜邮箱…">
@@ -246,6 +323,7 @@ p,.sub,.muted{font-size:12px!important;line-height:1.4!important}
     </div>
     <div id="admRecords"></div>
   </div>
+  </div></div>
 
   <div style="text-align:center;margin-top:16px">
     <button class="ghost small" id="logoutBtn">退出登录</button>
@@ -294,6 +372,7 @@ async function loadAdmin(){
   $("stPaid").textContent = users.filter(u => u.effective_tier !== "free").length;
   $("stToday").textContent = users.reduce((s,u) => s + (u.today_used || 0), 0);
   $("stAll").textContent = users.reduce((s,u) => s + (u.total_suggestions || 0), 0);
+  $("usersEntrySub").textContent = "共 " + users.length + " 人 · 付费 " + users.filter(u => u.effective_tier !== "free").length + " 人，点开看"; /*dailing-admin-users-entry-20261225*/
   renderUsers();
 }
 
@@ -405,6 +484,24 @@ try{const savedEmail=localStorage.getItem("dailing_email");if(savedEmail)$("emai
   if(data&&data.session)enterAdmin();
   else{$("authLoading").classList.add("hide");$("auth").classList.remove("hide");}
  }catch(e){$("authLoading").classList.add("hide");$("auth").classList.remove("hide");}})();
+
+// dailing-admin-users-entry-20261225 用户列表子页：顶部入口点开，返回/右滑回首页
+let usersClosedAt=0;
+function openUsers(){if(Date.now()-usersClosedAt<500)return;const v=$("usersView");v.classList.remove("hide");v.style.transform="";document.body.classList.add("usersOpen");v.scrollTop=0;}
+function closeUsers(){const v=$("usersView");usersClosedAt=Date.now();v.style.transition="transform .22s ease";v.style.transform="translateX(100%)";
+  setTimeout(()=>{v.classList.add("hide");v.style.transition="";v.style.transform="";document.body.classList.remove("usersOpen");},230);}
+$("usersEntry").onclick=openUsers;
+$("usersBack").onclick=closeUsers;
+(function(){const v=$("usersView");let sx=0,sy=0,dx=0,drag=false,locked=false;
+  v.addEventListener("touchstart",e=>{const t=e.touches[0];sx=t.clientX;sy=t.clientY;dx=0;drag=true;locked=false;v.style.transition="";},{passive:true});
+  v.addEventListener("touchmove",e=>{if(!drag)return;const t=e.touches[0];dx=t.clientX-sx;const dy=t.clientY-sy;
+    if(!locked){if(Math.abs(dx)<12)return;if(dx>0&&Math.abs(dx)>Math.abs(dy)*1.4)locked=true;else{drag=false;return;}}
+    if(dx>0)v.style.transform="translateX("+dx+"px)";},{passive:true});
+  const end=()=>{if(!drag)return;drag=false;
+    if(locked&&dx>70)closeUsers();
+    else{v.style.transition="transform .2s ease";v.style.transform="";setTimeout(()=>{v.style.transition="";},210);}};
+  v.addEventListener("touchend",end,{passive:true});
+  v.addEventListener("touchcancel",end,{passive:true});})();
 
 const PAY_NAMES={standard:"标准版 ¥99",pro:"专业版 ¥199"};
 const PAY_STATUS={pending:"待开通",approved:"已开通",rejected:"已驳回"};
