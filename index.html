@@ -974,4 +974,40 @@ body.kb-open #supportView{top:var(--vvtop)!important;bottom:auto!important;heigh
  update();
 })();
 </script>
+<style>/*dailing-result-big-20261225 结果区放大占满：生成后资料/历史藏起、输入收成底部一行、结果填满中间完整滚动看建议*/
+#tab-chat.hasResult .profileCard{display:none!important}
+#tab-chat.hasResult #history{display:none!important}
+#tab-chat.hasResult #result{order:3!important;flex:1 1 auto!important;max-height:none!important;min-height:0!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:2px 1px 14px!important;scrollbar-width:none}
+#tab-chat.hasResult #result::-webkit-scrollbar{display:none}
+#tab-chat.hasResult #result .card{margin:0 0 8px!important;padding:12px 14px!important;font-size:14.5px!important;line-height:1.55!important}
+#tab-chat.hasResult #result .opt{margin:0 0 8px!important;padding:12px 14px!important;font-size:15px!important;line-height:1.55!important}
+#tab-chat.hasResult #result .opt p{margin:6px 0 10px!important}
+#tab-chat.hasResult #result .tag{font-size:13px!important}
+#tab-chat.hasResult #result #regenBtn{min-height:44px!important;margin-top:2px!important}
+#tab-chat.hasResult .composeCard{order:4!important;flex:0 0 auto!important;margin:0!important;padding:8px 11px!important}
+#tab-chat.hasResult .composeCard>b,#tab-chat.hasResult #myMsg,#tab-chat.hasResult #intents,#tab-chat.hasResult #shot,#tab-chat.hasResult #shotPreview{display:none!important}
+#tab-chat.hasResult #herMsg{height:44px!important;min-height:44px!important;max-height:44px!important;margin:0!important}
+#tab-chat.hasResult #genBtn{min-height:42px!important;margin-top:7px!important}
+#tab-chat.hasResult #genMsg{margin-top:4px}
+#tab-chat.hasResult #genMsg:empty{display:none!important}
+body.kb-open #tab-chat.hasResult #result{flex:1 1 auto!important;max-height:none!important;min-height:0!important}
+@media(max-height:700px){
+ #tab-chat.hasResult #result .card{padding:10px 12px!important;font-size:14px!important}
+ #tab-chat.hasResult #result .opt{padding:10px 12px!important;font-size:14.5px!important}
+ #tab-chat.hasResult #herMsg{height:40px!important;min-height:40px!important;max-height:40px!important}
+ #tab-chat.hasResult #genBtn{min-height:38px!important}
+}
+/*dailing-result-big-20261225 点输入框自动展开全部输入项，结果不再被输入区挤小*/
+</style>
+<script>/*dailing-result-big-20261225 生成后滚到结果顶部；点她说了展开输入区写下一句*/
+(function(){
+ var her=document.getElementById("herMsg"),tab=document.getElementById("tab-chat"),res=document.getElementById("result");
+ if(her&&tab)her.addEventListener("focus",function(){if(tab.classList.contains("hasResult")&&!her.value.trim())tab.classList.remove("hasResult");});
+ if(tab&&res&&window.MutationObserver){
+  new MutationObserver(function(){
+   if(tab.classList.contains("hasResult"))requestAnimationFrame(function(){requestAnimationFrame(function(){res.scrollTop=0;});});
+  }).observe(tab,{attributes:true,attributeFilter:["class"]});
+ }
+})();
+</script>
 </body></html>
