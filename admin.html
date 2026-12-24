@@ -196,7 +196,7 @@ body{font-size:12px!important}
  -webkit-backdrop-filter:blur(26px) saturate(190%)!important;backdrop-filter:blur(26px) saturate(190%)!important;
  border:1px solid rgba(255,255,255,.8)!important;box-shadow:0 12px 30px rgba(165,85,155,.18),inset 0 1px 0 rgba(255,255,255,.95)!important}
 .topbar h1{font-size:16px!important}.topbar .sub{font-size:11px!important}
-.card,.stat,.win,.opt,.userRow,.payRow,.supThread,#usersEntry,.usersHead,.tablewrap{
+.card,.stat,.win,.opt,.userRow,.payRow,.supThread,#usersEntry,#supEntry,.usersHead,.tablewrap{
  background:linear-gradient(145deg,rgba(255,255,255,.55),rgba(255,255,255,.32))!important;
  -webkit-backdrop-filter:blur(24px) saturate(185%)!important;backdrop-filter:blur(24px) saturate(185%)!important;
  border:1px solid rgba(255,255,255,.8)!important;
@@ -277,6 +277,20 @@ body.supOpen{overflow:hidden}
 #supInput{flex:1;min-width:0;min-height:40px!important;font-size:15px!important;background:rgba(255,255,255,.72)!important}
 #supSend{flex:0 0 84px;min-height:40px!important;font-size:14px!important}
 #supMsg{margin-top:4px}
+
+/*dailing-admin-support-list-20261225 客服消息入口→会话列表→聊天，逐级右滑返回*/
+#supEntry{display:flex;align-items:center;gap:10px;width:100%;text-align:left;cursor:pointer;padding:8px 12px!important;border-radius:999px!important}
+#supEntry .ueIcon{flex:0 0 auto;width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;background:rgba(255,255,255,.55)}
+#supEntry .ueMain{flex:1;min-width:0}
+#supEntry .ueTitle{font-size:14px;font-weight:700;color:#111;display:flex;align-items:center;gap:6px}
+#supEntry .ueSub{font-size:11px;color:#888;margin-top:1px}
+#supEntry .ueArrow{flex:0 0 auto;color:#bbb;font-size:20px}
+#supListView{position:fixed;inset:0;z-index:200;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;
+ background:linear-gradient(160deg,#ffeef4 0%,#f3eaff 45%,#e6f4ff 100%);will-change:transform}
+#supListView.hide{display:none!important}
+body.supListOpen{overflow:hidden}
+#supListBack{flex:0 0 auto}
+#supRefresh{flex:0 0 auto}
 </style></head><body><div class="wrap">
 <div class="topbar"><h1>🛠️ 达令管理后台</h1>
 <div class="sub">用户、会员、用量和聊天记录，都在这里管。</div>
@@ -318,9 +332,11 @@ body.supOpen{overflow:hidden}
   </div>
 
 
-  <div class="card" id="supCard"><b>客服消息</b> <span class="badge hide" id="supBadge"></span> <button class="ghost small" id="supRefresh">刷新</button>
-    <div class="sub" style="margin:4px 0 8px">用户发客服这里显示未读，点会话进专用聊天页回复，回复会推送到用户手机（用户开启通知后）。</div>
-    <div id="supList">加载中…</div>
+  <!--dailing-admin-support-list-20261225 客服消息入口，点进会话列表-->
+  <div class="card" id="supEntry" role="button" aria-label="打开客服消息列表">
+    <div class="ueIcon">💬</div>
+    <div class="ueMain"><div class="ueTitle">客服消息 <span class="badge hide" id="supBadge"></span></div><div class="ueSub" id="supEntrySub">点开看会话</div></div>
+    <div class="ueArrow">›</div>
   </div>
 
   <div class="card"><b>客服/开通通知推送</b>
@@ -359,6 +375,16 @@ body.supOpen{overflow:hidden}
       <button class="ghost small hide" id="backWins" style="flex:0 0 110px">← 返回窗口</button>
     </div>
     <div id="admRecords"></div>
+  </div>
+  </div></div>
+
+  <!--dailing-admin-support-list-20261225 客服会话列表页，点列表进聊天-->
+  <div id="supListView" class="hide">
+  <div class="usersInner">
+  <div class="usersHead"><button class="ghost small" id="supListBack">‹ 返回</button><b>客服消息</b><button class="ghost small" id="supRefresh">刷新</button></div>
+  <div class="card">
+    <div class="sub" style="margin:0 0 8px">点会话进聊天页回复，回复会推送到用户手机（用户开启通知后）。</div>
+    <div id="supList">加载中…</div>
   </div>
   </div></div>
 
@@ -609,6 +635,8 @@ async function loadSupportThreads(){
   window._dlSupUnread=unread;dlAdminTitle();
   $("supBadge").textContent=unread?unread+" 条未读":"";
   $("supBadge").classList.toggle("hide",!unread);
+  /*dailing-admin-support-list-20261225 入口副标题*/
+  $("supEntrySub").textContent=(data||[]).length?("共 "+data.length+" 个会话"+(unread?" · "+unread+" 条未读":"")+"，点开看"):"暂无客服消息，点开看";
   $("supList").innerHTML=(data||[]).map(t=>`<div class="userRow supThread" data-sup="${t.user_id}" data-email="${esc(t.email)}">
     <b>${esc(t.email)}</b>${t.unread?` <span class="badge" style="background:#fa5151!important;color:#fff!important">${t.unread} 未读</span>`:""}
     <div class="sub">${esc((t.last_body||"").slice(0,60))} · ${fmtTime(t.last_at)}</div></div>`).join("")
@@ -636,6 +664,31 @@ function closeSupportThread(){ /*dailing-admin-support-page-20261225*/
   setTimeout(()=>{v.classList.add("hide");v.style.transition="";v.style.transform="";document.body.classList.remove("supOpen");},230);
   loadSupportThreads();}
 $("supBack").onclick=closeSupportThread;
+/*dailing-admin-support-list-20261225 会话列表页：入口点开，返回/中间右滑回首页；聊天右滑回列表*/
+let supListClosedAt=0;
+function openSupportList(){if(Date.now()-supListClosedAt<700)return;const v=$("supListView");
+  v.classList.remove("hide");v.style.transition="";v.style.transform="";document.body.classList.add("supListOpen");v.scrollTop=0;loadSupportThreads();}
+function closeSupportList(){const v=$("supListView");if(v.classList.contains("hide"))return;
+  supListClosedAt=Date.now();v.style.transition="transform .22s ease";v.style.transform="translateX(100%)";
+  setTimeout(()=>{v.classList.add("hide");v.style.transition="";v.style.transform="";document.body.classList.remove("supListOpen");},230);}
+$("supEntry").onclick=openSupportList;
+$("supListBack").onclick=closeSupportList;
+(function(){const v=$("supListView");let sx=0,sy=0,dx=0,drag=false,locked=false;
+  v.addEventListener("touchstart",e=>{
+    if(e.target.closest("input,button,a,textarea,select")){drag=false;return;}
+    const t=e.touches[0];sx=t.clientX;sy=t.clientY;dx=0;drag=true;locked=false;v.style.transition="";},{passive:true});
+  v.addEventListener("touchmove",e=>{if(!drag)return;const t=e.touches[0];dx=t.clientX-sx;const dy=t.clientY-sy;
+    if(!locked){if(Math.abs(dx)<8)return;
+      if(dx>0&&Math.abs(dx)>Math.abs(dy)*1.15)locked=true;else{drag=false;return;}}
+    if(dx>0)v.style.transform="translateX("+dx+"px)";},{passive:true});
+  const end=()=>{if(!drag)return;drag=false;
+    if(locked){const swallow=e=>{e.stopPropagation();e.preventDefault();};
+      v.addEventListener("click",swallow,{capture:true,once:true});
+      setTimeout(()=>v.removeEventListener("click",swallow,{capture:true}),400);}
+    if(locked&&dx>56)closeSupportList();
+    else{v.style.transition="transform .2s ease";v.style.transform="";setTimeout(()=>{v.style.transition="";},210);}};
+  v.addEventListener("touchend",end,{passive:true});
+  v.addEventListener("touchcancel",end,{passive:true});})();
 /*dailing-admin-support-page-20261225 中间任意位置右滑返回：跟手拖动、松手滑出/回弹，纵滚不抢*/
 (function(){const v=$("supView");let sx=0,sy=0,dx=0,drag=false,locked=false;
   v.addEventListener("touchstart",e=>{
