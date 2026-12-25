@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>达令代聊助手 · 管理后台</title><link rel="manifest" href="admin-manifest.json"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="达令管理"><link rel="apple-touch-icon" href="icon-180.png"><meta name="theme-color" content="#ff4d7e">
+<title>达令代聊助手 · 管理后台</title><link rel="manifest" href="admin-manifest.json"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><!-- dailing-admin-status-gradient-20261225 状态栏透明，背景渐变透上去和页面连成一片 --><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="达令管理"><link rel="apple-touch-icon" href="icon-180.png"><meta name="theme-color" content="#ffeef4">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 *{box-sizing:border-box}body{margin:0;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:#fff5f7;color:#222}
@@ -980,4 +980,9 @@ body.usersOpen .topbar,body.supListOpen .topbar,body.supOpen .topbar{display:non
 #admUsers .recordBtnRow{display:flex!important;justify-content:flex-end!important;margin-top:6px!important}
 #admUsers .recordBtn{margin-left:auto!important}
 </style><!--dailing-admin-record-right-20261225-->
+<style>/*dailing-admin-status-gradient-20261225 状态栏不要白色：html/body/子页都铺同一渐变，渐变透到状态栏连成一片*/
+html{background:radial-gradient(420px 320px at 12% 0%,rgba(255,120,170,.38),transparent 65%),radial-gradient(460px 360px at 88% 8%,rgba(150,120,255,.32),transparent 65%),linear-gradient(160deg,#ffeef4 0%,#f3eaff 45%,#e6f4ff 100%)!important}
+body{background:radial-gradient(420px 320px at 12% 0%,rgba(255,120,170,.38),transparent 65%),radial-gradient(460px 360px at 88% 8%,rgba(150,120,255,.32),transparent 65%),radial-gradient(520px 420px at 50% 96%,rgba(90,190,255,.30),transparent 65%),linear-gradient(160deg,#ffeef4 0%,#f3eaff 45%,#e6f4ff 100%)!important;background-attachment:fixed!important}
+#usersView,#supListView,#supView{background:radial-gradient(420px 320px at 12% 0%,rgba(255,120,170,.38),transparent 65%),radial-gradient(460px 360px at 88% 8%,rgba(150,120,255,.32),transparent 65%),linear-gradient(160deg,#ffeef4 0%,#f3eaff 45%,#e6f4ff 100%)!important}
+</style><!--dailing-admin-status-gradient-20261225-->
 </body></html>
