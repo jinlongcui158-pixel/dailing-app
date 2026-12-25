@@ -325,7 +325,11 @@ body{min-height:0!important}
 #supInput{height:44px!important;min-height:44px!important;border-radius:999px!important;padding:0 16px!important;box-sizing:border-box}
 #supSend{height:44px!important;min-height:44px!important;border-radius:999px!important;box-sizing:border-box}
 #supMsg:empty{display:none}
-</style></head><body><div class="wrap">
+</style><style>/*dailing-admin-today-reg-20261225 五统计胶囊：加今日注册*/
+.stats{grid-template-columns:repeat(5,1fr)!important;gap:5px!important}
+.stat{padding:7px 1px!important}.stat .num{font-size:15px!important}.stat .lab{font-size:9.5px!important;white-space:nowrap}
+</style><!--dailing-admin-today-reg-20261225-->
+</head><body><div class="wrap">
 <div class="topbar"><h1>🛠️ 达令管理后台</h1>
 <div class="sub">用户、会员、用量和聊天记录，都在这里管。</div>
 <div id="statusbar" class="sub"></div></div>
@@ -366,6 +370,7 @@ body{min-height:0!important}
   <div class="stats">
     <div class="stat statClick" data-stat-view="all" role="button" tabindex="0" aria-label="查看全部用户"><div class="num" id="stTotal">-</div><div class="lab">总用户 ›</div></div>
     <div class="stat statClick" data-stat-view="paid" role="button" tabindex="0" aria-label="查看付费用户"><div class="num" id="stPaid">-</div><div class="lab">付费 ›</div></div>
+    <div class="stat statClick" data-stat-view="reg" role="button" tabindex="0" aria-label="查看今日注册用户"><!--dailing-admin-today-reg-20261225 今日注册胶囊，点开只看今天新注册--><div class="num" id="stReg">-</div><div class="lab">今日注册 ›</div></div>
     <div class="stat statClick" data-stat-view="today" role="button" tabindex="0" aria-label="查看今日用量"><div class="num" id="stToday">-</div><div class="lab">今日用量 ›</div></div>
     <div class="stat statClick" data-stat-view="total" role="button" tabindex="0" aria-label="查看累计建议"><div class="num" id="stAll">-</div><div class="lab">累计建议 ›</div></div>
   </div>
@@ -513,6 +518,9 @@ async function enterAdmin(){
   }finally{enteringAdmin=false;} /*dailing-admin-forgot-20261225*/
 }
 
+/*dailing-admin-today-reg-20261225 今日注册按北京时间自然日算，不受手机时区影响*/
+function bjDateKey(ts){const d=ts?new Date(ts):new Date();if(isNaN(d))return "";try{return new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Shanghai",year:"numeric",month:"2-digit",day:"2-digit"}).format(d);}catch(e){const p=n=>String(n).padStart(2,"0");return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate());}}
+function isTodayReg(u){return !!(u&&u.created_at&&bjDateKey(u.created_at)===bjDateKey());} /*dailing-admin-today-reg-20261225*/
 async function loadAdmin(){
   const {data,error} = await sb.rpc("admin_list_users");
   if(error){
@@ -522,9 +530,11 @@ async function loadAdmin(){
   users = data || [];
   $("stTotal").textContent = users.length;
   $("stPaid").textContent = users.filter(u => u.effective_tier !== "free").length;
+  const regN = users.filter(isTodayReg).length; /*dailing-admin-today-reg-20261225*/
+  $("stReg").textContent = regN; /*dailing-admin-today-reg-20261225*/
   $("stToday").textContent = users.reduce((s,u) => s + (u.today_used || 0), 0);
   $("stAll").textContent = users.reduce((s,u) => s + (u.total_suggestions || 0), 0);
-  $("usersEntrySub").textContent = "共 " + users.length + " 人 · 付费 " + users.filter(u => u.effective_tier !== "free").length + " 人，点开看"; /*dailing-admin-users-entry-20261225*/
+  $("usersEntrySub").textContent = "共 " + users.length + " 人 · 付费 " + users.filter(u => u.effective_tier !== "free").length + " 人 · 今日注册 " + regN + " 人，点开看"; /*dailing-admin-users-entry-20261225 dailing-admin-today-reg-20261225*/
   setUsersViewMode(usersViewMode); /*dailing-admin-stats-click-20261225 刷新后标题/副标题/筛选一起更新*/
 }
 
@@ -533,12 +543,14 @@ function renderUsers(){
   const kw = $("search").value.trim().toLowerCase();
   let base = users.slice();
   if(usersViewMode === "paid") base = base.filter(u => u.effective_tier !== "free");
+  else if(usersViewMode === "reg") base = base.filter(isTodayReg).sort((a,b) => new Date(b.created_at) - new Date(a.created_at)); /*dailing-admin-today-reg-20261225*/
   else if(usersViewMode === "today") base = base.filter(u => (u.today_used || 0) > 0).sort((a,b) => (b.today_used||0) - (a.today_used||0));
   else if(usersViewMode === "total") base = base.filter(u => (u.total_suggestions || 0) > 0).sort((a,b) => (b.total_suggestions||0) - (a.total_suggestions||0));
   const list = base.filter(u => !kw || (u.email || "").toLowerCase().includes(kw));
   if(!list.length){
     $("admUsers").innerHTML = '<div class="sub">' + (kw ? "没有符合的用户。" :
       usersViewMode === "paid" ? "还没有付费用户。" :
+      usersViewMode === "reg" ? "今天还没有新注册。" : /*dailing-admin-today-reg-20261225*/
       usersViewMode === "today" ? "今天还没有人用。" :
       usersViewMode === "total" ? "还没有人生成过建议。" : "还没有用户。") + '</div>'; /*dailing-admin-stats-click-20261225*/
     return;
@@ -869,6 +881,7 @@ let usersClosedAt=0;
 function setUsersViewMode(mode){
   usersViewMode = mode || "all";
   const paidN = users.filter(u => u.effective_tier !== "free").length;
+  const regN = users.filter(isTodayReg).length; /*dailing-admin-today-reg-20261225*/
   const todayN = users.reduce((s,u) => s + (u.today_used || 0), 0);
   const todayUsers = users.filter(u => (u.today_used || 0) > 0).length;
   const allN = users.reduce((s,u) => s + (u.total_suggestions || 0), 0);
@@ -876,6 +889,7 @@ function setUsersViewMode(mode){
   const conf = {
     all:   ["用户列表", "全部用户", "共 " + users.length + " 人 · 付费 " + paidN + " 人，点用户展开看记录"],
     paid:  ["付费用户", "付费用户", "共 " + paidN + " 人付费，点用户展开看记录"],
+    reg:   ["今日注册", "今日注册", "今天新注册 " + regN + " 人，按注册时间从新到旧排，点用户展开看注册时间"], /*dailing-admin-today-reg-20261225*/
     today: ["今日用量", "今日用量", "今天共生成 " + todayN + " 次 · " + todayUsers + " 人用过，按今日次数从多到少排"],
     total: ["累计建议", "累计建议", "累计共生成 " + allN + " 次 · " + allUsers + " 人生成过，按累计次数从多到少排"]
   }[usersViewMode] || ["用户列表", "全部用户", ""];
