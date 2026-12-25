@@ -402,7 +402,7 @@ body{min-height:0!important}
       <button class="ghost small" id="refreshBtn" style="flex:0 0 80px">刷新</button><button class="ghost small" id="updateBtn" style="flex:0 0 80px">更新页面</button>
     </div>
     <div class="sub" id="usersListSub" style="margin:4px 0 2px"></div><!--dailing-admin-stats-click-20261225-->
-    <input id="search" placeholder="搜邮箱…">
+    <!--dailing-admin-search-capsule-20261225 搜索框胶囊圆角，外层无直角--><input id="search" placeholder="搜邮箱…">
     <div class="tablewrap"><div id="admUsers">加载中…</div></div>
   </div>
 
@@ -940,4 +940,22 @@ img,.payRow img{border-radius:22px!important}
 .ueIcon{border-radius:50%!important}
 .supNumBadge{border-radius:999px!important}
 </style><!--dailing-admin-capsule-20261225-->
+<style>/*dailing-admin-search-capsule-20261225 用户列表搜索框胶囊圆角，外层无直角背景*/
+#usersView{border-radius:32px 32px 0 0}
+#usersView .usersInner,#usersView .card,#usersView .tablewrap,#admUsers{
+ background:transparent!important;border:0!important;box-shadow:none!important;
+ -webkit-backdrop-filter:none!important;backdrop-filter:none!important;overflow:visible!important}
+#usersView .card{padding:0!important;margin:0!important}
+#usersView .tablewrap{padding:0!important}
+#search{display:block;width:100%;height:44px!important;min-height:44px!important;box-sizing:border-box;
+ padding:0 18px!important;margin:8px 0 10px!important;border-radius:999px!important;
+ -webkit-appearance:none;appearance:none;outline:none;font-size:15px!important;color:#222;
+ background:linear-gradient(145deg,rgba(255,255,255,.68),rgba(255,255,255,.38))!important;
+ -webkit-backdrop-filter:blur(24px) saturate(190%)!important;backdrop-filter:blur(24px) saturate(190%)!important;
+ border:1px solid rgba(255,255,255,.9)!important;
+ box-shadow:0 10px 26px rgba(165,85,155,.16),inset 0 1px 0 rgba(255,255,255,.98)!important}
+#search:focus{border-color:rgba(255,77,126,.55)!important;box-shadow:0 0 0 3px rgba(255,77,126,.16),0 10px 26px rgba(165,85,155,.16)!important}
+#search::placeholder{color:#999}
+#admUsers .userRow{border-radius:32px!important}
+</style><!--dailing-admin-search-capsule-20261225-->
 </body></html>
