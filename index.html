@@ -263,6 +263,11 @@ body{min-height:0!important}
 #tab-chat.hasResult #result{flex:1 1 auto;max-height:none;min-height:160px;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding-bottom:6px}
 #tab-chat.hasResult #history{display:none}
 #tab-chat #result .card{margin:6px 0 0!important}
+
+/*dailing-forgot-password-20261225 忘记密码：提示整块显示不重叠，重置面板在登录卡内*/
+#resetMsg .err,#resetMsg .ok,#authMsg .err,#authMsg .ok{display:block;line-height:1.6;margin-top:8px}
+#forgotBtn{min-height:36px}
+#resetPanel input{width:100%}
 </style></head><body><div class="wrap">
 <h1>💌 达令代聊助手</h1>
 <!--dailing-swipe-noheader-20261225 顶部只留标题-->
@@ -273,6 +278,16 @@ body{min-height:0!important}
   <input id="email" name="email" type="email" placeholder="邮箱" autocomplete="username">
   <input id="password" name="password" type="password" placeholder="密码（至少6位）" autocomplete="current-password">
   <div class="row"><button id="loginBtn">登录</button><button id="signupBtn" class="ghost">注册新账号</button></div>
+  <!--dailing-forgot-password-20261225 忘记密码：填邮箱点这里，重置链接发到邮箱，点链接回来设新密码-->
+  <div style="text-align:center;margin-top:8px"><button type="button" id="forgotBtn" class="ghost small">忘记密码？发重置邮件到我的邮箱</button></div>
+  <div id="resetPanel" class="hide" style="margin-top:12px">
+    <b style="font-size:14px">设置新密码</b>
+    <div class="sub" style="font-size:12px;line-height:1.6">你是从重置邮件进来的，在这里设一个新密码（至少6位），设好就能直接进达令。达令和心恋共用同一套登录，新密码两边都有效。</div>
+    <input id="newPassword" type="password" placeholder="新密码（至少6位）" autocomplete="new-password">
+    <input id="newPassword2" type="password" placeholder="再输一遍新密码" autocomplete="new-password">
+    <div class="row"><button type="button" id="resetPasswordBtn">设置新密码</button></div>
+    <div id="resetMsg"></div>
+  </div>
   <div id="authMsg"></div>
 </div>
 
@@ -367,7 +382,20 @@ body{min-height:0!important}
 </div>
 
 <script>
-const sb = supabase.createClient("https://kdxveegbjsvdtcgrmtan.supabase.co", "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtkeHZlZWdianN2ZHRjZ3JtdGFuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc4NDI3NDcsImV4cCI6MjExMzQxODc0N30.90WMdSuY9ItYHBGHYOgUaPve7c249drVaLPvkxgzJoY",{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
+/*dailing-forgot-password-20261225 重置回跳：createClient 前先把 URL 里的 recovery 参数/token 抓到内存，手动建会话，token 只放内存。*/
+const SUPABASE_URL="https://kdxveegbjsvdtcgrmtan.supabase.co";
+const SUPABASE_ANON_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtkeHZlZWdianN2ZHRjZ3JtdGFuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc4NDI3NDcsImV4cCI6MjExMzQxODc0N30.90WMdSuY9ItYHBGHYOgUaPve7c249drVaLPvkxgzJoY";
+const recoveryUrlParams=(()=>{ /*dailing-forgot-password-20261225*/
+  const out={};
+  [location.hash.replace(/^#/,''),location.search.replace(/^\?/,'')].forEach(x=>{
+    new URLSearchParams(x).forEach((v,k)=>{if(!(k in out))out[k]=v;});});
+  return out;
+})();
+let passwordRecoveryMode=recoveryUrlParams.type==="recovery"
+  ||!!(recoveryUrlParams.error||recoveryUrlParams.error_code)
+  ||(()=>{try{return sessionStorage.getItem("dailing_password_recovery")==="1";}catch(e){return false;}})();
+if(passwordRecoveryMode){try{sessionStorage.setItem("dailing_password_recovery","1");}catch(e){}}
+const sb = supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}}); /*dailing-forgot-password-20261225*/
 const $ = id => document.getElementById(id);
 let status=null, curWin=null, intent="自由", shotB64=null, shotParts=null, lastSug=null, histSugCache={};
 const INTENTS=["自由","邀约","关心","幽默","推进","化解尴尬"];
@@ -540,25 +568,178 @@ let entered=false;
 function rememberEmail(){try{localStorage.setItem("dailing_email",$("email").value.trim());}catch(e){}}
 try{const savedEmail=localStorage.getItem("dailing_email");if(savedEmail)$("email").value=savedEmail;}catch(e){}
 function showAuth(){$("authLoading").classList.add("hide");$("auth").classList.remove("hide");}
-async function enterApp(){if(entered)return;entered=true;
+async function enterApp(){if(passwordRecoveryMode){showResetPanel();return;} /*dailing-forgot-password-20261225 recovery 时不直接进 App*/
+  if(entered)return;entered=true;
   $("authLoading").classList.add("hide");$("auth").classList.add("hide");$("main").classList.remove("hide");
   $("tabs").classList.remove("hide");$("supportFab").classList.remove("hide");$("userRefreshFloat").classList.remove("hide");refreshSupportUnread();setInterval(refreshSupportUnread,15000);await refreshStatus();loadWindows();}
 $("loginBtn").onclick=async()=>{const {error}=await sb.auth.signInWithPassword(
   {email:$("email").value.trim(),password:$("password").value});
-  if(error){$("authMsg").innerHTML='<span class="err">登录失败：邮箱或密码不对</span>';return;}rememberEmail();enterApp();};
+  if(error){$("authMsg").innerHTML='<span class="err">登录失败：邮箱或密码不对</span>';return;}
+  passwordRecoveryMode=false;try{sessionStorage.removeItem("dailing_password_recovery");}catch(e){} /*dailing-forgot-password-20261225*/
+  $("resetPanel").classList.add("hide");rememberEmail();enterApp();};
 $("signupBtn").onclick=async()=>{const {data,error}=await sb.auth.signUp(
   {email:$("email").value.trim(),password:$("password").value});
-  if(error){$("authMsg").innerHTML='<span class="err">注册失败：'+error.message+'</span>';return;}
+  if(error){$("authMsg").innerHTML='<span class="err">注册失败：'+esc(error.message)+'</span>';return;}
   rememberEmail();
-  if(data.session){enterApp();}else{$("authMsg").innerHTML='<span class="ok">注册成功，请点登录</span>';}};
+  if(data.session){passwordRecoveryMode=false;try{sessionStorage.removeItem("dailing_password_recovery");}catch(e){}enterApp();}else{$("authMsg").innerHTML='<span class="ok">注册成功，请点登录</span>';}};
 $("logoutBtn").onclick=async()=>{await sb.auth.signOut();location.reload();};
-// 打开先恢复本地持久会话，不闪登录框；会话在当前域名下长期保存并自动续期
-(async()=>{try{let {data,error}=await sb.auth.getSession();
+/*dailing-forgot-password-20261225 忘记密码全套：点「忘记密码」发重置邮件回达令地址（Auth 白名单已加达令+心恋）；
+   邮件链接回跳 type=recovery 显示设新密码面板，updateUser 后清回跳参数直接进达令；
+   链接过期/已用带 error 时按真实原因提示重发。不写任何密码值。*/
+const DAILING_RESET_REDIRECT="https://dailing.pages.dev/"; /*dailing-forgot-password-20261225*/
+let recoverySessionReady=false,recoverySessionPromise=null,recoverySessionError=null;
+function showResetPanel(msg,focus){ /*dailing-forgot-password-20261225*/
+  passwordRecoveryMode=true;
+  try{sessionStorage.setItem("dailing_password_recovery","1");}catch(e){}
+  $("authLoading").classList.add("hide");$("auth").classList.remove("hide");
+  $("main").classList.add("hide");$("tabs").classList.add("hide");
+  $("supportFab").classList.add("hide");$("userRefreshFloat").classList.add("hide");
+  $("resetPanel").classList.remove("hide");
+  if(msg)$("resetMsg").innerHTML=msg;
+  if(focus){try{$("newPassword").focus();}catch(e){}}
+}
+function resetErrorText(error){ /*dailing-forgot-password-20261225 真实错误分类，不一律说链接过期*/
+  const code=String(error?.code||error?.error_code||"").toLowerCase();
+  const msg=String(error?.message||error?.msg||error||"");
+  const hay=(code+" "+msg).toLowerCase();
+  if(/same_password|different from the old|same as.*old/.test(hay))
+    return "新密码和旧密码一样，服务端不让改。你刚才输的这个就是原密码，可以直接用它登录；想换密码就输一个和原来不同的。";
+  if(/weak_password|password.*weak|at least|too short|known to be weak/.test(hay))
+    return "这个密码太弱或太短，换一个至少6位、别太常见的密码再试。";
+  if(/reauthentication|nonce/.test(hay))
+    return "需要重新确认身份。填好邮箱，点上面「忘记密码」再发一封新的，点新链接马上设。";
+  if(/rate|too many/.test(hay))
+    return "操作太频繁了，等一分钟再点一次。";
+  if(/session.*missing|auth session|jwt|refresh token|token.*expired|otp.*expired|invalid.*token|not authenticated|unauthorized/.test(hay))
+    return "这个重置链接的登录状态没接上或已失效。填好邮箱，点上面「忘记密码」再发一封新的，点新链接马上设，不要刷新旧页面。";
+  if(/fetch|network|load failed/.test(hay))
+    return "网络没通，检查网络后再点一次，密码还没改。";
+  return "设置失败："+(msg||"未知错误")+(code?"（"+code+"）":"")+"。密码还没改，可以再试一次；一直这样就截图发客服。";
+}
+async function ensureRecoverySession(){ /*dailing-forgot-password-20261225 手动建会话并等就绪*/
+  if(recoverySessionReady)return true;
+  if(recoverySessionPromise)return recoverySessionPromise;
+  recoverySessionPromise=(async()=>{
+    const p=recoveryUrlParams;
+    try{
+      if(p.error||p.error_code)throw {code:p.error_code||p.error,message:p.error_description||p.error||"otp_expired"};
+      let result=null;
+      if(p.access_token&&p.refresh_token){
+        result=await sb.auth.setSession({access_token:p.access_token,refresh_token:p.refresh_token});
+      }else if(p.code){
+        result=await sb.auth.exchangeCodeForSession(p.code);
+      }else if(p.token_hash&&p.type){
+        result=await sb.auth.verifyOtp({token_hash:p.token_hash,type:p.type});
+      }
+      if(result?.error)throw result.error;
+      if(result?.data?.session||result?.data?.user){
+        recoverySessionReady=true;recoverySessionError=null;
+        try{history.replaceState(null,"",location.pathname);}catch(e){}
+        return true;
+      }
+      if(p.access_token||p.code||p.token_hash)
+        throw {code:"session_missing",message:"Auth session missing"};
+      const {data,error}=await sb.auth.getSession();
+      if(error)throw error;
+      if(data?.session){recoverySessionReady=true;recoverySessionError=null;return true;}
+      throw {code:"session_missing",message:"Auth session missing"};
+    }catch(e){
+      recoverySessionReady=false;recoverySessionError=e;return false;
+    }finally{recoverySessionPromise=null;}
+  })();
+  return recoverySessionPromise;
+}
+const urlSessionPromise=(async()=>{ /*dailing-forgot-password-20261225 回跳初始化*/
+  const p=recoveryUrlParams;
+  const hasUrlCredential=!!(p.access_token||p.code||p.token_hash);
+  if(!passwordRecoveryMode&&!hasUrlCredential)return false;
+  if(passwordRecoveryMode){
+    showResetPanel('<span class="ok">正在确认重置链接…</span>');
+    const btn=$("resetPasswordBtn");btn.disabled=true;btn.textContent="正在确认链接…";
+    const ok=await ensureRecoverySession();
+    btn.disabled=false;btn.textContent="设置新密码";
+    if(ok)showResetPanel('<span class="ok">链接有效，设个新密码吧。新密码要和旧密码不一样。</span>',true);
+    else if(p.access_token&&!p.refresh_token)
+      showResetPanel('<span class="ok">链接已收到，输好新密码点「设置新密码」就行。</span>',true);
+    else showResetPanel('<span class="err">'+esc(resetErrorText(recoverySessionError))+'</span>');
+    return ok;
+  }
+  return ensureRecoverySession();
+})();
+$("forgotBtn").onclick=async()=>{ /*dailing-forgot-password-20261225*/
+  const email=$("email").value.trim();
+  if(!email||!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){
+    $("authMsg").innerHTML='<span class="err">先在上面填好你的邮箱，再点忘记密码。</span>';
+    try{$("email").focus();}catch(e){}return;}
+  const btn=$("forgotBtn");btn.disabled=true;btn.textContent="正在发邮件…";
+  try{
+    const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:DAILING_RESET_REDIRECT});
+    if(error&&/rate|too many|seconds/i.test(error.message||"")){
+      $("authMsg").innerHTML='<span class="err">发得太频繁了，等一分钟再点一次。</span>';
+    }else{
+      $("authMsg").innerHTML='<span class="ok">重置邮件已发到 '+esc(email)+'，去邮箱点链接回来设新密码。没看到就看看垃圾箱，链接一段时间后会过期，过期了再点一次这里重发。</span>';
+    }
+  }catch(e){
+    $("authMsg").innerHTML='<span class="err">发送失败，检查网络后再点一次。</span>';
+  }finally{btn.disabled=false;btn.textContent="忘记密码？发重置邮件到我的邮箱";}
+};
+$("resetPasswordBtn").onclick=async()=>{ /*dailing-forgot-password-20261225 等会话就绪再 updateUser*/
+  const p1=$("newPassword").value,p2=$("newPassword2").value;
+  if(!p1||p1.length<6){$("resetMsg").innerHTML='<span class="err">新密码至少6位。</span>';return;}
+  if(p1!==p2){$("resetMsg").innerHTML='<span class="err">两次输入的新密码不一样，再输一遍。</span>';return;}
+  const btn=$("resetPasswordBtn");btn.disabled=true;btn.textContent="正在设置…";
+  try{
+    const sessionOk=await ensureRecoverySession();
+    let data=null,error=null;
+    if(sessionOk){
+      ({data,error}=await sb.auth.updateUser({password:p1}));
+    }
+    if((!sessionOk||error)&&recoveryUrlParams.access_token
+       &&(!error||/session|jwt|token|unauthorized|not authenticated/i.test(
+          String(error.code||"")+" "+String(error.message||"")))){
+      const resp=await fetch(SUPABASE_URL+"/auth/v1/user",{method:"PUT",
+        headers:{"apikey":SUPABASE_ANON_KEY,
+          "Authorization":"Bearer "+recoveryUrlParams.access_token,
+          "Content-Type":"application/json"},
+        body:JSON.stringify({password:p1})});
+      const body=await resp.json().catch(()=>({}));
+      if(resp.ok){data={user:body};error=null;}
+      else error={code:body.error_code||body.code||resp.status,
+        message:body.msg||body.message||body.error||"设置失败"};
+    }
+    if(error||!data){
+      $("resetMsg").innerHTML='<span class="err">'+esc(resetErrorText(error||recoverySessionError))+'</span>';
+      return;
+    }
+    $("newPassword").value="";$("newPassword2").value="";
+    passwordRecoveryMode=false;recoverySessionReady=false;
+    try{sessionStorage.removeItem("dailing_password_recovery");}catch(e){}
+    delete recoveryUrlParams.access_token;delete recoveryUrlParams.refresh_token;
+    try{history.replaceState(null,"",location.pathname);}catch(e){}
+    $("resetPanel").classList.add("hide");
+    $("authMsg").innerHTML='<span class="ok">新密码设置好了，记住它，下次用新密码登录。</span>';
+    const {data:sess}=await sb.auth.getSession();
+    if(sess?.session)enterApp();
+    else $("authMsg").innerHTML='<span class="ok">新密码设置好了。填邮箱和新密码，点「登录」进达令，记住它。</span>';
+  }catch(e){
+    $("resetMsg").innerHTML='<span class="err">'+esc(resetErrorText(e))+'</span>';
+  }finally{btn.disabled=false;btn.textContent="设置新密码";}
+};
+// 打开先等回跳会话，再恢复本地持久会话，不闪登录框 /*dailing-forgot-password-20261225*/
+(async()=>{try{await urlSessionPromise;
+  if(passwordRecoveryMode){showAuth();showResetPanel();return;}
+  let {data,error}=await sb.auth.getSession();
   if(error){await new Promise(r=>setTimeout(r,800));({data}=await sb.auth.getSession());}
   if(data&&data.session)enterApp();else showAuth();
- }catch(e){showAuth();}})();
-sb.auth.onAuthStateChange((event,session)=>{
-  if(session&&(event==="SIGNED_IN"||event==="TOKEN_REFRESHED"||event==="INITIAL_SESSION"))enterApp();});
+ }catch(e){if(passwordRecoveryMode){showAuth();showResetPanel();}else showAuth();}})();
+sb.auth.onAuthStateChange((event,session)=>{ /*dailing-forgot-password-20261225*/
+  if(event==="PASSWORD_RECOVERY"&&session){
+    recoverySessionReady=true;recoverySessionError=null;
+    showResetPanel('<span class="ok">链接有效，设个新密码吧。新密码要和旧密码不一样。</span>');
+    return;
+  }
+  if(!passwordRecoveryMode&&session&&(event==="SIGNED_IN"||event==="TOKEN_REFRESHED"||event==="INITIAL_SESSION"))enterApp();});
+
 
 const PAY_NAMES={standard:"标准版",pro:"专业版"};
 const PAY_STATUS={pending:"待开通",approved:"已开通",rejected:"已驳回"};
