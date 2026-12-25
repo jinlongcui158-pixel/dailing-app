@@ -269,6 +269,11 @@ body.supOpen{overflow:hidden}
  border-radius:18px!important;font-size:14px;line-height:1.45;white-space:pre-wrap;word-break:break-word}
 #supMsgs .msg.her{background:rgba(255,255,255,.72)!important;border-bottom-left-radius:6px!important}
 #supMsgs .msg.me{background:#95ec69!important;border-bottom-right-radius:6px!important}
+/*dailing-admin-no-white-20261225 后台客服气泡液态玻璃胶囊，不要白色背景*/
+#supMsgs .supRow,#supMsgs .supRow.her,#supMsgs .supRow.me{background:transparent!important;border:0!important;box-shadow:none!important;margin:7px 0!important}
+#supMsgs .msg{border-radius:999px!important;padding:9px 16px!important;-webkit-backdrop-filter:blur(22px) saturate(190%)!important;backdrop-filter:blur(22px) saturate(190%)!important;border:1px solid rgba(255,255,255,.85)!important;box-shadow:0 8px 24px rgba(165,85,155,.16),inset 0 1px 0 rgba(255,255,255,.95)!important}
+#supMsgs .msg.her{background:linear-gradient(145deg,rgba(255,255,255,.55),rgba(255,255,255,.28))!important;border-radius:999px!important}
+#supMsgs .msg.me{background:linear-gradient(145deg,rgba(149,236,105,.62),rgba(105,220,120,.38))!important;border-radius:999px!important}
 .supTime{font-size:10px;color:#999;margin:2px 4px 0}
 .supBar{flex:0 0 auto;touch-action:pan-y;width:100%;max-width:720px;margin:0 auto;
  padding:8px 10px calc(10px + env(safe-area-inset-bottom))}
@@ -312,6 +317,14 @@ body{min-height:0!important}
 #main::-webkit-scrollbar{display:none}
 #usersView,#supListView,#supView{height:var(--app-h)}
 @media(min-width:768px){.wrap{padding-left:24px!important;padding-right:24px!important}}
+
+/*dailing-admin-reply-box-20261225 后台客服回复对话框完整露出贴安全区*/
+#supView{top:0!important;bottom:0!important;height:auto!important;max-height:100dvh!important}
+.supBar{padding:8px calc(10px + env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left))!important}
+.supBar .row{display:flex;gap:8px;align-items:center}
+#supInput{height:44px!important;min-height:44px!important;border-radius:999px!important;padding:0 16px!important;box-sizing:border-box}
+#supSend{height:44px!important;min-height:44px!important;border-radius:999px!important;box-sizing:border-box}
+#supMsg:empty{display:none}
 </style></head><body><div class="wrap">
 <div class="topbar"><h1>🛠️ 达令管理后台</h1>
 <div class="sub">用户、会员、用量和聊天记录，都在这里管。</div>
@@ -411,7 +424,7 @@ body{min-height:0!important}
   </div>
   </div></div>
 
-  <!--dailing-admin-support-page-20261225 客服专用全屏聊天页-->
+  <!--dailing-admin-support-page-20261225 客服专用全屏聊天页 dailing-admin-reply-box-20261225 回复框贴安全区-->
   <div id="supView" class="hide">
     <div class="supHead"><button class="ghost small" id="supBack">‹ 返回</button><b id="supThreadTitle">客服对话</b></div>
     <div id="supMsgs">加载中…</div>
@@ -906,4 +919,25 @@ ids.forEach(function(id){
 .statClick:active{transform:scale(.96)}
 .statClick:focus-visible{outline:2px solid rgba(255,77,126,.55);outline-offset:2px}
 </style>
+<style>/*dailing-admin-capsule-20261225 后台全部胶囊圆角，背景不能直角：外层列表卡去背景，只留一行行胶囊*/
+.topbar,.card{border-radius:36px!important;overflow:hidden}
+#supEntry,#usersEntry{overflow:visible}
+#usersView .card,#supListView .card{background:transparent!important;border:0!important;box-shadow:none!important;
+ -webkit-backdrop-filter:none!important;backdrop-filter:none!important;padding:0!important;overflow:visible}
+.usersInner,.supRow,.row,.stats{background:transparent!important;border:0!important;box-shadow:none!important}
+#usersEntry,#supEntry,.usersHead,.supHead,.stat,.userRow,.payRow,.win,.opt,.supThread,
+input,select,button,.btn,.badge,.chip,.delBtn,#adminRefreshFloat,#dlRefreshToast{border-radius:999px!important}
+.msg,#supMsgs .msg{border-radius:999px!important}
+textarea{border-radius:28px!important}
+.histOpt,.histSug{border-radius:36px!important}
+.tablewrap{background:transparent!important;border:0!important;box-shadow:none!important;
+ -webkit-backdrop-filter:none!important;backdrop-filter:none!important;padding:0!important;overflow:visible}
+td,th{background:linear-gradient(145deg,rgba(255,255,255,.58),rgba(255,255,255,.34))!important}
+td:first-child,th:first-child{border-radius:999px 0 0 999px!important}
+td:last-child,th:last-child{border-radius:0 999px 999px 0!important}
+td:only-child,th:only-child{border-radius:999px!important}
+img,.payRow img{border-radius:22px!important}
+.ueIcon{border-radius:50%!important}
+.supNumBadge{border-radius:999px!important}
+</style><!--dailing-admin-capsule-20261225-->
 </body></html>
