@@ -381,6 +381,149 @@ body{min-height:0!important}
   <div id="resultPageMsg"></div>
 </div>
 
+<style>/*dailing-ios-nav-20261225 苹果原生式页面过渡：新页从右滑入、旧页左移30%变暗；返回/右滑跟随手指，松手过半完成、没过半弹回（照求职助手 .page.anim/slide/go/back）*/
+#main{position:relative}
+#tab-windows,#tab-chat,#tab-member,#supportView,#resultPage,#usersView,#supListView,#supView{touch-action:pan-y}
+.dlNavTop{box-shadow:-18px 0 42px rgba(30,40,90,.20)!important;will-change:transform,filter}
+.dlNavOpaque{background:radial-gradient(420px 320px at 12% 8%,rgba(255,120,170,.38),transparent 65%),radial-gradient(460px 360px at 88% 22%,rgba(150,120,255,.32),transparent 65%),linear-gradient(160deg,#ffeef4 0%,#f3eaff 45%,#e6f4ff 100%)!important}
+.dlTabAnim{position:absolute!important;inset:0!important;z-index:2!important}
+.dlTabUnder{position:absolute!important;inset:0!important;z-index:1!important}
+.dlNavClone{position:absolute!important;inset:0!important;margin:0 auto!important;pointer-events:none!important;overflow:hidden!important;background:radial-gradient(420px 320px at 12% 8%,rgba(255,120,170,.38),transparent 65%),radial-gradient(460px 360px at 88% 22%,rgba(150,120,255,.32),transparent 65%),linear-gradient(160deg,#ffeef4 0%,#f3eaff 45%,#e6f4ff 100%)!important}
+.dlNavWithinTop{position:relative!important;z-index:2!important;box-shadow:-18px 0 42px rgba(30,40,90,.20)!important;background:radial-gradient(420px 320px at 12% 8%,rgba(255,120,170,.38),transparent 65%),radial-gradient(460px 360px at 88% 22%,rgba(150,120,255,.32),transparent 65%),linear-gradient(160deg,#ffeef4 0%,#f3eaff 45%,#e6f4ff 100%)!important}
+</style>
+<script>/*dailing-ios-nav-20261225 统一过渡引擎：push/pop/跟手拖动/同容器层级克隆过渡，只改过渡不改功能*/
+window.DLNav=(function(){
+ var TR="transform .38s cubic-bezier(.32,.72,.24,1),filter .38s ease";
+ var TRD="transform .34s cubic-bezier(.32,.72,.24,1),filter .34s ease";
+ var animating=false,timer=null,pendingFinish=null,dragging=false;
+ function W(){return window.innerWidth||document.documentElement.clientWidth||375;}
+ function base(el){return el.dataset&&el.dataset.dlBase?el.dataset.dlBase:"";}
+ function setX(el,x,bright){if(!el)return;el.style.transform=base(el)+"translateX("+x+"px)";if(bright!=null)el.style.filter="brightness("+bright+")";}
+ function setGroup(els,x,bright){(els||[]).forEach(function(el){setX(el,x,bright);});}
+ function clearEl(el){if(!el)return;el.style.transition="";el.style.transform="";el.style.filter="";el.classList.remove("dlNavTop","dlNavOpaque");}
+ function clearAll(top,under){clearEl(top);(under||[]).forEach(clearEl);}
+ function interrupt(){ /*dailing-ios-nav-20261225 动画中再导航：先把拖动结果落地、清残留克隆/页签绝对定位，再走新过渡，不丢返回状态*/
+  if(timer){clearTimeout(timer);timer=null;}
+  if(pendingFinish){var f=pendingFinish;pendingFinish=null;animating=false;f();}
+  animating=false;
+  document.querySelectorAll(".dlNavClone").forEach(function(el){el.remove();});
+  document.querySelectorAll(".dlNavWithinTop").forEach(function(el){el.classList.remove("dlNavWithinTop");clearEl(el);});
+  var hadTab=document.querySelector(".dlTabAnim,.dlTabUnder");
+  document.querySelectorAll(".dlTabAnim,.dlTabUnder").forEach(function(el){el.classList.remove("dlTabAnim","dlTabUnder","dlNavTop","dlNavOpaque");el.style.transition="";el.style.transform="";el.style.filter="";});
+  if(hadTab&&window.syncTabSections){var on=document.querySelector("#tabs button.on");if(on)syncTabSections(on.dataset.tab);}
+  ["#supportView","#resultPage","#usersView","#supListView","#supView",".wrap","#tabs","#userRefreshFloat","#supportFab","#historyFloat"].forEach(function(sel){var el=document.querySelector(sel);if(el)clearEl(el);});
+ }
+ function slide(top,under,dir,done){
+  under=under||[];
+  if(!top){if(done)done();return;}
+  if(dragging)return;
+  if(animating)interrupt();
+  animating=true;var w=W();
+  top.classList.remove("hide");top.classList.add("dlNavTop");
+  if(dir>0){setX(top,w);setGroup(under,0,1);}else{setX(top,0);setGroup(under,-w*.3,.82);}
+  requestAnimationFrame(function(){requestAnimationFrame(function(){
+   top.style.transition=TR;under.forEach(function(el){el.style.transition=TR;});
+   if(dir>0){setX(top,0);setGroup(under,-w*.3,.82);}else{setX(top,w);setGroup(under,0,1);}
+  });});
+  timer=setTimeout(function(){timer=null;animating=false;if(dir<0)top.classList.add("hide");clearAll(top,under);if(done)done();},410);
+ }
+ function push(top,under,done){slide(top,under,1,done);}
+ function pop(top,under,done){slide(top,under,-1,done);}
+ function force(top,under){interrupt();clearAll(top,under);}
+ function syncInputs(src,clone){var x=src.querySelectorAll("input,textarea,select"),y=clone.querySelectorAll("input,textarea,select");for(var i=0;i<x.length&&i<y.length;i++){try{y[i].value=x[i].value;}catch(e){}}}
+ function makeClone(container,modify,z){
+  var clone=container.cloneNode(true);
+  clone.removeAttribute("id");
+  clone.querySelectorAll("[id]").forEach(function(el){el.removeAttribute("id");});
+  syncInputs(container,clone);
+  if(modify)modify(clone);
+  clone.classList.add("dlNavClone");clone.style.zIndex=z||1;
+  container.parentNode.appendChild(clone);
+  try{clone.scrollTop=clone.dataset.dlScroll!=null?+clone.dataset.dlScroll:container.scrollTop;}catch(e){}
+  return clone;
+ }
+ function within(container,apply,done,dir){
+  if(dragging)return;
+  if(animating)interrupt();
+  var clone=makeClone(container,null,dir>0?1:3);
+  if(dir<0)clone.classList.add("dlNavTop");
+  container.classList.add("dlNavWithinTop");
+  if(apply)apply();
+  animating=true;var w=W();
+  if(dir>0){setX(container,w);setX(clone,0,1);}else{setX(clone,0);setX(container,-w*.3,.82);}
+  requestAnimationFrame(function(){requestAnimationFrame(function(){
+   container.style.transition=TR;clone.style.transition=TR;
+   if(dir>0){setX(container,0);setX(clone,-w*.3,.82);}else{setX(clone,w);setX(container,0,1);}
+  });});
+  timer=setTimeout(function(){timer=null;animating=false;clone.remove();container.classList.remove("dlNavWithinTop");clearEl(container);clearEl(clone);if(done)done();},410);
+ }
+ function pushWithin(c,apply,done){within(c,apply,done,1);}
+ function popWithin(c,apply,done){within(c,apply,done,-1);}
+ function dragInit(pick){
+  var st=null,suppressUntil=0;
+  function excluded(t){return t&&t.closest&&t.closest("input,textarea,select,[contenteditable],button,a,#tabs,#userRefreshFloat,#supportFab,#historyFloat,#adminRefreshFloat");}
+  function begin(src,id,x,y,tgt){
+   if(animating)return;
+   if(st){if(st.src==="pointer"&&src==="touch"){st.src="touch";st.id=id;}return;}
+   if(excluded(tgt))return;
+   var plan=pick();if(!plan)return;
+   st={src:src,id:id,sx:x,sy:y,dx:0,dy:0,locked:false,cancelled:false,plan:plan,prep:null,W:W()};
+  }
+  function move(src,id,x,y,ev){
+   if(!st||st.src!==src||st.id!==id||st.cancelled)return;
+   st.dx=x-st.sx;st.dy=y-st.sy;
+   if(!st.locked){
+    if(st.dx>4&&st.dx>Math.abs(st.dy)*.7){
+     st.prep=st.plan.prepare?st.plan.prepare():st.plan;
+     if(!st.prep){st.cancelled=true;return;}
+     st.locked=true;dragging=true;
+     st.prep.top.classList.add("dlNavTop");
+     st.prep.top.style.transition="none";(st.prep.under||[]).forEach(function(el){el.style.transition="none";});
+    }else if(Math.abs(st.dy)>16&&Math.abs(st.dy)>Math.max(0,st.dx)*1.2){st.cancelled=true;return;}
+    else return;
+   }
+   if(ev&&ev.cancelable)ev.preventDefault();
+   if(ev)ev.stopPropagation();
+   var p=Math.max(0,Math.min(st.dx,st.W));
+   setX(st.prep.top,p);setGroup(st.prep.under,-st.W*.3+.3*p,.82+.18*p/st.W);
+  }
+  function end(src,id,x,y,ev,cancelled){
+   if(!st||st.src!==src||st.id!==id)return;
+   var s=st;st=null;dragging=false;
+   if(x!=null){s.dx=x-s.sx;s.dy=y-s.sy;}
+   if(s.cancelled||!s.locked)return;
+   if(ev)ev.stopPropagation();
+   suppressUntil=Date.now()+700;
+   var prep=s.prep,w=s.W,p=Math.max(0,Math.min(s.dx,w));
+   var commit=!cancelled&&p>w/2; /*dailing-ios-nav-20261225 松手过半完成、没过半弹回*/
+   animating=true;
+   prep.top.style.transition=TRD;(prep.under||[]).forEach(function(el){el.style.transition=TRD;});
+   if(commit){setX(prep.top,w);setGroup(prep.under,0,1);}
+   else{setX(prep.top,0);setGroup(prep.under,-w*.3,.82);}
+   pendingFinish=function(){
+    if(commit){prep.top.classList.add("hide");clearAll(prep.top,prep.under);if(prep.commit)prep.commit();}
+    else{clearAll(prep.top,prep.under);if(prep.bounce)prep.bounce();}
+   };
+   timer=setTimeout(function(){timer=null;animating=false;var f=pendingFinish;pendingFinish=null;if(f)f();},360);
+  }
+  document.addEventListener("touchstart",function(e){if(e.touches.length!==1)return;begin("touch",e.touches[0].identifier,e.touches[0].clientX,e.touches[0].clientY,e.target);},{passive:true,capture:true});
+  document.addEventListener("touchmove",function(e){if(!st||e.touches.length!==1)return;move("touch",e.touches[0].identifier,e.touches[0].clientX,e.touches[0].clientY,e);},{passive:false,capture:true});
+  document.addEventListener("touchend",function(e){var t=e.changedTouches&&e.changedTouches[0];if(t)end("touch",t.identifier,t.clientX,t.clientY,e,false);},{passive:true,capture:true});
+  document.addEventListener("touchcancel",function(e){var t=e.changedTouches&&e.changedTouches[0];if(t)end("touch",t.identifier,t.clientX,t.clientY,e,true);},{passive:true,capture:true});
+  document.addEventListener("pointerdown",function(e){if(e.pointerType==="mouse")return;begin("pointer",e.pointerId,e.clientX,e.clientY,e.target);},{passive:true,capture:true});
+  document.addEventListener("pointermove",function(e){move("pointer",e.pointerId,e.clientX,e.clientY,e);},{passive:false,capture:true});
+  document.addEventListener("pointerup",function(e){end("pointer",e.pointerId,e.clientX,e.clientY,e,false);},{passive:true,capture:true});
+  document.addEventListener("pointercancel",function(e){end("pointer",e.pointerId,e.clientX,e.clientY,e,true);},{passive:true,capture:true});
+  document.addEventListener("click",function(e){if(Date.now()<suppressUntil){e.preventDefault();e.stopPropagation();}},true);
+ }
+ function group(ids){return ids.map(function(id){return document.getElementById(id);}).filter(Boolean);}
+ function userUnder(){return [document.querySelector(".wrap")].concat(group(["tabs","userRefreshFloat","supportFab","historyFloat"])).filter(Boolean);}
+ function adminUnder(){var w=document.querySelector(".wrap");return w?[w]:[];}
+ var tabs=document.getElementById("tabs");if(tabs)tabs.dataset.dlBase="translateX(-50%) ";
+ ["usersView","supListView","supView","adminRefreshFloat"].forEach(function(id){var el=document.getElementById(id);if(el&&el.parentNode!==document.body)document.body.appendChild(el);});
+ return{push:push,pop:pop,force:force,pushWithin:pushWithin,popWithin:popWithin,makeClone:makeClone,dragInit:dragInit,userUnder:userUnder,adminUnder:adminUnder,isAnimating:function(){return animating;}};
+})();
+</script>
 <script>
 /*dailing-forgot-password-20261225 重置回跳：createClient 前先把 URL 里的 recovery 参数/token 抓到内存，手动建会话，token 只放内存。*/
 const SUPABASE_URL="https://kdxveegbjsvdtcgrmtan.supabase.co";
@@ -404,10 +547,20 @@ document.querySelectorAll("#intents .chip").forEach(c=>c.onclick=()=>{intent=c.d
   document.querySelectorAll("#intents .chip").forEach(x=>x.classList.toggle("on",x===c));});
 
 let dlCurTab="windows",dlMemberReturn="windows"; /*dailing-back-level-20261225 记上一层：会员从哪进就回哪*/
-function showTab(t){if(t==="member"&&dlCurTab!=="member")dlMemberReturn=dlCurTab; /*dailing-back-level-20261225*/
-  dlCurTab=t;
-  ["windows","chat","member"].forEach(x=>$("tab-"+x).classList.toggle("hide",x!==t));
+function syncTabSections(t){dlCurTab=t;["windows","chat","member"].forEach(x=>$("tab-"+x).classList.toggle("hide",x!==t));document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.tab===t));} /*dailing-ios-nav-20261225*/
+function showTab(t,opts){opts=opts||{}; /*dailing-ios-nav-20261225 页签也走苹果式push/pop：新页滑入、旧页左移变暗，返回反向*/
+  if(t==="member"&&dlCurTab!=="member")dlMemberReturn=dlCurTab; /*dailing-back-level-20261225*/
+  const from=dlCurTab;
   document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.tab===t));
+  if(opts.instant||from===t||$("main").classList.contains("hide")){syncTabSections(t);return;}
+  dlCurTab=t;
+  const order={windows:0,chat:1,member:2},dir=opts.dir||((order[t]>order[from])?1:-1);
+  const topEl=$("tab-"+(dir>0?t:from)),underEl=$("tab-"+(dir>0?from:t));
+  if(DLNav.isAnimating()){DLNav.force(topEl,[underEl]);["windows","chat","member"].forEach(x=>{const e=$("tab-"+x);e.classList.remove("dlTabAnim","dlTabUnder","dlNavTop","dlNavOpaque");e.style.transition="";e.style.transform="";e.style.filter="";});}
+  underEl.classList.remove("hide");underEl.classList.add("dlTabUnder");
+  topEl.classList.remove("hide");topEl.classList.add("dlTabAnim","dlNavOpaque");
+  const done=()=>{topEl.classList.remove("dlTabAnim");underEl.classList.remove("dlTabUnder");syncTabSections(t);};
+  if(dir>0)DLNav.push(topEl,[underEl],done);else DLNav.pop(topEl,[underEl],done);
 }
 document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>{showTab(b.dataset.tab);if(b.dataset.tab==="windows")loadWindows();});
 
@@ -805,9 +958,12 @@ async function loadSupport(){const{data,error}=await sb.rpc("dl_support_my");if(
   $("supportMsgs").innerHTML=(data||[]).map(m=>`<div class="supRow ${m.from_admin?"her":"me"}"><div class="msg ${m.from_admin?"her":"me"}">${esc(m.body)}</div><div class="histTime">${m.from_admin?"客服":"我"} · ${fmtTime(m.created_at)}</div></div>`).join("") /*dailing-support-bubble-20261225*/
    ||'<div class="sub">有问题直接留言，客服看到会回复。付款后记得在会员页上传截图提交开通。</div>';
   $("supportMsgs").scrollTop=$("supportMsgs").scrollHeight;refreshSupportUnread();}
-$("supportFab").onclick=()=>{supportOpen=true;$("supportView").classList.remove("hide");loadSupport();
-  clearInterval(supportTimer);supportTimer=setInterval(()=>{if(supportOpen)loadSupport();},8000);};
-$("supportBack").onclick=()=>{supportOpen=false;$("supportView").classList.add("hide");clearInterval(supportTimer);refreshSupportUnread();};
+function closeSupportCleanup(){supportOpen=false;clearInterval(supportTimer);refreshSupportUnread();} /*dailing-ios-nav-20261225*/
+function openSupport(){if(supportOpen)return;supportOpen=true;loadSupport(); /*dailing-ios-nav-20261225 客服push滑入，旧页左移变暗*/
+  clearInterval(supportTimer);supportTimer=setInterval(()=>{if(supportOpen)loadSupport();},8000);
+  DLNav.push($("supportView"),DLNav.userUnder());}
+$("supportFab").onclick=openSupport;
+$("supportBack").onclick=()=>{if($("supportView").classList.contains("hide"))return;DLNav.pop($("supportView"),DLNav.userUnder(),closeSupportCleanup);}; /*dailing-ios-nav-20261225 客服返回pop滑出*/
 async function sendSupport(){const v=$("supportInput").value.trim();if(!v)return;
   $("supportSend").disabled=true;
   const{error}=await sb.rpc("dl_support_send",{p_body:v});
@@ -852,84 +1008,34 @@ $("userRefreshFloat").onclick=async()=>{
   finally{ setTimeout(()=>b.classList.remove("spinning"),500); }
 };
 
-/*dailing-support-glass-swipe-20261225 中间右滑彻底修：指针+触摸双通道、松手用最终位置判定*/
-(function(){
- let st=null,suppressUntil=0,coolUntil=0;
- function pick(){
-   if(!$("resultPage").classList.contains("hide"))return null; /*dailing-back-level-20261225 结果页只回代聊输入页，不跳窗口*/
-   if(!$("supportView").classList.contains("hide"))return{el:$("supportView"),fn:()=>$("supportBack").click()}; /*dailing-back-level-20261225 客服回打开它的那一页*/
-   if(!$("main").classList.contains("hide")&&!$("tab-chat").classList.contains("hide"))return{el:$("tab-chat"),fn:()=>{showTab("windows");loadWindows();}}; /*dailing-back-level-20261225 代聊回窗口*/
-   if(!$("main").classList.contains("hide")&&!$("tab-member").classList.contains("hide"))return{el:$("tab-member"),fn:()=>{const r=dlMemberReturn||"windows";showTab(r);if(r==="windows")loadWindows();}}; /*dailing-back-level-20261225 会员回上一层*/
-   return null;
- }
- function begin(src,x,y,tgt){
-   if(st||Date.now()<coolUntil)return;
-   if(tgt&&tgt.closest&&tgt.closest("input,textarea,select,button,a,#userRefreshFloat,#supportFab,#historyFloat"))return; /*dailing-back-level-20261225*/
-   const p=pick(); if(!p)return;
-   st={src:src,sx:x,sy:y,dx:0,dy:0,t0:Date.now(),el:p.el,fn:p.fn,locked:false,cancelled:false,lastX:x,lastAt:Date.now(),vx:0};
- }
- function move(src,x,y,ev){
-   if(!st||st.src!==src||st.cancelled)return;
-   const now=Date.now();
-   if(now>st.lastAt){const inst=(x-st.lastX)/(now-st.lastAt);st.vx=st.vx*0.6+inst*0.4;st.lastX=x;st.lastAt=now;}
-   st.dx=x-st.sx; st.dy=y-st.sy;
-   if(!st.locked){
-     if(st.dx>6&&st.dx>Math.abs(st.dy)*0.9)st.locked=true;
-     else if(Math.abs(st.dy)>18&&Math.abs(st.dy)>Math.max(0,st.dx)*1.2){st.cancelled=true;return;}
-     else return;
-   }
-   if(ev&&ev.cancelable)ev.preventDefault();
-   st.el.style.transition="none";
-   st.el.style.transform="translateX("+Math.max(0,st.dx)+"px)";
- }
- function finish(src,x,y){
-   if(!st||st.src!==src)return;
-   const s=st; st=null; coolUntil=Date.now()+600;
-   if(x!=null){s.dx=x-s.sx;s.dy=y-s.sy;}
-   if(s.cancelled)return;
-   if(!s.locked&&s.dx>6&&s.dx>Math.abs(s.dy)*0.9)s.locked=true;
-   if(!s.locked)return;
-   suppressUntil=Date.now()+700;
-   const dt=Math.max(1,Date.now()-s.t0),vel=Math.max(s.vx,s.dx/dt);
-   if(s.dx>40||(s.dx>24&&vel>0.35)){
-     s.el.style.transition="transform .18s ease-out";
-     s.el.style.transform="translateX(100%)";
-     setTimeout(()=>{s.el.style.transition="";s.el.style.transform="";s.fn&&s.fn();},185);
-   }else{
-     s.el.style.transition="transform .18s ease-out";
-     s.el.style.transform="";
-     setTimeout(()=>{s.el.style.transition="";},190);
-   }
- }
- function cancel(src){
-   if(!st||st.src!==src)return;
-   const s=st; st=null; coolUntil=Date.now()+300;
-   if(s.locked){s.el.style.transition="transform .18s ease-out";s.el.style.transform="";setTimeout(()=>{s.el.style.transition="";},190);}
- }
- /* 指针通道（iOS 桌面 PWA 触摸事件被滚动抢走时仍能收到横向移动）*/
- document.addEventListener("pointerdown",e=>{
-   if(e.pointerType==="mouse")return;
-   begin("pointer",e.clientX,e.clientY,e.target);
- },{passive:true});
- document.addEventListener("pointermove",e=>{move("pointer",e.clientX,e.clientY,e);},{passive:false});
- document.addEventListener("pointerup",e=>{finish("pointer",e.clientX,e.clientY);},{passive:true});
- document.addEventListener("pointercancel",e=>{cancel("pointer");},{passive:true});
- /* 触摸通道兜底（与指针通道互斥，先到者赢）*/
- document.addEventListener("touchstart",e=>{
-   if(e.touches.length!==1)return;
-   begin("touch",e.touches[0].clientX,e.touches[0].clientY,e.target);
- },{passive:true});
- document.addEventListener("touchmove",e=>{
-   if(e.touches.length!==1)return;
-   move("touch",e.touches[0].clientX,e.touches[0].clientY,e);
- },{passive:false});
- document.addEventListener("touchend",e=>{
-   const t=e.changedTouches&&e.changedTouches[0];
-   finish("touch",t?t.clientX:null,t?t.clientY:null);
- },{passive:true});
- document.addEventListener("touchcancel",()=>{cancel("touch");},{passive:true});
- document.addEventListener("click",e=>{if(Date.now()<suppressUntil){e.preventDefault();e.stopPropagation();}},true);
-})();
+/*dailing-ios-nav-20261225 全部返回统一中间右滑：结果→代聊、客服→原页、代聊→窗口、会员→上一层；跟随手指、过半完成、没过半弹回，输入框/按钮/悬浮不起手*/
+DLNav.dragInit(function(){
+  if(!$("resultPage").classList.contains("hide"))return{prepare:function(){
+    var tab=$("tab-chat"),had=tab.classList.contains("hasResult");tab.classList.remove("hasResult");
+    return{top:$("resultPage"),under:DLNav.userUnder(),
+      commit:function(){if(window.closeResultPage)window.closeResultPage(true);},
+      bounce:function(){if(had)tab.classList.add("hasResult");}};
+  }};
+  if(!$("supportView").classList.contains("hide"))return{prepare:function(){
+    return{top:$("supportView"),under:DLNav.userUnder(),commit:function(){closeSupportCleanup();},bounce:function(){}};
+  }};
+  if($("main").classList.contains("hide"))return null;
+  if(!$("tab-chat").classList.contains("hide"))return{prepare:function(){
+    var top=$("tab-chat"),under=$("tab-windows");
+    under.classList.remove("hide");under.classList.add("dlTabUnder");top.classList.add("dlTabAnim","dlNavOpaque");
+    return{top:top,under:[under],
+      commit:function(){top.classList.remove("dlTabAnim");under.classList.remove("dlTabUnder");syncTabSections("windows");loadWindows();},
+      bounce:function(){top.classList.remove("dlTabAnim");under.classList.remove("dlTabUnder");under.classList.add("hide");}};
+  }};
+  if(!$("tab-member").classList.contains("hide"))return{prepare:function(){
+    var ret=dlMemberReturn||"windows",top=$("tab-member"),under=$("tab-"+ret);
+    under.classList.remove("hide");under.classList.add("dlTabUnder");top.classList.add("dlTabAnim","dlNavOpaque");
+    return{top:top,under:[under],
+      commit:function(){top.classList.remove("dlTabAnim");under.classList.remove("dlTabUnder");syncTabSections(ret);if(ret==="windows")loadWindows();},
+      bounce:function(){top.classList.remove("dlTabAnim");under.classList.remove("dlTabUnder");under.classList.add("hide");}};
+  }};
+  return null;
+});
 </script>
 <script>/*dailing-fullscreen-one-exit-20261225 全屏高度校准，键盘弹出不缩*/
 (function(){function setH(){try{var vv=window.visualViewport;if(vv&&window.innerHeight-vv.height>80)return;var h=window.innerHeight;var standalone=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone;if(standalone&&screen&&screen.height){var sh=(innerWidth>innerHeight)?Math.min(screen.width,screen.height):Math.max(screen.width,screen.height);if(sh>h)h=sh;}document.documentElement.style.setProperty('--app-h',h+'px');}catch(e){}}
@@ -1015,92 +1121,7 @@ ids.forEach(function(id){
 #supportView .supBar button{min-height:44px!important;white-space:nowrap}
 #supportView,#supportMsgs,#supportView .supHead,#supportView .supBar{touch-action:pan-y!important}
 </style>
-<script>/*dailing-support-dialog-swipe-20261225 客服中间右滑：触摸优先、指针转触摸不被取消、捕获阶段独占客服手势*/
-(function(){
- var view=document.getElementById("supportView"),back=document.getElementById("supportBack");
- if(!view||!back)return;
- var st=null,suppressUntil=0;
- function open(){return !view.classList.contains("hide");}
- function excluded(t){return t&&t.closest&&t.closest("input,textarea,select,button,#userRefreshFloat,#supportFab");}
- function begin(src,id,x,y){
-   if(st){ /* 指针先到、触摸后到：转成触摸通道，保留起点，pointercancel 不再杀掉手势 */
-     if(st.src==="pointer"&&src==="touch"){st.src="touch";st.id=id;}
-     return;
-   }
-   st={src:src,id:id,sx:x,sy:y,dx:0,dy:0,locked:false,cancelled:false,t0:Date.now(),lastX:x,lastAt:Date.now(),vx:0};
- }
- function move(src,id,x,y,ev){
-   if(!st||st.src!==src||st.id!==id||st.cancelled)return;
-   var now=Date.now();
-   if(now>st.lastAt){var inst=(x-st.lastX)/(now-st.lastAt);st.vx=st.vx*.6+inst*.4;st.lastX=x;st.lastAt=now;}
-   st.dx=x-st.sx;st.dy=y-st.sy;
-   if(!st.locked){
-     if(st.dx>4&&st.dx>Math.abs(st.dy)*.7)st.locked=true;
-     else if(Math.abs(st.dy)>16&&Math.abs(st.dy)>Math.max(0,st.dx)*1.2){st.cancelled=true;return;}
-     else return;
-   }
-   if(ev&&ev.cancelable)ev.preventDefault();
-   if(ev)ev.stopPropagation();
-   view.style.transition="none";
-   view.style.transform="translateX("+Math.max(0,st.dx)+"px)";
- }
- function reset(animate){
-   if(animate){view.style.transition="transform .18s ease-out";view.style.transform="";setTimeout(function(){view.style.transition="";},190);}
-   else{view.style.transition="";view.style.transform="";}
- }
- function finish(src,id,x,y,ev){
-   if(!st||st.src!==src||st.id!==id)return;
-   var s=st;st=null;
-   if(x!=null){s.dx=x-s.sx;s.dy=y-s.sy;}
-   if(s.cancelled){reset(false);return;}
-   if(!s.locked&&s.dx>4&&s.dx>Math.abs(s.dy)*.7)s.locked=true;
-   if(!s.locked)return;
-   if(ev)ev.stopPropagation();
-   suppressUntil=Date.now()+700;
-   var dt=Math.max(1,Date.now()-s.t0),vel=Math.max(s.vx,s.dx/dt);
-   if(s.dx>36||(s.dx>20&&vel>.3)){
-     view.style.transition="transform .18s ease-out";
-     view.style.transform="translateX(100%)";
-     setTimeout(function(){reset(false);back.click();},185);
-   }else reset(true);
- }
- function cancel(src,id){
-   if(!st||st.src!==src||st.id!==id)return;
-   /* 触摸通道还在时不因 pointercancel 放弃；真取消才回弹 */
-   st=null;reset(true);
- }
- document.addEventListener("touchstart",function(e){
-   if(!open()||e.touches.length!==1||excluded(e.target))return;
-   e.stopPropagation(); /* 旧双通道不再抢客服手势 */
-   begin("touch",e.touches[0].identifier,e.touches[0].clientX,e.touches[0].clientY);
- },{passive:true,capture:true});
- document.addEventListener("touchmove",function(e){
-   if(!st||e.touches.length!==1)return;
-   move("touch",e.touches[0].identifier,e.touches[0].clientX,e.touches[0].clientY,e);
- },{passive:false,capture:true});
- document.addEventListener("touchend",function(e){
-   var t=e.changedTouches&&e.changedTouches[0];if(!t)return;
-   finish("touch",t.identifier,t.clientX,t.clientY,e);
- },{passive:true,capture:true});
- document.addEventListener("touchcancel",function(e){
-   var t=e.changedTouches&&e.changedTouches[0];if(t)cancel("touch",t.identifier);
- },{passive:true,capture:true});
- document.addEventListener("pointerdown",function(e){
-   if(!open()||e.pointerType==="mouse"||excluded(e.target))return;
-   e.stopPropagation();
-   begin("pointer",e.pointerId,e.clientX,e.clientY);
- },{passive:true,capture:true});
- document.addEventListener("pointermove",function(e){move("pointer",e.pointerId,e.clientX,e.clientY,e);},{passive:false,capture:true});
- document.addEventListener("pointerup",function(e){finish("pointer",e.pointerId,e.clientX,e.clientY,e);},{passive:true,capture:true});
- document.addEventListener("pointercancel",function(e){cancel("pointer",e.pointerId);},{passive:true,capture:true});
- document.addEventListener("click",function(e){
-   if(Date.now()<suppressUntil){e.preventDefault();e.stopPropagation();}
- },true);
- /* 每次打开客服清掉残留位移，输入栏贴底 */
- var fab=document.getElementById("supportFab");
- if(fab)fab.addEventListener("click",function(){reset(false);st=null;});
-})();
-</script>
+<!--dailing-ios-nav-20261225 客服右滑已并入统一过渡引擎-->
 
 <style>/*dailing-generate-btn-20261225 生成按钮完整露出：真实视口高度封顶，输入框限高不再弹性撑满*/
 html,body{height:min(var(--app-h),100dvh)!important;max-height:100dvh!important}
@@ -1235,107 +1256,27 @@ body.kb-open #tab-chat.hasResult #result{flex:1 1 auto!important;max-height:none
  function isOpen(){return !page.classList.contains("hide");}
  function syncMsg(){if(msg&&genMsg)msg.innerHTML=genMsg.innerHTML;}
  if(genMsg&&window.MutationObserver)new MutationObserver(syncMsg).observe(genMsg,{childList:true,subtree:true,characterData:true});
- window.openResultPage=function(){
-   tab.classList.add("hasResult");
+ window.openResultPage=function(){ /*dailing-ios-nav-20261225 结果页push滑入，旧页左移变暗*/
    if(res.parentNode!==body)body.appendChild(res);
    var t=document.getElementById("chatTitle");if(winName)winName.textContent=t?t.textContent:"";
    if(reopen)reopen.classList.add("hide");
    if(isOpen()){syncMsg();body.scrollTop=0;return;} /*dailing-result-page-20261225 已在结果页重新生成不重复滑入*/
-   page.style.transition="none";page.style.transform="translateX(100%)";
-   page.classList.remove("hide");syncMsg();
-   requestAnimationFrame(function(){requestAnimationFrame(function(){
-     page.style.transition="transform .22s ease-out";page.style.transform="";
-     body.scrollTop=0;
-     setTimeout(function(){page.style.transition="";},240);
-   });});
+   syncMsg();body.scrollTop=0;
+   DLNav.push(page,DLNav.userUnder(),function(){tab.classList.add("hasResult");});
  };
- window.closeResultPage=function(silent){
-   if(!isOpen()){ /* 没打开时也把结果节点收回输入页，避免残留 */
+ window.closeResultPage=function(silent){ /*dailing-ios-nav-20261225 结果页pop滑出回代聊输入页*/
+   function cleanup(){
      if(res.parentNode!==tab)tab.appendChild(res);
-     return;
+     tab.classList.remove("hasResult"); /* 输入页恢复完整：资料/历史/她说了/我说了/意图/截图全回来 */
+     if(reopen)reopen.classList.toggle("hide",!res.innerHTML.trim());
    }
-   page.classList.add("hide");page.style.transition="";page.style.transform="";
-   if(res.parentNode!==tab)tab.appendChild(res);
-   tab.classList.remove("hasResult"); /* 输入页恢复完整：资料/历史/她说了/我说了/意图/截图全回来 */
-   if(reopen)reopen.classList.toggle("hide",!res.innerHTML.trim());
+   if(silent||!isOpen()){DLNav.force(page,DLNav.userUnder());page.classList.add("hide");cleanup();return;}
+   tab.classList.remove("hasResult"); /* 旧页先恢复完整输入页，滑出时露出的就是它 */
+   DLNav.pop(page,DLNav.userUnder(),cleanup);
  };
  if(back)back.onclick=function(){window.closeResultPage();};
  if(reopen)reopen.onclick=function(){if(res.innerHTML.trim())window.openResultPage();};
- /* 中间任意位置右滑返回：触摸优先、指针转触摸、捕获阶段独占（不让代聊页右滑抢走跳窗口）*/
- var st=null,suppressUntil=0;
- function excluded(t){return t&&t.closest&&t.closest("input,textarea,select,button,#userRefreshFloat,#supportFab");}
- function begin(src,id,x,y){
-   if(st){if(st.src==="pointer"&&src==="touch"){st.src="touch";st.id=id;}return;}
-   st={src:src,id:id,sx:x,sy:y,dx:0,dy:0,locked:false,cancelled:false,t0:Date.now(),lastX:x,lastAt:Date.now(),vx:0};
- }
- function move(src,id,x,y,ev){
-   if(!st||st.src!==src||st.id!==id||st.cancelled)return;
-   var now=Date.now();
-   if(now>st.lastAt){var inst=(x-st.lastX)/(now-st.lastAt);st.vx=st.vx*.6+inst*.4;st.lastX=x;st.lastAt=now;}
-   st.dx=x-st.sx;st.dy=y-st.sy;
-   if(!st.locked){
-     if(st.dx>4&&st.dx>Math.abs(st.dy)*.7)st.locked=true;
-     else if(Math.abs(st.dy)>16&&Math.abs(st.dy)>Math.max(0,st.dx)*1.2){st.cancelled=true;return;}
-     else return;
-   }
-   if(ev&&ev.cancelable)ev.preventDefault();
-   if(ev)ev.stopPropagation();
-   page.style.transition="none";
-   page.style.transform="translateX("+Math.max(0,st.dx)+"px)";
- }
- function reset(animate){
-   if(animate){page.style.transition="transform .18s ease-out";page.style.transform="";setTimeout(function(){page.style.transition="";},190);}
-   else{page.style.transition="";page.style.transform="";}
- }
- function finish(src,id,x,y,ev){
-   if(!st||st.src!==src||st.id!==id)return;
-   var s=st;st=null;
-   if(x!=null){s.dx=x-s.sx;s.dy=y-s.sy;}
-   if(s.cancelled){reset(true);return;}
-   if(!s.locked&&s.dx>4&&s.dx>Math.abs(s.dy)*.7)s.locked=true;
-   if(!s.locked)return;
-   if(ev)ev.stopPropagation();
-   suppressUntil=Date.now()+700;
-   var dt=Math.max(1,Date.now()-s.t0),vel=Math.max(s.vx,s.dx/dt);
-   if(s.dx>36||(s.dx>20&&vel>.3)){
-     page.style.transition="transform .18s ease-out";
-     page.style.transform="translateX(100%)";
-     setTimeout(function(){window.closeResultPage();},185);
-   }else reset(true);
- }
- function cancel(src,id){
-   if(!st||st.src!==src||st.id!==id)return;
-   st=null;reset(true);
- }
- document.addEventListener("touchstart",function(e){
-   if(!isOpen())return;
-   e.stopPropagation(); /* 结果页打开时旧右滑（代聊→窗口）不再抢 */
-   if(e.touches.length!==1||excluded(e.target))return;
-   begin("touch",e.touches[0].identifier,e.touches[0].clientX,e.touches[0].clientY);
- },{passive:true,capture:true});
- document.addEventListener("touchmove",function(e){
-   if(!st||e.touches.length!==1)return;
-   move("touch",e.touches[0].identifier,e.touches[0].clientX,e.touches[0].clientY,e);
- },{passive:false,capture:true});
- document.addEventListener("touchend",function(e){
-   var t=e.changedTouches&&e.changedTouches[0];if(!t)return;
-   finish("touch",t.identifier,t.clientX,t.clientY,e);
- },{passive:true,capture:true});
- document.addEventListener("touchcancel",function(e){
-   var t=e.changedTouches&&e.changedTouches[0];if(t)cancel("touch",t.identifier);
- },{passive:true,capture:true});
- document.addEventListener("pointerdown",function(e){
-   if(!isOpen()||e.pointerType==="mouse")return;
-   e.stopPropagation();
-   if(excluded(e.target))return;
-   begin("pointer",e.pointerId,e.clientX,e.clientY);
- },{passive:true,capture:true});
- document.addEventListener("pointermove",function(e){move("pointer",e.pointerId,e.clientX,e.clientY,e);},{passive:false,capture:true});
- document.addEventListener("pointerup",function(e){finish("pointer",e.pointerId,e.clientX,e.clientY,e);},{passive:true,capture:true});
- document.addEventListener("pointercancel",function(e){cancel("pointer",e.pointerId);},{passive:true,capture:true});
- document.addEventListener("click",function(e){
-   if(Date.now()<suppressUntil){e.preventDefault();e.stopPropagation();}
- },true);
+ /*dailing-ios-nav-20261225 结果页右滑已并入统一过渡引擎*/
 })();
 </script>
 <style>/*dailing-no-history-input-20261225 输入页不显示历史记录，历史只在结果页/上次建议里看*/
