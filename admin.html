@@ -339,11 +339,12 @@ body{min-height:0!important}
     <div class="ueMain"><div class="ueTitle">用户列表</div><div class="ueSub" id="usersEntrySub">点开看全部用户</div></div>
     <div class="ueArrow">›</div>
   </div>
+  <!--dailing-admin-stats-click-20261225 四个统计胶囊点进去看相应内容-->
   <div class="stats">
-    <div class="stat"><div class="num" id="stTotal">-</div><div class="lab">总用户</div></div>
-    <div class="stat"><div class="num" id="stPaid">-</div><div class="lab">付费</div></div>
-    <div class="stat"><div class="num" id="stToday">-</div><div class="lab">今日用量</div></div>
-    <div class="stat"><div class="num" id="stAll">-</div><div class="lab">累计建议</div></div>
+    <div class="stat statClick" data-stat-view="all" role="button" tabindex="0" aria-label="查看全部用户"><div class="num" id="stTotal">-</div><div class="lab">总用户 ›</div></div>
+    <div class="stat statClick" data-stat-view="paid" role="button" tabindex="0" aria-label="查看付费用户"><div class="num" id="stPaid">-</div><div class="lab">付费 ›</div></div>
+    <div class="stat statClick" data-stat-view="today" role="button" tabindex="0" aria-label="查看今日用量"><div class="num" id="stToday">-</div><div class="lab">今日用量 ›</div></div>
+    <div class="stat statClick" data-stat-view="total" role="button" tabindex="0" aria-label="查看累计建议"><div class="num" id="stAll">-</div><div class="lab">累计建议 ›</div></div>
   </div>
   <div style="height:12px"></div>
 
@@ -382,11 +383,12 @@ body{min-height:0!important}
 
   <div id="usersView" class="hide"><!--dailing-admin-users-entry-20261225-->
   <div class="usersInner">
-  <div class="usersHead"><button class="ghost small" id="usersBack">‹ 返回</button><b>用户列表</b></div>
+  <div class="usersHead"><button class="ghost small" id="usersBack">‹ 返回</button><b id="usersTitle">用户列表</b></div>
   <div class="card">
-    <div class="row"><b>全部用户</b>
+    <div class="row"><b id="usersListTitle">全部用户</b>
       <button class="ghost small" id="refreshBtn" style="flex:0 0 80px">刷新</button><button class="ghost small" id="updateBtn" style="flex:0 0 80px">更新页面</button>
     </div>
+    <div class="sub" id="usersListSub" style="margin:4px 0 2px"></div><!--dailing-admin-stats-click-20261225-->
     <input id="search" placeholder="搜邮箱…">
     <div class="tablewrap"><div id="admUsers">加载中…</div></div>
   </div>
@@ -468,14 +470,22 @@ async function loadAdmin(){
   $("stToday").textContent = users.reduce((s,u) => s + (u.today_used || 0), 0);
   $("stAll").textContent = users.reduce((s,u) => s + (u.total_suggestions || 0), 0);
   $("usersEntrySub").textContent = "共 " + users.length + " 人 · 付费 " + users.filter(u => u.effective_tier !== "free").length + " 人，点开看"; /*dailing-admin-users-entry-20261225*/
-  renderUsers();
+  setUsersViewMode(usersViewMode); /*dailing-admin-stats-click-20261225 刷新后标题/副标题/筛选一起更新*/
 }
 
+let usersViewMode = "all"; /*dailing-admin-stats-click-20261225 all/paid/today/total*/
 function renderUsers(){
   const kw = $("search").value.trim().toLowerCase();
-  const list = users.filter(u => !kw || (u.email || "").toLowerCase().includes(kw));
+  let base = users.slice();
+  if(usersViewMode === "paid") base = base.filter(u => u.effective_tier !== "free");
+  else if(usersViewMode === "today") base = base.filter(u => (u.today_used || 0) > 0).sort((a,b) => (b.today_used||0) - (a.today_used||0));
+  else if(usersViewMode === "total") base = base.filter(u => (u.total_suggestions || 0) > 0).sort((a,b) => (b.total_suggestions||0) - (a.total_suggestions||0));
+  const list = base.filter(u => !kw || (u.email || "").toLowerCase().includes(kw));
   if(!list.length){
-    $("admUsers").innerHTML = '<div class="sub">没有符合的用户。</div>';
+    $("admUsers").innerHTML = '<div class="sub">' + (kw ? "没有符合的用户。" :
+      usersViewMode === "paid" ? "还没有付费用户。" :
+      usersViewMode === "today" ? "今天还没有人用。" :
+      usersViewMode === "total" ? "还没有人生成过建议。" : "还没有用户。") + '</div>'; /*dailing-admin-stats-click-20261225*/
     return;
   }
   $("admUsers").innerHTML = list.map((u,i) => `
@@ -589,10 +599,34 @@ try{const savedEmail=localStorage.getItem("dailing_email");if(savedEmail)$("emai
 
 // dailing-admin-users-entry-20261225 用户列表子页：顶部入口点开，返回/右滑回首页
 let usersClosedAt=0;
-function openUsers(){if(Date.now()-usersClosedAt<500)return;const v=$("usersView");v.classList.remove("hide");v.style.transform="";document.body.classList.add("usersOpen");v.scrollTop=0;}
+/*dailing-admin-stats-click-20261225 统计胶囊点进对应列表：总用户=全部、付费=只付费、今日=今日用过按次数排、累计=生成过按总数排*/
+function setUsersViewMode(mode){
+  usersViewMode = mode || "all";
+  const paidN = users.filter(u => u.effective_tier !== "free").length;
+  const todayN = users.reduce((s,u) => s + (u.today_used || 0), 0);
+  const todayUsers = users.filter(u => (u.today_used || 0) > 0).length;
+  const allN = users.reduce((s,u) => s + (u.total_suggestions || 0), 0);
+  const allUsers = users.filter(u => (u.total_suggestions || 0) > 0).length;
+  const conf = {
+    all:   ["用户列表", "全部用户", "共 " + users.length + " 人 · 付费 " + paidN + " 人，点用户展开看记录"],
+    paid:  ["付费用户", "付费用户", "共 " + paidN + " 人付费，点用户展开看记录"],
+    today: ["今日用量", "今日用量", "今天共生成 " + todayN + " 次 · " + todayUsers + " 人用过，按今日次数从多到少排"],
+    total: ["累计建议", "累计建议", "累计共生成 " + allN + " 次 · " + allUsers + " 人生成过，按累计次数从多到少排"]
+  }[usersViewMode] || ["用户列表", "全部用户", ""];
+  $("usersTitle").textContent = conf[0];
+  $("usersListTitle").textContent = conf[1];
+  $("usersListSub").textContent = conf[2];
+  renderUsers();
+}
+function openUsers(mode){if(Date.now()-usersClosedAt<500)return;$("admRecordsCard").classList.add("hide");setUsersViewMode(mode || "all");
+  const v=$("usersView");v.classList.remove("hide");v.style.transform="";document.body.classList.add("usersOpen");v.scrollTop=0;}
 function closeUsers(){const v=$("usersView");usersClosedAt=Date.now();v.style.transition="transform .22s ease";v.style.transform="translateX(100%)";
   setTimeout(()=>{v.classList.add("hide");v.style.transition="";v.style.transform="";document.body.classList.remove("usersOpen");},230);}
-$("usersEntry").onclick=openUsers;
+$("usersEntry").onclick=()=>openUsers("all");
+document.querySelectorAll("[data-stat-view]").forEach(el=>{ /*dailing-admin-stats-click-20261225*/
+  el.onclick=()=>openUsers(el.dataset.statView);
+  el.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();openUsers(el.dataset.statView);}};
+});
 $("usersBack").onclick=closeUsers;
 (function(){const v=$("usersView");let sx=0,sy=0,dx=0,drag=false,locked=false;
   v.addEventListener("touchstart",e=>{const t=e.touches[0];sx=t.clientX;sy=t.clientY;dx=0;drag=true;locked=false;v.style.transition="";},{passive:true});
@@ -867,4 +901,9 @@ ids.forEach(function(id){
  };
 })();
 </script>
+<style>/*dailing-admin-stats-click-20261225 统计胶囊可点*/
+.statClick{cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .12s ease}
+.statClick:active{transform:scale(.96)}
+.statClick:focus-visible{outline:2px solid rgba(255,77,126,.55);outline-offset:2px}
+</style>
 </body></html>
