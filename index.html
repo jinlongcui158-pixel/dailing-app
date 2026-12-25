@@ -1242,4 +1242,52 @@ body.kb-open #genBtn{position:fixed!important;left:50%!important;transform:trans
  box-shadow:0 12px 30px rgba(255,77,126,.38)!important}
 /*dailing-gen-keyboard-20261225 输入卡底部预留按钮高度，截图行不被按钮盖住*/
 </style>
+<style>/*dailing-no-blank-20261225 中间大空白去掉：输入卡上贴资料卡并填满剩余高度，不再 margin-top:auto 推到底*/
+#tab-chat .composeCard{margin-top:0!important;flex:1 1 auto!important;min-height:0!important;display:flex!important;flex-direction:column!important}
+#tab-chat #herMsg{flex:2 1 92px!important;height:auto!important;min-height:64px!important;max-height:168px!important}
+#tab-chat #myMsg{flex:1 1 54px!important;height:auto!important;min-height:44px!important;max-height:96px!important}
+#tab-chat #genBtn{margin-top:auto!important}
+body.kb-open #tab-chat #genBtn{margin-top:0!important}
+body.kb-open #tab-chat #herMsg{flex:0 0 auto!important;height:76px!important;min-height:76px!important;max-height:76px!important}
+body.kb-open #tab-chat #myMsg{flex:0 0 auto!important;height:44px!important;min-height:44px!important;max-height:44px!important}
+/*dailing-no-blank-20261225 生成按钮贴输入卡底部，资料卡与输入卡之间只留6px间距*/
+@media(max-height:700px){#tab-chat #herMsg{max-height:128px!important}#tab-chat #myMsg{max-height:76px!important}}
+/*dailing-no-blank-20261225 矮屏输入框上限收一档，仍一屏完整露出*/
+</style>
+
+<style>/*dailing-refresh-work-20261225 刷新可见反馈：按下变色、转圈、顶部提示已刷新/失败*/ 
+#userRefreshFloat:active{transform:scale(.94)}
+#userRefreshFloat.refreshing{opacity:.85}
+#dlRefreshToast{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top));transform:translate(-50%,-16px);z-index:4000;
+ padding:9px 18px;border-radius:999px;font-size:13px;font-weight:600;color:#c2185b;pointer-events:none;opacity:0;transition:opacity .25s,transform .25s;
+ background:linear-gradient(145deg,rgba(255,255,255,.82),rgba(255,255,255,.55));-webkit-backdrop-filter:blur(24px) saturate(190%);backdrop-filter:blur(24px) saturate(190%);
+ border:1px solid rgba(255,255,255,.9);box-shadow:0 10px 28px rgba(190,90,140,.25)}
+#dlRefreshToast.show{opacity:1;transform:translate(-50%,0)}
+#dlRefreshToast.err{color:#d32f2f}
+</style>
+<script>/*dailing-refresh-work-20261225 查修：旧刷新在跑但数据没变时页面毫无变化、转圈一闪而过，看起来像没作用。改：点下立刻转圈+「刷新中…」提示，至少转满700ms，完成提示「已刷新 HH:MM:SS」，失败提示重试，不再静默。*/
+(function(){
+ var b=document.getElementById("userRefreshFloat");if(!b)return;
+ var toast=document.createElement("div");toast.id="dlRefreshToast";document.body.appendChild(toast);
+ var hideTimer=null,busy=false;
+ function show(msg,isErr,ms){toast.textContent=msg;toast.classList.toggle("err",!!isErr);toast.classList.add("show");
+   clearTimeout(hideTimer);if(ms)hideTimer=setTimeout(function(){toast.classList.remove("show");},ms);}
+ b.onclick=async function(){
+   if(busy)return;busy=true;
+   var t0=Date.now();
+   b.classList.add("spinning","refreshing");show("↻ 刷新中…",false,0);
+   var jobs=[refreshStatus(),loadWindows(),refreshSupportUnread()];
+   if(curWin)jobs.push(loadHistory());
+   var res=await Promise.allSettled(jobs);
+   try{refreshPushBtn();}catch(e){}
+   var wait=Math.max(0,700-(Date.now()-t0));
+   await new Promise(function(r){setTimeout(r,wait);});
+   b.classList.remove("spinning","refreshing");busy=false;
+   var failed=res.some(function(r){return r.status==="rejected";});
+   if(failed)show("刷新失败，检查网络再点一次",true,2600);
+   else{var d=new Date(),p=function(n){return String(n).padStart(2,"0");};
+     show("✓ 已刷新 "+p(d.getHours())+":"+p(d.getMinutes())+":"+p(d.getSeconds()),false,1800);}
+ };
+})();
+</script>
 </body></html>

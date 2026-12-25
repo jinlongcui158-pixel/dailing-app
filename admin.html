@@ -837,4 +837,34 @@ ids.forEach(function(id){
 });
 })();
 </script>
+
+<style>/*dailing-refresh-work-20261225 后台刷新可见反馈同用户页*/
+#adminRefreshFloat.refreshing{opacity:.85}
+#dlRefreshToast{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top));transform:translate(-50%,-16px);z-index:4000;
+ padding:9px 18px;border-radius:999px;font-size:13px;font-weight:600;color:#c2185b;pointer-events:none;opacity:0;transition:opacity .25s,transform .25s;
+ background:linear-gradient(145deg,rgba(255,255,255,.82),rgba(255,255,255,.55));-webkit-backdrop-filter:blur(24px) saturate(190%);backdrop-filter:blur(24px) saturate(190%);
+ border:1px solid rgba(255,255,255,.9);box-shadow:0 10px 28px rgba(190,90,140,.25)}
+#dlRefreshToast.show{opacity:1;transform:translate(-50%,0)}
+#dlRefreshToast.err{color:#d32f2f}
+</style>
+<script>/*dailing-refresh-work-20261225 后台悬浮刷新：点下转圈+刷新中提示，完成提示已刷新时间，失败提示重试*/
+(function(){
+ var b=document.getElementById("adminRefreshFloat");if(!b)return;
+ var toast=document.createElement("div");toast.id="dlRefreshToast";document.body.appendChild(toast);
+ var hideTimer=null,busy=false;
+ function show(msg,isErr,ms){toast.textContent=msg;toast.classList.toggle("err",!!isErr);toast.classList.add("show");
+   clearTimeout(hideTimer);if(ms)hideTimer=setTimeout(function(){toast.classList.remove("show");},ms);}
+ b.onclick=async function(){
+   if(busy)return;busy=true;var t0=Date.now();
+   b.classList.add("spinning","refreshing");show("↻ 刷新中…",false,0);
+   var res=await Promise.allSettled([loadAdmin(),loadPayRequests(),loadSupportThreads()]);
+   try{refreshAdminPushBtn();}catch(e){}
+   await new Promise(function(r){setTimeout(r,Math.max(0,700-(Date.now()-t0)));});
+   b.classList.remove("spinning","refreshing");busy=false;
+   if(res.some(function(r){return r.status==="rejected";}))show("刷新失败，检查网络再点一次",true,2600);
+   else{var d=new Date(),p=function(n){return String(n).padStart(2,"0");};
+     show("✓ 已刷新 "+p(d.getHours())+":"+p(d.getMinutes())+":"+p(d.getSeconds()),false,1800);}
+ };
+})();
+</script>
 </body></html>
