@@ -8,8 +8,8 @@ self.addEventListener("push", (e) => {
   }
   e.waitUntil(self.registration.showNotification(d.title || "达令", {
     body: d.body || "",
-    icon: "icon-192.png",
-    badge: "icon-192.png",
+    icon: "icon-dailing-192.png",
+    badge: "icon-dailing-192.png",
     tag: d.tag || "dailing",
     data: { url: d.url || "./index.html" },
   }));
