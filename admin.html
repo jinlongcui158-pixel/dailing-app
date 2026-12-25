@@ -509,7 +509,7 @@ function renderUsers(){
       </div>
       <div id="ud${i}" class="hide" style="margin-top:8px">
         <div class="sub">注册 ${fmtTime(u.created_at)}${u.expires_at ? " · 到期 " + u.expires_at.slice(0,10) : ""} · 窗口 ${u.window_count} 个 · 今日用了 ${u.today_used} 次 · 总共用了 ${u.total_suggestions} 次</div>
-        <button class="small ghost" style="margin-top:6px" onclick="admWindows('${esc(u.email).replace(/'/g,"\\'")}')">看记录</button>
+        <div class="recordBtnRow"><!--dailing-admin-record-right-20261225 看记录放右边--><button class="small ghost recordBtn" onclick="admWindows('${esc(u.email).replace(/'/g,"\\'")}')">看记录</button></div>
       </div>
     </div>`).join("");
 }
@@ -976,4 +976,8 @@ img,.payRow img{border-radius:22px!important}
 #usersView .usersHead,#supListView .usersHead{position:sticky!important;top:0!important;z-index:20!important;flex:0 0 auto!important;margin:0 0 8px!important}
 body.usersOpen .topbar,body.supListOpen .topbar,body.supOpen .topbar{display:none!important}
 </style><!--dailing-admin-header-show-20261225-->
+<style>/*dailing-admin-record-right-20261225 看记录按钮放右边*/
+#admUsers .recordBtnRow{display:flex!important;justify-content:flex-end!important;margin-top:6px!important}
+#admUsers .recordBtn{margin-left:auto!important}
+</style><!--dailing-admin-record-right-20261225-->
 </body></html>
