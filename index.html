@@ -1151,4 +1151,40 @@ body.kb-open #tab-chat.hasResult #result{flex:1 1 auto!important;max-height:none
  },true);
 })();
 </script>
+<style>/*dailing-no-history-input-20261225 输入页不显示历史记录，历史只在结果页/上次建议里看*/
+#tab-chat #history{display:none!important}
+#tab-chat .composeCard{margin-top:auto!important}
+#resultPageBody #history{display:block!important;max-width:520px;margin:12px auto 0;padding:0 1px 4px}
+#resultPageBody #history.histEmpty{display:none!important}
+#resultPageBody #history .msg{padding:8px 12px!important;margin:6px 0!important;font-size:14px;line-height:1.5}
+#resultPageBody #history .histSug{padding:12px 14px!important;margin:8px 0!important;font-size:14px;line-height:1.55}
+#resultPageBody #result:empty{display:none!important}
+/*dailing-no-history-input-20261225 输入卡贴底，中间不再被历史记录占满*/
+</style>
+<script>/*dailing-no-history-input-20261225 历史节点移入结果页，输入页只留上次建议入口*/
+(function(){
+ var hist=document.getElementById("history"),body=document.getElementById("resultPageBody"),
+     res=document.getElementById("result"),page=document.getElementById("resultPage"),
+     reopen=document.getElementById("resultReopen");
+ if(!hist||!body||!res||!page)return;
+ function hasHist(){var t=hist.textContent.trim();return !!t&&t.indexOf("暂无历史记录")<0;}
+ function sync(){
+  if(hist.parentNode!==body)body.appendChild(hist);
+  else if(res.parentNode===body&&hist.previousElementSibling!==res)body.appendChild(hist);
+  hist.classList.toggle("histEmpty",!hasHist());
+  if(reopen){
+   if(!page.classList.contains("hide"))reopen.classList.add("hide");
+   else reopen.classList.toggle("hide",!(res.innerHTML.trim()||hasHist()));
+  }
+ }
+ if(reopen)reopen.onclick=function(){if((res.innerHTML.trim()||hasHist())&&window.openResultPage)window.openResultPage();};
+ if(window.MutationObserver){
+  new MutationObserver(sync).observe(hist,{childList:true,subtree:true,characterData:true});
+  new MutationObserver(sync).observe(res,{childList:true,subtree:true,characterData:true});
+  new MutationObserver(sync).observe(page,{attributes:true,attributeFilter:["class"]});
+  new MutationObserver(sync).observe(body,{childList:true});
+ }
+ sync();
+})();
+</script>
 </body></html>
