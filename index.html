@@ -350,6 +350,7 @@ body{min-height:0!important}
 <!--dailing-user-refresh-float-20261225--><button id="userRefreshFloat" class="hide" aria-label="刷新"><span class="rfIcon">↻</span>刷新</button>
 <!--dailing-support-20261224-->
 <button id="supportFab" class="hide" aria-label="客服">💬<span id="supportBadge" class="hide"></span></button>
+<!--dailing-history-float-20261225 历史悬浮按钮：可拖，点进生成结果页看历史--><button id="historyFloat" class="hide" aria-label="历史记录"><span aria-hidden="true">🕘</span>历史</button>
 <div id="supportView" class="hide">
   <div class="supHead"><button class="ghost small" id="supportBack" style="flex:0 0 auto">← 返回</button><b style="flex:1">达令客服</b><span class="sub">付款/开通问题都可以问</span></div>
   <div id="supportMsgs"><div class="sub">加载中…</div></div>
@@ -401,7 +402,7 @@ async function deleteWindow(w){if(!w)return;
   $("winMsg").innerHTML='<span class="ok">窗口已删除</span>';
   await refreshStatus();loadWindows();}
 
-async function openWin(w){if(window.closeResultPage)window.closeResultPage(true);curWin=w;lastSug=null;$("tab-chat").classList.remove("hasResult");$("resultReopen").classList.add("hide");/*dailing-result-page-20261225*/$("chatTitle").textContent=w.remark;$("result").innerHTML="";
+async function openWin(w){if(window.closeResultPage)window.closeResultPage(true);curWin=w;lastSug=null;$("tab-chat").classList.remove("hasResult");$("resultReopen").classList.add("hide");/*dailing-result-page-20261225*/$("chatTitle").textContent=w.remark;$("result").innerHTML="";$("history").innerHTML="";/*dailing-history-float-20261225 换窗口先清旧历史*/
   $("profileAvatar").innerHTML=avatarHtml(w,64);$("profileNotes").value=w.profile_notes||"";$("profileMsg").innerHTML="";
   showTab("chat");loadHistory();}
 $("avatarFile").onchange=async e=>{const f=e.target.files[0];if(!f||!curWin)return;
@@ -752,10 +753,10 @@ setH();[50,200,600,1200].forEach(function(t){setTimeout(setH,t)});addEventListen
 (function(){var c=document.getElementById("profileCard"),b=document.getElementById("profileToggle");if(!c||!b)return;
 b.onclick=function(){var open=c.classList.toggle("collapsed");b.textContent=open?"展开 ›":"收起 ⌄";};})();
 </script>
-<style>/*drag-float-20261225 刷新/客服悬浮按住拖动*/#userRefreshFloat,#supportFab{touch-action:none!important;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;cursor:grab}#userRefreshFloat,#supportFab.dragFloatMoving{cursor:grabbing!important;transition:none!important;opacity:.92}</style>
+<style>/*drag-float-20261225 刷新/客服悬浮按住拖动*/#userRefreshFloat,#supportFab,#historyFloat{touch-action:none!important;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;cursor:grab}#userRefreshFloat.dragFloatMoving,#supportFab.dragFloatMoving,#historyFloat.dragFloatMoving{cursor:grabbing!important;transition:none!important;opacity:.92}</style>
 <script>/*drag-float-20261225 按住拖动、松手停住、记住位置、轻点原功能*/
 (function(){
-var ids=['userRefreshFloat', 'supportFab'];
+var ids=['userRefreshFloat', 'supportFab', 'historyFloat']; /*dailing-history-float-20261225 历史悬浮同刷新/客服可拖记住位置*/
 function clamp(v,min,max){return Math.max(min,Math.min(max,v));}
 function viewport(){return {w:document.documentElement.clientWidth||innerWidth,h:innerHeight};}
 function place(el,x,y,save){
@@ -1183,6 +1184,48 @@ body.kb-open #tab-chat.hasResult #result{flex:1 1 auto!important;max-height:none
   new MutationObserver(sync).observe(res,{childList:true,subtree:true,characterData:true});
   new MutationObserver(sync).observe(page,{attributes:true,attributeFilter:["class"]});
   new MutationObserver(sync).observe(body,{childList:true});
+ }
+ sync();
+})();
+</script>
+
+<style>/*dailing-history-float-20261225 历史悬浮液态玻璃胶囊，默认在刷新上方，可按住拖动*/
+#historyFloat{position:fixed;right:calc(14px + env(safe-area-inset-right));bottom:calc(202px + env(safe-area-inset-bottom));z-index:1000;
+ display:flex;align-items:center;gap:5px;min-height:38px!important;padding:8px 15px!important;font-size:13px!important;font-weight:600;
+ border-radius:999px!important;color:#ff4d7e!important;touch-action:none!important;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;cursor:grab;
+ background:linear-gradient(145deg,rgba(255,255,255,.62),rgba(255,255,255,.34))!important;
+ -webkit-backdrop-filter:blur(26px) saturate(190%)!important;backdrop-filter:blur(26px) saturate(190%)!important;
+ border:1px solid rgba(255,255,255,.88)!important;box-shadow:0 10px 28px rgba(190,90,140,.22),inset 0 1px 0 rgba(255,255,255,.95)!important}
+#historyFloat.hide{display:none!important}
+body.kb-open #historyFloat{display:none!important}
+@media(max-height:560px){#historyFloat{bottom:calc(184px + env(safe-area-inset-bottom))}}
+/*dailing-history-float-20261225 标题行上次建议入口由历史悬浮替代，不再重复显示*/
+#resultReopen{display:none!important}
+</style>
+<script>/*dailing-history-float-20261225 代聊页有历史/上次结果时显示历史悬浮，轻点进结果页，拖动不误触（拖动逻辑同 drag-float）*/
+(function(){
+ var btn=document.getElementById("historyFloat"),tab=document.getElementById("tab-chat"),
+     hist=document.getElementById("history"),res=document.getElementById("result"),
+     page=document.getElementById("resultPage"),support=document.getElementById("supportView"),
+     main=document.getElementById("main"),reopen=document.getElementById("resultReopen"),
+     title=page?page.querySelector(".resHead b"):null;
+ if(!btn||!tab||!hist||!res||!page)return;
+ function hasHist(){var t=hist.textContent.trim();return !!t&&t.indexOf("暂无历史记录")<0;}
+ function hasContent(){return !!(res.innerHTML.trim()||hasHist());}
+ function sync(){
+  if(title)title.textContent=res.innerHTML.trim()?"回复建议":"历史记录";
+  if(reopen)reopen.classList.add("hide");
+  var show=hasContent()&&!tab.classList.contains("hide")&&page.classList.contains("hide")
+    &&(!support||support.classList.contains("hide"))&&(!main||!main.classList.contains("hide"));
+  btn.classList.toggle("hide",!show);
+ }
+ btn.onclick=function(){if(hasContent()&&window.openResultPage)window.openResultPage();};
+ if(window.MutationObserver){
+  new MutationObserver(sync).observe(hist,{childList:true,subtree:true,characterData:true});
+  new MutationObserver(sync).observe(res,{childList:true,subtree:true,characterData:true});
+  [page,tab,support,main].forEach(function(el){
+   if(el)new MutationObserver(sync).observe(el,{attributes:true,attributeFilter:["class"]});
+  });
  }
  sync();
 })();
