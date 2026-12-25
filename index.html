@@ -285,7 +285,7 @@ body{min-height:0!important}
   </section>
 
   <section id="tab-chat" class="hide">
-    <!--dailing-no-window-float-20261225 无窗口悬浮胶囊，中间右滑或底栏窗口返回--><div class="row"><b id="chatTitle"></b></div>
+    <!--dailing-no-window-float-20261225 无窗口悬浮胶囊，中间右滑或底栏窗口返回--><div class="row"><b id="chatTitle" style="flex:1;min-width:0"></b><!--dailing-result-page-20261225 返回输入页后可再打开上次建议--><button type="button" class="ghost small hide" id="resultReopen">上次建议 ›</button></div>
     <!--dailing-onepage2-20261225 资料卡默认折叠一行，点开展开-->
     <div class="card profileCard collapsed" id="profileCard">
       <div class="profileHead"><span id="profileAvatar"></span><b>她的资料</b><div class="sub">头像和资料只帮达令更懂她</div><button type="button" class="ghost small" id="profileToggle">展开 ›</button></div>
@@ -357,6 +357,13 @@ body{min-height:0!important}
   <div id="supportMsg" style="padding:0 14px 8px"></div>
 </div>
 
+<!--dailing-result-page-20261225 生成后跳专用结果页，中间右滑返回输入页-->
+<div id="resultPage" class="hide">
+  <div class="resHead"><button class="ghost small" id="resultBack" style="flex:0 0 auto">← 返回</button><b style="flex:1;min-width:0">回复建议</b><span class="sub" id="resultPageWin"></span></div>
+  <div id="resultPageBody"></div>
+  <div id="resultPageMsg"></div>
+</div>
+
 <script>
 const sb = supabase.createClient("https://kdxveegbjsvdtcgrmtan.supabase.co", "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtkeHZlZWdianN2ZHRjZ3JtdGFuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc4NDI3NDcsImV4cCI6MjExMzQxODc0N30.90WMdSuY9ItYHBGHYOgUaPve7c249drVaLPvkxgzJoY",{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
 const $ = id => document.getElementById(id);
@@ -394,7 +401,7 @@ async function deleteWindow(w){if(!w)return;
   $("winMsg").innerHTML='<span class="ok">窗口已删除</span>';
   await refreshStatus();loadWindows();}
 
-async function openWin(w){curWin=w;lastSug=null;$("tab-chat").classList.remove("hasResult");$("chatTitle").textContent=w.remark;$("result").innerHTML="";
+async function openWin(w){if(window.closeResultPage)window.closeResultPage(true);curWin=w;lastSug=null;$("tab-chat").classList.remove("hasResult");$("resultReopen").classList.add("hide");/*dailing-result-page-20261225*/$("chatTitle").textContent=w.remark;$("result").innerHTML="";
   $("profileAvatar").innerHTML=avatarHtml(w,64);$("profileNotes").value=w.profile_notes||"";$("profileMsg").innerHTML="";
   showTab("chat");loadHistory();}
 $("avatarFile").onchange=async e=>{const f=e.target.files[0];if(!f||!curWin)return;
@@ -473,7 +480,7 @@ $("shot").onchange=async e=>{const f=e.target.files[0];if(!f)return;
     r2.onload=()=>{shotB64=r2.result.split(",")[1];shotParts=[shotB64];};
     r2.readAsDataURL(f);}};
 
-function showResult(){const t=$("tab-chat");t.classList.add("hasResult");const r=$("result");requestAnimationFrame(()=>{r.scrollTop=0;});}/*dailing-result-show-20261225*/
+function showResult(){if(window.openResultPage){window.openResultPage();return;}const t=$("tab-chat");t.classList.add("hasResult");const r=$("result");requestAnimationFrame(()=>{r.scrollTop=0;});}/*dailing-result-show-20261225 dailing-result-page-20261225 生成后跳专用结果页*/
 $("genBtn").onclick=async()=>{if(!curWin){$("genMsg").innerHTML='<span class="err">先选一个窗口</span>';return;}
   const her=$("herMsg").value.trim(), my=$("myMsg").value.trim();
   if(!her&&!shotB64){$("genMsg").innerHTML='<span class="err">填她说的话，或上传截图</span>';return;}
@@ -1008,6 +1015,140 @@ body.kb-open #tab-chat.hasResult #result{flex:1 1 auto!important;max-height:none
    if(tab.classList.contains("hasResult"))requestAnimationFrame(function(){requestAnimationFrame(function(){res.scrollTop=0;});});
   }).observe(tab,{attributes:true,attributeFilter:["class"]});
  }
+})();
+</script>
+
+<style>/*dailing-result-page-20261225 专用结果页全屏：顶栏玻璃胶囊、结果占满内部滚动、底栏悬浮被盖住*/
+#resultPage{position:fixed;top:0;left:0;right:0;bottom:0;height:auto;max-height:100dvh;z-index:1002;background:linear-gradient(160deg,#ffeef4,#e6f4ff);display:flex;flex-direction:column;overflow:hidden;touch-action:pan-y;will-change:transform}
+#resultPage.hide{display:none!important}
+#resultPage .resHead{flex:0 0 auto;display:flex;align-items:center;gap:10px;margin:calc(10px + env(safe-area-inset-top)) 12px 8px;padding:8px 12px;border-radius:999px;background:rgba(255,255,255,.55);-webkit-backdrop-filter:blur(20px) saturate(190%);backdrop-filter:blur(20px) saturate(190%);border:1px solid rgba(255,255,255,.85);box-shadow:0 10px 28px rgba(190,90,140,.18)}
+#resultPage .resHead b{font-size:16px}
+#resultPageWin{max-width:38%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#resultPageBody{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;padding:2px 12px calc(16px + env(safe-area-inset-bottom));scrollbar-width:none}
+#resultPageBody::-webkit-scrollbar{display:none}
+#resultPageBody #result{display:block!important;max-height:none!important;overflow:visible!important;max-width:520px;margin:0 auto}
+#resultPageBody #result .card{margin:0 0 8px!important;padding:12px 14px!important;font-size:14.5px!important;line-height:1.55!important}
+#resultPageBody #result .opt{margin:0 0 8px!important;padding:12px 14px!important;font-size:15px!important;line-height:1.55!important}
+#resultPageBody #result .opt p{margin:6px 0 10px!important}
+#resultPageBody #result .tag{font-size:13px!important}
+#resultPageBody #result #regenBtn{min-height:44px!important;margin-top:2px!important}
+#resultPageMsg{flex:0 0 auto;padding:0 16px calc(10px + env(safe-area-inset-bottom));font-size:13px;text-align:center}
+#resultPageMsg:empty{display:none!important}
+/*dailing-result-page-20261225 返回输入页后结果不在输入页占位，上次建议按钮再打开*/
+#tab-chat #result{display:none!important}
+</style>
+<script>/*dailing-result-page-20261225 生成/重新生成后跳专用结果页；中间右滑或返回钮回输入页（输入恢复完整）*/
+(function(){
+ var page=document.getElementById("resultPage"),body=document.getElementById("resultPageBody"),
+     res=document.getElementById("result"),tab=document.getElementById("tab-chat"),
+     back=document.getElementById("resultBack"),reopen=document.getElementById("resultReopen"),
+     winName=document.getElementById("resultPageWin"),msg=document.getElementById("resultPageMsg"),
+     genMsg=document.getElementById("genMsg");
+ if(!page||!body||!res||!tab)return;
+ function isOpen(){return !page.classList.contains("hide");}
+ function syncMsg(){if(msg&&genMsg)msg.innerHTML=genMsg.innerHTML;}
+ if(genMsg&&window.MutationObserver)new MutationObserver(syncMsg).observe(genMsg,{childList:true,subtree:true,characterData:true});
+ window.openResultPage=function(){
+   tab.classList.add("hasResult");
+   if(res.parentNode!==body)body.appendChild(res);
+   var t=document.getElementById("chatTitle");if(winName)winName.textContent=t?t.textContent:"";
+   if(reopen)reopen.classList.add("hide");
+   if(isOpen()){syncMsg();body.scrollTop=0;return;} /*dailing-result-page-20261225 已在结果页重新生成不重复滑入*/
+   page.style.transition="none";page.style.transform="translateX(100%)";
+   page.classList.remove("hide");syncMsg();
+   requestAnimationFrame(function(){requestAnimationFrame(function(){
+     page.style.transition="transform .22s ease-out";page.style.transform="";
+     body.scrollTop=0;
+     setTimeout(function(){page.style.transition="";},240);
+   });});
+ };
+ window.closeResultPage=function(silent){
+   if(!isOpen()){ /* 没打开时也把结果节点收回输入页，避免残留 */
+     if(res.parentNode!==tab)tab.appendChild(res);
+     return;
+   }
+   page.classList.add("hide");page.style.transition="";page.style.transform="";
+   if(res.parentNode!==tab)tab.appendChild(res);
+   tab.classList.remove("hasResult"); /* 输入页恢复完整：资料/历史/她说了/我说了/意图/截图全回来 */
+   if(reopen)reopen.classList.toggle("hide",!res.innerHTML.trim());
+ };
+ if(back)back.onclick=function(){window.closeResultPage();};
+ if(reopen)reopen.onclick=function(){if(res.innerHTML.trim())window.openResultPage();};
+ /* 中间任意位置右滑返回：触摸优先、指针转触摸、捕获阶段独占（不让代聊页右滑抢走跳窗口）*/
+ var st=null,suppressUntil=0;
+ function excluded(t){return t&&t.closest&&t.closest("input,textarea,select,button,#userRefreshFloat,#supportFab");}
+ function begin(src,id,x,y){
+   if(st){if(st.src==="pointer"&&src==="touch"){st.src="touch";st.id=id;}return;}
+   st={src:src,id:id,sx:x,sy:y,dx:0,dy:0,locked:false,cancelled:false,t0:Date.now(),lastX:x,lastAt:Date.now(),vx:0};
+ }
+ function move(src,id,x,y,ev){
+   if(!st||st.src!==src||st.id!==id||st.cancelled)return;
+   var now=Date.now();
+   if(now>st.lastAt){var inst=(x-st.lastX)/(now-st.lastAt);st.vx=st.vx*.6+inst*.4;st.lastX=x;st.lastAt=now;}
+   st.dx=x-st.sx;st.dy=y-st.sy;
+   if(!st.locked){
+     if(st.dx>4&&st.dx>Math.abs(st.dy)*.7)st.locked=true;
+     else if(Math.abs(st.dy)>16&&Math.abs(st.dy)>Math.max(0,st.dx)*1.2){st.cancelled=true;return;}
+     else return;
+   }
+   if(ev&&ev.cancelable)ev.preventDefault();
+   if(ev)ev.stopPropagation();
+   page.style.transition="none";
+   page.style.transform="translateX("+Math.max(0,st.dx)+"px)";
+ }
+ function reset(animate){
+   if(animate){page.style.transition="transform .18s ease-out";page.style.transform="";setTimeout(function(){page.style.transition="";},190);}
+   else{page.style.transition="";page.style.transform="";}
+ }
+ function finish(src,id,x,y,ev){
+   if(!st||st.src!==src||st.id!==id)return;
+   var s=st;st=null;
+   if(x!=null){s.dx=x-s.sx;s.dy=y-s.sy;}
+   if(s.cancelled){reset(true);return;}
+   if(!s.locked&&s.dx>4&&s.dx>Math.abs(s.dy)*.7)s.locked=true;
+   if(!s.locked)return;
+   if(ev)ev.stopPropagation();
+   suppressUntil=Date.now()+700;
+   var dt=Math.max(1,Date.now()-s.t0),vel=Math.max(s.vx,s.dx/dt);
+   if(s.dx>36||(s.dx>20&&vel>.3)){
+     page.style.transition="transform .18s ease-out";
+     page.style.transform="translateX(100%)";
+     setTimeout(function(){window.closeResultPage();},185);
+   }else reset(true);
+ }
+ function cancel(src,id){
+   if(!st||st.src!==src||st.id!==id)return;
+   st=null;reset(true);
+ }
+ document.addEventListener("touchstart",function(e){
+   if(!isOpen())return;
+   e.stopPropagation(); /* 结果页打开时旧右滑（代聊→窗口）不再抢 */
+   if(e.touches.length!==1||excluded(e.target))return;
+   begin("touch",e.touches[0].identifier,e.touches[0].clientX,e.touches[0].clientY);
+ },{passive:true,capture:true});
+ document.addEventListener("touchmove",function(e){
+   if(!st||e.touches.length!==1)return;
+   move("touch",e.touches[0].identifier,e.touches[0].clientX,e.touches[0].clientY,e);
+ },{passive:false,capture:true});
+ document.addEventListener("touchend",function(e){
+   var t=e.changedTouches&&e.changedTouches[0];if(!t)return;
+   finish("touch",t.identifier,t.clientX,t.clientY,e);
+ },{passive:true,capture:true});
+ document.addEventListener("touchcancel",function(e){
+   var t=e.changedTouches&&e.changedTouches[0];if(t)cancel("touch",t.identifier);
+ },{passive:true,capture:true});
+ document.addEventListener("pointerdown",function(e){
+   if(!isOpen()||e.pointerType==="mouse")return;
+   e.stopPropagation();
+   if(excluded(e.target))return;
+   begin("pointer",e.pointerId,e.clientX,e.clientY);
+ },{passive:true,capture:true});
+ document.addEventListener("pointermove",function(e){move("pointer",e.pointerId,e.clientX,e.clientY,e);},{passive:false,capture:true});
+ document.addEventListener("pointerup",function(e){finish("pointer",e.pointerId,e.clientX,e.clientY,e);},{passive:true,capture:true});
+ document.addEventListener("pointercancel",function(e){cancel("pointer",e.pointerId);},{passive:true,capture:true});
+ document.addEventListener("click",function(e){
+   if(Date.now()<suppressUntil){e.preventDefault();e.stopPropagation();}
+ },true);
 })();
 </script>
 </body></html>
