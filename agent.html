@@ -1,0 +1,115 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>代理后台</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,"PingFang SC",sans-serif;
+background:linear-gradient(160deg,#f6e8ff,#ffe9f3 55%,#e6f2ff);min-height:100vh;color:#241430;padding:16px 14px 60px}
+.card{background:rgba(255,255,255,.72);backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.9);
+border-radius:26px;padding:16px;margin:0 auto 12px;max-width:560px;box-shadow:0 8px 30px rgba(120,60,160,.12)}
+h1{font-size:22px;margin:2px 0}h2{font-size:16px;margin:2px 0 10px}.sub{color:#6b5a7a;font-size:13px}
+input,select{width:100%;padding:12px 14px;border:1px solid #e3d5f2;border-radius:999px;margin:6px 0;font-size:15px;background:#fff}
+button{border:0;border-radius:999px;padding:11px 18px;font-size:15px;font-weight:600;cursor:pointer;
+background:linear-gradient(90deg,#ff5f9e,#a855f7);color:#fff;margin:4px 4px 4px 0}
+button.ghost{background:#fff;color:#8e0e3f;border:1px solid #f0c9dd}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 2px;border-bottom:1px solid #f1e6f8;font-size:14px}
+.row:last-child{border-bottom:0}.pill{background:#fff;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:700}
+.stats{display:flex;gap:8px;flex-wrap:wrap}.stat{flex:1;min-width:100px;text-align:center;background:#fff;border-radius:20px;padding:10px}
+.stat b{font-size:20px;display:block}.stat span{font-size:12px;color:#6b5a7a}
+.code{font-family:monospace;font-weight:700;letter-spacing:1px}.ok{color:#0a8a4a}.warn{color:#c2185b}
+pre{white-space:pre-wrap;font-size:13px;background:#fff;border-radius:16px;padding:12px;line-height:1.6}
+.hide{display:none}
+</style></head><body>
+<div class="card"><h1>🤝 代理后台</h1><div class="sub">达令 · 心恋 · AI求职助手 · AIStudio，四款共用。卖一个赚差价，不压货。</div>
+<div id="who" class="sub" style="margin-top:6px"></div></div>
+
+<div class="card" id="authCard"><h2>代理登录 / 注册</h2>
+<input id="email" type="email" placeholder="邮箱"><input id="pwd" type="password" placeholder="密码（至少6位）">
+<button onclick="login()">登录</button><button class="ghost" onclick="signup()">注册新账号</button>
+<div id="authMsg" class="sub"></div></div>
+
+<div class="card hide" id="applyCard"><h2>申请成为代理</h2>
+<input id="aName" placeholder="你的名字"><input id="aContact" placeholder="微信号（方便联系）">
+<button onclick="applyAgent()">提交申请</button><div class="sub">提交后等管理员审核，通过后充值余额即可拿货生成开通码。</div></div>
+
+<div class="card hide" id="meCard"><h2>我的代理</h2><div class="stats">
+<div class="stat"><b id="stBalance">0</b><span>余额（元）</span></div>
+<div class="stat"><b id="stCodes">0</b><span>已生成开通码</span></div>
+<div class="stat"><b id="stEarned">0</b><span>已赚差价（元）</span></div></div>
+<div id="meStatus" class="sub" style="margin-top:8px"></div>
+<button class="ghost" onclick="logout()">退出登录</button></div>
+
+<div class="card hide" id="prodCard"><h2>代理价拿货（生成开通码）</h2><div id="prodList"></div>
+<div class="sub">点生成从余额扣代理价，开通码发给用户，用户在下方兑换即开通。余额不足找管理员微信充值。</div></div>
+
+<div class="card hide" id="codeCard"><h2>我的开通码</h2><div id="codeList"></div></div>
+
+<div class="card" id="redeemCard"><h2>用户兑换开通码</h2>
+<input id="redeemCode" placeholder="输入开通码，如 AB12-CD34-EF56">
+<button onclick="redeem()">兑换开通</button><div id="redeemMsg" class="sub">先登录上面账号，再兑换，开通到这个账号。</div></div>
+
+<div class="card"><h2>素材文案（复制就能发）</h2><pre id="copyText">【达令】她回你「嗯」，你是不是只会回「哈哈」？把她的话发进来，AI 看懂潜台词，给你三条回复，复制就能发。https://dailing.pages.dev
+【心恋】聊了三天，她居然记得我爱吃火锅。随口说的话她都记着，还会主动找你。https://xinlian-ai.pages.dev
+【AI求职助手】简历投了没回音？AI 帮你改简历、模拟面试、写打招呼和谈薪话术。https://job-helper-jin.pages.dev
+【AIStudio】一句话生成带台词的视频，图片编辑、换脸、图生图，手机上就能做。https://aistudio-web-jin.pages.dev
+招代理：不压货不交加盟费，卖一个赚一半，私信我。</pre>
+<button onclick="copyCopy()">复制文案</button><button class="ghost" onclick="dlCopy()">下载文案</button></div>
+
+<div class="card hide" id="adminCard"><h2>管理员：代理管理</h2><div id="adminList"></div>
+<h2 style="margin-top:14px">设置代理价</h2><div id="priceList"></div></div>
+
+<script>
+const SUPABASE_URL='https://kdxveegbjsvdtcgrmtan.supabase.co';
+const SUPABASE_ANON_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtkeHZlZWdianN2ZHRjZ3JtdGFuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc4NDI3NDcsImV4cCI6MjExMzQxODc0N30.90WMdSuY9ItYHBGHYOgUaPve7c249drVaLPvkxgzJoY';
+const sb=supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+const $=id=>document.getElementById(id); let products=[];
+async function rpc(fn,args){const{data,error}=await sb.rpc(fn,args||{});if(error)throw new Error(error.message);return data;}
+async function login(){try{const{error}=await sb.auth.signInWithPassword({email:$('email').value.trim(),password:$('pwd').value});
+ if(error)throw error;refresh();}catch(e){$('authMsg').textContent=e.message;}}
+async function signup(){try{const{error}=await sb.auth.signUp({email:$('email').value.trim(),password:$('pwd').value});
+ if(error)throw error;$('authMsg').textContent='注册成功，点登录。';}catch(e){$('authMsg').textContent=e.message;}}
+async function logout(){await sb.auth.signOut();location.reload();}
+async function applyAgent(){try{await rpc('agent_apply',{p_name:$('aName').value,p_contact:$('aContact').value});
+ alert('已提交，等管理员审核');refresh();}catch(e){alert(e.message);}}
+async function buy(p,t,label,price){if(!confirm('生成「'+label+'」开通码，扣余额 ¥'+price+'？'))return;
+ try{const r=await rpc('agent_buy_code',{p_product:p,p_tier:t});
+  alert('开通码：'+r.code+'\n发给用户兑换即可');refresh();}catch(e){alert(e.message);}}
+async function redeem(){try{const r=await rpc('agent_redeem',{p_code:$('redeemCode').value});
+ $('redeemMsg').innerHTML='<span class="ok">✅ '+r.note+'</span>';}catch(e){$('redeemMsg').innerHTML='<span class="warn">'+e.message+'</span>';}}
+function copyCopy(){navigator.clipboard.writeText($('copyText').textContent).then(()=>alert('已复制'));}
+function dlCopy(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([$('copyText').textContent],{type:'text/plain'}));
+ a.download='推广文案.txt';a.click();}
+async function adminReview(uid,st){try{await rpc('agent_admin_review',{p_user:uid,p_status:st});refresh();}catch(e){alert(e.message);}}
+async function adminBalance(uid){const v=prompt('充值金额（元），扣款填负数');if(!v)return;
+ try{await rpc('agent_admin_balance',{p_user:uid,p_delta:Number(v)});refresh();}catch(e){alert(e.message);}}
+async function adminPrice(p,t){const v=prompt('新代理价（元）');if(!v)return;
+ try{await rpc('agent_admin_set_price',{p_product:p,p_tier:t,p_price:Number(v)});refresh();}catch(e){alert(e.message);}}
+async function refresh(){
+ const{data:{user}}=await sb.auth.getUser();
+ if(!user){$('who').textContent='未登录';return;}
+ $('who').textContent=user.email;$('authCard').classList.add('hide');
+ products=await rpc('agent_products_list');
+ $('prodList').innerHTML=products.map(p=>`<div class="row"><div><b>${p.label}</b><br>
+  <span class="sub">零售 ¥${p.retail} · 代理 ¥${p.agent_price} · 赚 ¥${(p.retail-p.agent_price).toFixed(1)}</span></div>
+  <button onclick="buy('${p.product}','${p.tier}','${p.label}',${p.agent_price})">生成码</button></div>`).join('');
+ const me=await rpc('agent_me');
+ if(me.status==='none'){$('applyCard').classList.remove('hide');}
+ else{$('meCard').classList.remove('hide');$('prodCard').classList.remove('hide');$('codeCard').classList.remove('hide');
+  $('stBalance').textContent='¥'+me.balance;$('stCodes').textContent=me.codes_total;$('stEarned').textContent='¥'+me.earned;
+  $('meStatus').textContent=me.status==='approved'?'✅ 已审核通过，可以拿货':me.status==='pending'?'⏳ 审核中，通过后可拿货':'❌ 已拒绝，联系管理员';
+  const codes=await rpc('agent_my_codes');
+  $('codeList').innerHTML=codes.length?codes.map(c=>`<div class="row"><div><span class="code">${c.code}</span><br>
+   <span class="sub">${c.product}/${c.tier} · 零售¥${c.retail}</span></div>
+   <span class="pill">${c.status==='used'?'已用 '+ (c.used_email||''):'未用'}</span></div>`).join(''):'<div class="sub">还没有开通码</div>';}
+ try{const list=await rpc('agent_admin_list');$('adminCard').classList.remove('hide');
+  $('adminList').innerHTML=list.length?list.map(a=>`<div class="row"><div><b>${a.name||a.email}</b><br>
+   <span class="sub">${a.email} · ${a.contact||''} · ${a.status} · 余额¥${a.balance} · 码${a.codes_total} · 赚¥${a.earned}</span></div>
+   <div><button class="ghost" onclick="adminReview('${a.user_id}','approved')">通过</button>
+   <button class="ghost" onclick="adminReview('${a.user_id}','rejected')">拒绝</button>
+   <button class="ghost" onclick="adminBalance('${a.user_id}')">充值</button></div></div>`).join(''):'<div class="sub">暂无代理申请</div>';
+  $('priceList').innerHTML=products.map(p=>`<div class="row"><span>${p.label} 代理¥${p.agent_price}</span>
+   <button class="ghost" onclick="adminPrice('${p.product}','${p.tier}')">改价</button></div>`).join('');
+ }catch(e){/* 非管理员不显示 */}
+}
+refresh();
+</script></body></html>
