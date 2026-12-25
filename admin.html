@@ -647,8 +647,8 @@ function setUsersViewMode(mode){
 }
 function openUsers(mode){if(Date.now()-usersClosedAt<500)return;admLayer=0;$("admRecordsCard").classList.add("hide");setUsersViewMode(mode || "all"); /*dailing-admin-swipe-back-20261225*/
   const v=$("usersView");v.classList.remove("hide");v.style.transform="";document.body.classList.add("usersOpen");v.scrollTop=0;}
-function closeUsers(){const v=$("usersView");if(v.classList.contains("hide"))return;admLayer=0;usersClosedAt=Date.now();v.style.transition="transform .22s ease";v.style.transform="translateX(100%)";
-  setTimeout(()=>{v.classList.add("hide");v.style.transition="";v.style.transform="";document.body.classList.remove("usersOpen");},230);}
+function closeUsers(){const v=$("usersView");if(v.classList.contains("hide"))return;admLayer=0;usersClosedAt=Date.now();v.style.transition="transform .28s cubic-bezier(.32,.72,0,1)";v.style.transform="translateX(100%)"; /*dailing-admin-no-jump-20261225 平滑滑出*/
+  setTimeout(()=>{v.classList.add("hide");v.style.transition="";v.style.transform="";document.body.classList.remove("usersOpen");},290);}
 $("usersEntry").onclick=()=>openUsers("all");
 document.querySelectorAll("[data-stat-view]").forEach(el=>{ /*dailing-admin-stats-click-20261225*/
   el.onclick=()=>openUsers(el.dataset.statView);
@@ -766,8 +766,8 @@ function openSupportList(){if(Date.now()-supListClosedAt<700)return;const v=$("s
   v.classList.remove("hide");v.style.transition="";v.style.transform="";document.body.classList.add("supListOpen");v.scrollTop=0;loadSupportThreads();}
 function closeSupportList(){if(!$("supView").classList.contains("hide")){closeSupportThread();return;} /*dailing-back-level-20261225 先退聊天再退列表*/
   const v=$("supListView");if(v.classList.contains("hide"))return;
-  supListClosedAt=Date.now();v.style.transition="transform .22s ease";v.style.transform="translateX(100%)";
-  setTimeout(()=>{v.classList.add("hide");v.style.transition="";v.style.transform="";document.body.classList.remove("supListOpen");},230);}
+  supListClosedAt=Date.now();v.style.transition="transform .28s cubic-bezier(.32,.72,0,1)";v.style.transform="translateX(100%)"; /*dailing-admin-no-jump-20261225 平滑滑出*/
+  setTimeout(()=>{v.classList.add("hide");v.style.transition="";v.style.transform="";document.body.classList.remove("supListOpen");},290);}
 $("supEntry").onclick=openSupportList;
 $("supListBack").onclick=closeSupportList;
 (function(){const v=$("supListView");let sx=0,sy=0,dx=0,drag=false,locked=false;
@@ -1022,4 +1022,9 @@ body{background:radial-gradient(420px 320px at 12% 0%,rgba(255,120,170,.38),tran
 #supListView{z-index:600!important}
 .supThread{touch-action:pan-y;-webkit-tap-highlight-color:transparent;cursor:pointer}
 </style><!--dailing-admin-support-tap-20261225-->
+<style>/*dailing-admin-no-jump-20261225 返回主页不跳：子页打开时首页顶栏不再display:none（旧版滑出后顶栏弹回把首页内容顶下去跳一下），顶栏保留占位被子页盖住，返回滑出时自然露出，首页布局/滚动位置全程不动*/
+body.usersOpen .topbar,body.supListOpen .topbar,body.supOpen .topbar{display:block!important;pointer-events:none!important}
+html,body,#main{overflow-anchor:none!important}
+#usersView,#supListView,#supView{backface-visibility:hidden;-webkit-backface-visibility:hidden;transform:translateZ(0)}
+</style><!--dailing-admin-no-jump-20261225-->
 </body></html>
