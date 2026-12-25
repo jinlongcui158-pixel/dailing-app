@@ -375,7 +375,10 @@ $("intents").innerHTML = INTENTS.map(i=>`<span class="chip${i===intent?' on':''}
 document.querySelectorAll("#intents .chip").forEach(c=>c.onclick=()=>{intent=c.dataset.i;
   document.querySelectorAll("#intents .chip").forEach(x=>x.classList.toggle("on",x===c));});
 
-function showTab(t){["windows","chat","member"].forEach(x=>$("tab-"+x).classList.toggle("hide",x!==t));
+let dlCurTab="windows",dlMemberReturn="windows"; /*dailing-back-level-20261225 记上一层：会员从哪进就回哪*/
+function showTab(t){if(t==="member"&&dlCurTab!=="member")dlMemberReturn=dlCurTab; /*dailing-back-level-20261225*/
+  dlCurTab=t;
+  ["windows","chat","member"].forEach(x=>$("tab-"+x).classList.toggle("hide",x!==t));
   document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.tab===t));
 }
 document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>{showTab(b.dataset.tab);if(b.dataset.tab==="windows")loadWindows();});
@@ -672,14 +675,15 @@ $("userRefreshFloat").onclick=async()=>{
 (function(){
  let st=null,suppressUntil=0,coolUntil=0;
  function pick(){
-   if(!$("supportView").classList.contains("hide"))return{el:$("supportView"),fn:()=>$("supportBack").click()};
-   if(!$("main").classList.contains("hide")&&!$("tab-chat").classList.contains("hide"))return{el:$("tab-chat"),fn:()=>{showTab("windows");loadWindows();}};
-   if(!$("main").classList.contains("hide")&&!$("tab-member").classList.contains("hide"))return{el:$("tab-member"),fn:()=>showTab("windows")};
+   if(!$("resultPage").classList.contains("hide"))return null; /*dailing-back-level-20261225 结果页只回代聊输入页，不跳窗口*/
+   if(!$("supportView").classList.contains("hide"))return{el:$("supportView"),fn:()=>$("supportBack").click()}; /*dailing-back-level-20261225 客服回打开它的那一页*/
+   if(!$("main").classList.contains("hide")&&!$("tab-chat").classList.contains("hide"))return{el:$("tab-chat"),fn:()=>{showTab("windows");loadWindows();}}; /*dailing-back-level-20261225 代聊回窗口*/
+   if(!$("main").classList.contains("hide")&&!$("tab-member").classList.contains("hide"))return{el:$("tab-member"),fn:()=>{const r=dlMemberReturn||"windows";showTab(r);if(r==="windows")loadWindows();}}; /*dailing-back-level-20261225 会员回上一层*/
    return null;
  }
  function begin(src,x,y,tgt){
    if(st||Date.now()<coolUntil)return;
-   if(tgt&&tgt.closest&&tgt.closest("input,textarea,select,#userRefreshFloat,#supportFab"))return;
+   if(tgt&&tgt.closest&&tgt.closest("input,textarea,select,button,a,#userRefreshFloat,#supportFab,#historyFloat"))return; /*dailing-back-level-20261225*/
    const p=pick(); if(!p)return;
    st={src:src,sx:x,sy:y,dx:0,dy:0,t0:Date.now(),el:p.el,fn:p.fn,locked:false,cancelled:false,lastX:x,lastAt:Date.now(),vx:0};
  }

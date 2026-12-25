@@ -447,6 +447,7 @@ const $ = id => document.getElementById(id);
 const esc = t => String(t ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
 function fmtTime(ts){if(!ts)return "-";const d=new Date(ts);if(isNaN(d))return String(ts).slice(0,16).replace("T"," ");const p=n=>String(n).padStart(2,"0");return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate())+" "+p(d.getHours())+":"+p(d.getMinutes());}
 let users = [], curEmail = null;
+let admLayer = 0, admListTitle = ""; /*dailing-admin-swipe-back-20261225 记录层级：0用户列表 1窗口列表 2窗口记录，右滑逐级返回上一层*/
 
 const tierName = t => ({free:"免费版",standard:"标准版",pro:"专业版"}[t] || t);
 
@@ -525,9 +526,11 @@ $("adminRefreshFloat").onclick = async () => {
 $("updateBtn").onclick = () => { location.href = location.pathname + "?v=" + Date.now(); };
 
 window.admWindows = async email => {
-  curEmail = email;
+  if(admLayer === 0) admListTitle = $("usersTitle").textContent; /*dailing-admin-swipe-back-20261225*/
+  admLayer = 1; curEmail = email;
+  $("usersTitle").textContent = "聊天记录";
   $("admRecordsCard").classList.remove("hide");
-  $("backWins").classList.add("hide");
+  $("backWins").classList.remove("hide"); $("backWins").textContent = "← 返回列表";
   $("admRecordsTitle").textContent = "聊天记录 · " + email;
   $("admRecords").innerHTML = "加载中…";
   $("admRecordsCard").scrollIntoView({behavior:"smooth"});
@@ -544,13 +547,15 @@ window.admWindows = async email => {
 };
 
 window.admMessages = async wid => {
+  admLayer = 2; /*dailing-admin-swipe-back-20261225*/
+  $("backWins").classList.remove("hide"); $("backWins").textContent = "← 返回窗口"; /*dailing-back-level-20261225*/
   $("admRecords").innerHTML = "加载中…";
   const {data,error} = await sb.rpc("admin_window_messages",{p_window_id:wid});
   if(error){
     $("admRecords").innerHTML = '<span class="err">' + esc(error.message) + '</span>';
     return;
   }
-  $("backWins").classList.remove("hide");
+  $("backWins").classList.remove("hide"); $("backWins").textContent = "← 返回窗口";
   $("admRecordsTitle").textContent = "聊天记录 · " + data.window.email + " · " + data.window.remark;
   const msgs = (data.messages || []).map(m =>
     `<div class="msg ${m.sender}"><span class="msgText">${esc(String(m.content || "").trim().replace(/\n{3,}/g,"\n\n"))}</span><div class="sub msgTime">${m.sender === "her" ? "她" : "我"} · ${m.created_at.slice(5,16).replace("T"," ")}</div></div>`).join("") || '<div class="sub">暂无消息。</div>'; /*dailing-admin-record-fit-20261225 记录气泡贴合内容，去掉首尾空行撑高*/
@@ -564,7 +569,18 @@ window.admMessages = async wid => {
   $("admRecords").innerHTML = msgs +
     (sugs ? '<b style="display:block;margin:12px 0 4px">建议记录（✅为用户选用的）</b>' + sugs : "");
 };
-$("backWins").onclick = () => { if(curEmail) admWindows(curEmail); };
+/*dailing-admin-swipe-back-20261225 逐级返回：窗口记录→窗口列表→用户列表→首页，不跳层*/
+function admBackOne(){ /*dailing-back-level-20261225 所有返回逐级：记录→窗口→列表→首页*/
+  if(admLayer === 2 && curEmail){ admWindows(curEmail); return; }
+  if(admLayer >= 1){
+    admLayer = 0; $("admRecordsCard").classList.add("hide");
+    $("usersTitle").textContent = admListTitle || "用户列表";
+    const inner = $("usersView").querySelector(".usersInner"); if(inner) inner.scrollTop = 0;
+    return;
+  }
+  closeUsers();
+}
+$("backWins").onclick = admBackOne;
 
 $("admSet").onclick = async () => {
   const email = $("admEmail").value.trim();
@@ -624,31 +640,40 @@ function setUsersViewMode(mode){
     today: ["今日用量", "今日用量", "今天共生成 " + todayN + " 次 · " + todayUsers + " 人用过，按今日次数从多到少排"],
     total: ["累计建议", "累计建议", "累计共生成 " + allN + " 次 · " + allUsers + " 人生成过，按累计次数从多到少排"]
   }[usersViewMode] || ["用户列表", "全部用户", ""];
-  $("usersTitle").textContent = conf[0];
+  if(admLayer===0)$("usersTitle").textContent = conf[0]; /*dailing-back-level-20261225 刷新不抢记录页标题*/
   $("usersListTitle").textContent = conf[1];
   $("usersListSub").textContent = conf[2];
   renderUsers();
 }
-function openUsers(mode){if(Date.now()-usersClosedAt<500)return;$("admRecordsCard").classList.add("hide");setUsersViewMode(mode || "all");
+function openUsers(mode){if(Date.now()-usersClosedAt<500)return;admLayer=0;$("admRecordsCard").classList.add("hide");setUsersViewMode(mode || "all"); /*dailing-admin-swipe-back-20261225*/
   const v=$("usersView");v.classList.remove("hide");v.style.transform="";document.body.classList.add("usersOpen");v.scrollTop=0;}
-function closeUsers(){const v=$("usersView");usersClosedAt=Date.now();v.style.transition="transform .22s ease";v.style.transform="translateX(100%)";
+function closeUsers(){const v=$("usersView");if(v.classList.contains("hide"))return;admLayer=0;usersClosedAt=Date.now();v.style.transition="transform .22s ease";v.style.transform="translateX(100%)";
   setTimeout(()=>{v.classList.add("hide");v.style.transition="";v.style.transform="";document.body.classList.remove("usersOpen");},230);}
 $("usersEntry").onclick=()=>openUsers("all");
 document.querySelectorAll("[data-stat-view]").forEach(el=>{ /*dailing-admin-stats-click-20261225*/
   el.onclick=()=>openUsers(el.dataset.statView);
   el.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();openUsers(el.dataset.statView);}};
 });
-$("usersBack").onclick=closeUsers;
-(function(){const v=$("usersView");let sx=0,sy=0,dx=0,drag=false,locked=false;
-  v.addEventListener("touchstart",e=>{const t=e.touches[0];sx=t.clientX;sy=t.clientY;dx=0;drag=true;locked=false;v.style.transition="";},{passive:true});
+$("usersBack").onclick=admBackOne; /*dailing-admin-swipe-back-20261225 顶栏返回也逐级*/
+(function(){const v=$("usersView");let sx=0,sy=0,dx=0,drag=false,locked=false; /*dailing-admin-swipe-back-20261225 中间右滑逐级返回上一层*/
+  v.addEventListener("touchstart",e=>{
+    if(e.target.closest("input,button,a,textarea,select")){drag=false;return;}
+    const t=e.touches[0];sx=t.clientX;sy=t.clientY;dx=0;drag=true;locked=false;v.style.transition="";},{passive:true});
   v.addEventListener("touchmove",e=>{if(!drag)return;const t=e.touches[0];dx=t.clientX-sx;const dy=t.clientY-sy;
-    if(!locked){if(Math.abs(dx)<12)return;if(dx>0&&Math.abs(dx)>Math.abs(dy)*1.4)locked=true;else{drag=false;return;}}
+    if(!locked){if(Math.abs(dx)<4)return; /*dailing-back-level-20261225 右滑判定放宽*/
+      if(dx>0&&Math.abs(dx)>Math.abs(dy)*0.7)locked=true;else{drag=false;return;}}
     if(dx>0)v.style.transform="translateX("+dx+"px)";},{passive:true});
-  const end=()=>{if(!drag)return;drag=false;
-    if(locked&&dx>70)closeUsers();
+  const end=e=>{if(!drag)return;drag=false;const t=e&&e.changedTouches&&e.changedTouches[0];if(t)dx=t.clientX-sx; /*dailing-back-level-20261225 松手用最终位置*/
+    if(locked){const swallow=e=>{e.stopPropagation();e.preventDefault();};
+      v.addEventListener("click",swallow,{capture:true,once:true});
+      setTimeout(()=>v.removeEventListener("click",swallow,{capture:true}),400);}
+    if(locked&&dx>36){ /*dailing-back-level-20261225*/
+      if(admLayer>0){v.style.transition="transform .2s ease";v.style.transform="";setTimeout(()=>{v.style.transition="";},210);admBackOne();}
+      else closeUsers();
+    }
     else{v.style.transition="transform .2s ease";v.style.transform="";setTimeout(()=>{v.style.transition="";},210);}};
   v.addEventListener("touchend",end,{passive:true});
-  v.addEventListener("touchcancel",end,{passive:true});})();
+  v.addEventListener("touchcancel",()=>{drag=false;locked=false;v.style.transition="transform .2s ease";v.style.transform="";setTimeout(()=>{v.style.transition="";},210);},{passive:true}); /*dailing-back-level-20261225 取消手势只回弹*/})();
 
 const PAY_NAMES={standard:"标准版 ¥99",pro:"专业版 ¥199"};
 const PAY_STATUS={pending:"待开通",approved:"已开通",rejected:"已驳回"};
@@ -728,6 +753,7 @@ function openSupportThread(uid,email){
   clearInterval(supTimer);supTimer=setInterval(loadSupportThread,8000);}
 function closeSupportThread(){ /*dailing-admin-support-page-20261225*/
   const v=$("supView");if(v.classList.contains("hide"))return;
+  if($("supListView").classList.contains("hide")){$("supListView").classList.remove("hide");document.body.classList.add("supListOpen");} /*dailing-back-level-20261225 聊天只回列表*/
   supClosedAt=Date.now();supUser=null;clearInterval(supTimer);
   v.style.transition="transform .22s ease";v.style.transform="translateX(100%)";
   setTimeout(()=>{v.classList.add("hide");v.style.transition="";v.style.transform="";document.body.classList.remove("supOpen");},230);
@@ -737,7 +763,8 @@ $("supBack").onclick=closeSupportThread;
 let supListClosedAt=0;
 function openSupportList(){if(Date.now()-supListClosedAt<700)return;const v=$("supListView");
   v.classList.remove("hide");v.style.transition="";v.style.transform="";document.body.classList.add("supListOpen");v.scrollTop=0;loadSupportThreads();}
-function closeSupportList(){const v=$("supListView");if(v.classList.contains("hide"))return;
+function closeSupportList(){if(!$("supView").classList.contains("hide")){closeSupportThread();return;} /*dailing-back-level-20261225 先退聊天再退列表*/
+  const v=$("supListView");if(v.classList.contains("hide"))return;
   supListClosedAt=Date.now();v.style.transition="transform .22s ease";v.style.transform="translateX(100%)";
   setTimeout(()=>{v.classList.add("hide");v.style.transition="";v.style.transform="";document.body.classList.remove("supListOpen");},230);}
 $("supEntry").onclick=openSupportList;
@@ -747,31 +774,31 @@ $("supListBack").onclick=closeSupportList;
     if(e.target.closest("input,button,a,textarea,select")){drag=false;return;}
     const t=e.touches[0];sx=t.clientX;sy=t.clientY;dx=0;drag=true;locked=false;v.style.transition="";},{passive:true});
   v.addEventListener("touchmove",e=>{if(!drag)return;const t=e.touches[0];dx=t.clientX-sx;const dy=t.clientY-sy;
-    if(!locked){if(Math.abs(dx)<8)return;
-      if(dx>0&&Math.abs(dx)>Math.abs(dy)*1.15)locked=true;else{drag=false;return;}}
+    if(!locked){if(Math.abs(dx)<4)return; /*dailing-back-level-20261225 右滑判定放宽*/
+      if(dx>0&&Math.abs(dx)>Math.abs(dy)*0.7)locked=true;else{drag=false;return;}}
     if(dx>0)v.style.transform="translateX("+dx+"px)";},{passive:true});
-  const end=()=>{if(!drag)return;drag=false;
+  const end=e=>{if(!drag)return;drag=false;const t=e&&e.changedTouches&&e.changedTouches[0];if(t)dx=t.clientX-sx; /*dailing-back-level-20261225 松手用最终位置*/
     if(locked){const swallow=e=>{e.stopPropagation();e.preventDefault();};
       v.addEventListener("click",swallow,{capture:true,once:true});
       setTimeout(()=>v.removeEventListener("click",swallow,{capture:true}),400);}
-    if(locked&&dx>56)closeSupportList();
+    if(locked&&dx>36)closeSupportList(); /*dailing-back-level-20261225*/
     else{v.style.transition="transform .2s ease";v.style.transform="";setTimeout(()=>{v.style.transition="";},210);}};
   v.addEventListener("touchend",end,{passive:true});
-  v.addEventListener("touchcancel",end,{passive:true});})();
+  v.addEventListener("touchcancel",()=>{drag=false;locked=false;v.style.transition="transform .2s ease";v.style.transform="";setTimeout(()=>{v.style.transition="";},210);},{passive:true}); /*dailing-back-level-20261225 取消手势只回弹*/})();
 /*dailing-admin-support-page-20261225 中间任意位置右滑返回：跟手拖动、松手滑出/回弹，纵滚不抢*/
 (function(){const v=$("supView");let sx=0,sy=0,dx=0,drag=false,locked=false;
   v.addEventListener("touchstart",e=>{
     if(e.target.closest("input,button,a,textarea,select")){drag=false;return;}
     const t=e.touches[0];sx=t.clientX;sy=t.clientY;dx=0;drag=true;locked=false;v.style.transition="";},{passive:true});
   v.addEventListener("touchmove",e=>{if(!drag)return;const t=e.touches[0];dx=t.clientX-sx;const dy=t.clientY-sy;
-    if(!locked){if(Math.abs(dx)<8)return;
-      if(dx>0&&Math.abs(dx)>Math.abs(dy)*1.15)locked=true;else{drag=false;return;}}
+    if(!locked){if(Math.abs(dx)<4)return; /*dailing-back-level-20261225 右滑判定放宽*/
+      if(dx>0&&Math.abs(dx)>Math.abs(dy)*0.7)locked=true;else{drag=false;return;}}
     if(dx>0)v.style.transform="translateX("+dx+"px)";},{passive:true});
-  const end=()=>{if(!drag)return;drag=false;
-    if(locked&&dx>56)closeSupportThread();
+  const end=e=>{if(!drag)return;drag=false;const t=e&&e.changedTouches&&e.changedTouches[0];if(t)dx=t.clientX-sx; /*dailing-back-level-20261225 松手用最终位置*/
+    if(locked&&dx>36)closeSupportThread(); /*dailing-back-level-20261225*/
     else{v.style.transition="transform .2s ease";v.style.transform="";setTimeout(()=>{v.style.transition="";},210);}};
   v.addEventListener("touchend",end,{passive:true});
-  v.addEventListener("touchcancel",end,{passive:true});})();
+  v.addEventListener("touchcancel",()=>{drag=false;locked=false;v.style.transition="transform .2s ease";v.style.transform="";setTimeout(()=>{v.style.transition="";},210);},{passive:true}); /*dailing-back-level-20261225 取消手势只回弹*/})();
 $("supRefresh").onclick=loadSupportThreads;
 async function sendSupportReply(){if(!supUser)return;const v=$("supInput").value.trim();if(!v)return;
   $("supSend").disabled=true;
@@ -985,4 +1012,8 @@ html{background:radial-gradient(420px 320px at 12% 0%,rgba(255,120,170,.38),tran
 body{background:radial-gradient(420px 320px at 12% 0%,rgba(255,120,170,.38),transparent 65%),radial-gradient(460px 360px at 88% 8%,rgba(150,120,255,.32),transparent 65%),radial-gradient(520px 420px at 50% 96%,rgba(90,190,255,.30),transparent 65%),linear-gradient(160deg,#ffeef4 0%,#f3eaff 45%,#e6f4ff 100%)!important;background-attachment:fixed!important}
 #usersView,#supListView,#supView{background:radial-gradient(420px 320px at 12% 0%,rgba(255,120,170,.38),transparent 65%),radial-gradient(460px 360px at 88% 8%,rgba(150,120,255,.32),transparent 65%),linear-gradient(160deg,#ffeef4 0%,#f3eaff 45%,#e6f4ff 100%)!important}
 </style><!--dailing-admin-status-gradient-20261225-->
+<style>/*dailing-admin-swipe-back-20261225 层级：首页<用户/客服列表600<刷新悬浮650<客服聊天700，右滑逐级露出上一层*/
+#adminRefreshFloat{z-index:650!important}
+#supView{z-index:700!important}
+</style><!--dailing-admin-swipe-back-20261225-->
 </body></html>
