@@ -735,7 +735,7 @@ async function loadSupportThreads(){
     <b>${esc(t.email)}</b>${t.unread?` <span class="supNumBadge">${t.unread>99?"99+":t.unread}</span>`:""}<!--dailing-admin-support-badge-20261225-->
     <div class="sub">${esc((t.last_body||"").slice(0,60))} · ${fmtTime(t.last_at)}</div></div>`).join("")
     ||'<span class="sub">暂无客服消息</span>';
-  document.querySelectorAll("[data-sup]").forEach(el=>el.onclick=()=>openSupportThread(el.dataset.sup,el.dataset.email));}
+  document.querySelectorAll("[data-sup]").forEach(el=>el.onclick=()=>openSupportThread(el.dataset.sup,el.dataset.email));} /*dailing-admin-support-tap-20261225*/
 async function loadSupportThread(){if(!supUser)return;
   const box=$("supMsgs"),nearBottom=box.scrollHeight-box.scrollTop-box.clientHeight<120;
   const{data,error}=await sb.rpc("dl_admin_support_thread",{p_user_id:supUser});if(error||!supUser)return;
@@ -744,9 +744,10 @@ async function loadSupportThread(){if(!supUser)return;
    ||'<div class="sub">暂无消息</div>';
   if(nearBottom)box.scrollTop=box.scrollHeight;
   loadSupportThreads();}
-function openSupportThread(uid,email){
+function openSupportThread(uid,email){ /*dailing-admin-support-tap-20261225 点会话直接进聊天：先藏列表，聊天盖最上层*/
   if(Date.now()-supClosedAt<700)return; /*dailing-admin-support-page-20261225 防右滑松手残留点击重开*/
-  supUser=uid;const v=$("supView");v.classList.remove("hide");v.style.transition="";v.style.transform="";
+  supUser=uid;const lv=$("supListView");lv.classList.add("hide");lv.style.transition="";lv.style.transform="";document.body.classList.remove("supListOpen");
+  const v=$("supView");v.classList.remove("hide");v.style.transition="";v.style.transform="";
   document.body.classList.add("supOpen");
   $("supThreadTitle").textContent="客服对话 · "+email;$("supMsgs").innerHTML="加载中…";$("supMsg").innerHTML="";
   loadSupportThread().then(()=>{const b=$("supMsgs");b.scrollTop=b.scrollHeight;});
@@ -1016,4 +1017,9 @@ body{background:radial-gradient(420px 320px at 12% 0%,rgba(255,120,170,.38),tran
 #adminRefreshFloat{z-index:650!important}
 #supView{z-index:700!important}
 </style><!--dailing-admin-swipe-back-20261225-->
+<style>/*dailing-admin-support-tap-20261225 点会话直接进聊天：聊天层级最高，列表不再盖住*/
+#supView{z-index:900!important}
+#supListView{z-index:600!important}
+.supThread{touch-action:pan-y;-webkit-tap-highlight-color:transparent;cursor:pointer}
+</style><!--dailing-admin-support-tap-20261225-->
 </body></html>
