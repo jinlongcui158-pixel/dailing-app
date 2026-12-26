@@ -1,0 +1,1604 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>达令代聊助手 · 管理后台</title><link rel="manifest" href="admin-manifest.json"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><!-- dailing-status-gradient-20261225 dailing-admin-status-gradient-20261225 状态栏透明，背景渐变透上去和页面连成一片 --><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="达令管理"><!-- icon-distinct-20261225 达令管理墨绿气泡图标，与用户端区分 --><link rel="icon" type="image/png" href="icon-dailing-admin-192.png"><link rel="apple-touch-icon" href="icon-dailing-admin-180.png"><!-- dailing-admin-status2-20261225 Safari状态栏同色融合：theme-color取页面顶边粉紫 --><meta name="theme-color" content="#edcde5"><meta name="color-scheme" content="light">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:#fff5f7;color:#222}
+.wrap{width:100%;max-width:720px;margin:0 auto;padding:16px 14px 60px}
+@media(min-width:768px){.wrap{max-width:960px;padding:24px 24px 70px}h1{font-size:30px}}
+@media(max-width:380px){.wrap{padding:12px 10px 50px}h1{font-size:21px}}
+h1{font-size:24px;margin:8px 0 2px}.sub{color:#888;font-size:13px;margin-bottom:14px}
+.card{background:#fff;border:1px solid #f3d7de;border-radius:14px;padding:14px;margin-bottom:12px}
+input,select{width:100%;padding:11px;border:1px solid #e5c9d1;border-radius:10px;font-size:16px;margin:6px 0;background:#fff}
+button{background:#ff4d7e;color:#fff;border:0;border-radius:10px;padding:11px 16px;font-size:15px;cursor:pointer}
+button.ghost{background:#fff;color:#ff4d7e;border:1px solid #ff4d7e}
+button.small{padding:6px 12px;font-size:13px;white-space:nowrap}
+.row{display:flex;gap:8px;align-items:center}.row>*{flex:1}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+@media(min-width:640px){.stats{grid-template-columns:repeat(4,1fr)}}
+.stat{background:#fff;border:1px solid #f3d7de;border-radius:14px;padding:14px;text-align:center}
+.stat .num{font-size:28px;font-weight:800;color:#ff4d7e}
+.stat .lab{color:#888;font-size:13px;margin-top:2px}
+.win{border:1px solid #f3d7de;border-radius:12px;padding:12px;margin:8px 0;background:#fff;cursor:pointer}
+.msg{max-width:82%;padding:9px 12px;border-radius:14px;margin:6px 0;white-space:pre-wrap;word-break:break-word}
+.her{background:#fff;border:1px solid #eee;margin-right:auto}
+.me{background:#ffe3ec;margin-left:auto}
+.opt{border:1px solid #f3d7de;border-radius:12px;padding:12px;margin:8px 0;background:#fff}
+.tag{color:#ff4d7e;font-size:12px;font-weight:700}
+.hide{display:none}.err{color:#d33;font-size:14px}.ok{color:#2a9d4a;font-size:14px}
+.tablewrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{width:100%;border-collapse:collapse;font-size:13px;min-width:640px}
+td,th{border-bottom:1px solid #f0e0e5;padding:7px 4px;text-align:left;word-break:break-all;vertical-align:middle}
+.badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;background:#ffe3ec;color:#ff4d7e;white-space:nowrap}
+.badge.free{background:#f1f1f1;color:#888}
+
+/* 悬浮液态玻璃（2026-12-23） */
+body{background:linear-gradient(160deg,#ffeef4 0%,#f3eaff 45%,#e6f4ff 100%);min-height:100dvh}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+ background:radial-gradient(420px 320px at 12% 8%,rgba(255,120,170,.38),transparent 65%),
+ radial-gradient(460px 360px at 88% 22%,rgba(150,120,255,.32),transparent 65%),
+ radial-gradient(520px 420px at 50% 96%,rgba(90,190,255,.30),transparent 65%)}
+.card,.win,.opt,.histSug,.stat{background:rgba(255,255,255,.52)!important;
+ -webkit-backdrop-filter:blur(24px) saturate(185%);backdrop-filter:blur(24px) saturate(185%);
+ border:1px solid rgba(255,255,255,.75)!important;border-radius:28px!important;
+ box-shadow:0 10px 32px rgba(190,90,140,.16),inset 0 1px 0 rgba(255,255,255,.9)}
+input,textarea,select{background:rgba(255,255,255,.55)!important;
+ -webkit-backdrop-filter:blur(18px) saturate(170%);backdrop-filter:blur(18px) saturate(170%);
+ border:1px solid rgba(255,255,255,.8)!important;border-radius:999px!important;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 4px 14px rgba(190,90,140,.10);outline:none}
+textarea{border-radius:24px!important}
+input:focus,textarea:focus,select:focus{border-color:rgba(255,77,126,.55)!important;box-shadow:0 0 0 3px rgba(255,77,126,.16)}
+button{border-radius:999px!important;background:linear-gradient(135deg,rgba(255,92,150,.92),rgba(176,92,255,.92))!important;
+ box-shadow:0 8px 20px rgba(255,77,150,.32),inset 0 1px 0 rgba(255,255,255,.55)}
+button:active{transform:scale(.97)}
+button.ghost{background:rgba(255,255,255,.5)!important;color:#ff4d7e!important;
+ -webkit-backdrop-filter:blur(18px) saturate(170%);backdrop-filter:blur(18px) saturate(170%);
+ border:1px solid rgba(255,255,255,.85)!important;box-shadow:0 6px 16px rgba(190,90,140,.14),inset 0 1px 0 rgba(255,255,255,.9)}
+.chip{background:rgba(255,255,255,.5)!important;border:1px solid rgba(255,255,255,.85)!important;
+ -webkit-backdrop-filter:blur(16px) saturate(170%);backdrop-filter:blur(16px) saturate(170%)}
+.chip.on{background:linear-gradient(135deg,rgba(255,92,150,.92),rgba(176,92,255,.92))!important;color:#fff!important}
+.msg{-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);
+ border:1px solid rgba(255,255,255,.75);border-radius:24px!important;box-shadow:0 6px 18px rgba(190,90,140,.12)}
+.msg.her{background:rgba(255,255,255,.58)!important}
+.msg.me{background:linear-gradient(135deg,rgba(255,140,180,.55),rgba(190,140,255,.55))!important}
+.price{background:linear-gradient(90deg,#ff4d7e,#a855f7);-webkit-background-clip:text;background-clip:text;color:transparent!important}
+.badge{background:rgba(255,255,255,.55)!important;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+ border:1px solid rgba(255,255,255,.85)}
+#tabs.tabs{position:fixed!important;left:50%!important;right:auto!important;transform:translateX(-50%)!important;
+ width:min(520px,calc(100% - 24px))!important;bottom:calc(14px + env(safe-area-inset-bottom) / 2)!important;z-index:999!important;display:flex!important;
+ background:rgba(255,255,255,.48)!important;border:1px solid rgba(255,255,255,.8)!important;
+ -webkit-backdrop-filter:blur(28px) saturate(195%);backdrop-filter:blur(28px) saturate(195%);
+ border-radius:999px!important;padding:5px;box-shadow:0 14px 36px rgba(150,80,160,.25),inset 0 1px 0 rgba(255,255,255,.95)}
+#tabs.tabs.hide{display:none!important}
+.tabs button{background:transparent!important;box-shadow:none;border-radius:999px!important;padding:11px 0!important}
+.tabs button.on{background:rgba(255,255,255,.75)!important;color:#ff4d7e!important;
+ box-shadow:0 4px 14px rgba(190,90,140,.18),inset 0 1px 0 #fff}
+.avatar,.avatarFallback{box-shadow:0 6px 16px rgba(255,77,150,.30),inset 0 1px 0 rgba(255,255,255,.6)}
+img.preview{border-radius:22px!important}
+
+/* 后台全部悬浮液态玻璃（2026-12-23，含列表） */
+.topbar{position:sticky;top:calc(10px + env(safe-area-inset-top));z-index:50;margin:0 0 14px;padding:14px 18px 10px;
+ background:linear-gradient(135deg,rgba(255,255,255,.58),rgba(255,255,255,.34))!important;
+ -webkit-backdrop-filter:blur(28px) saturate(195%);backdrop-filter:blur(28px) saturate(195%);
+ border:1px solid rgba(255,255,255,.82);border-radius:32px;
+ box-shadow:0 16px 40px rgba(165,85,155,.20),inset 0 1px 0 rgba(255,255,255,.95),inset 0 -1px 0 rgba(255,255,255,.35)}
+.topbar h1{margin:0}.topbar .sub{margin:3px 0 0}.topbar #statusbar:empty{display:none}
+.card,.stat,.win,.opt{position:relative;background:linear-gradient(145deg,rgba(255,255,255,.60),rgba(255,255,255,.36))!important;
+ -webkit-backdrop-filter:blur(28px) saturate(195%)!important;backdrop-filter:blur(28px) saturate(195%)!important;
+ box-shadow:0 16px 42px rgba(165,85,155,.18),inset 0 1px 0 rgba(255,255,255,.95),inset 0 -1px 0 rgba(255,255,255,.32)!important}
+.stats{gap:12px}.stat{border-radius:30px!important;padding:16px 10px}
+.userRow,.payRow{margin:9px 0;padding:12px 14px!important;border:1px solid rgba(255,255,255,.82)!important;border-radius:26px;
+ background:linear-gradient(145deg,rgba(255,255,255,.58),rgba(255,255,255,.34));
+ -webkit-backdrop-filter:blur(24px) saturate(190%);backdrop-filter:blur(24px) saturate(190%);
+ box-shadow:0 10px 28px rgba(165,85,155,.15),inset 0 1px 0 rgba(255,255,255,.95)}
+.userRow:active,.win:active{transform:scale(.99)}
+.payRow img{border-radius:18px!important;border:1px solid rgba(255,255,255,.85);box-shadow:0 8px 20px rgba(165,85,155,.20)}
+.tablewrap{border-radius:26px;padding:4px 8px;background:rgba(255,255,255,.34);
+ -webkit-backdrop-filter:blur(24px) saturate(190%);backdrop-filter:blur(24px) saturate(190%);
+ border:1px solid rgba(255,255,255,.78);box-shadow:inset 0 1px 0 rgba(255,255,255,.9)}
+table{border-collapse:separate;border-spacing:0 8px}td,th{border:0!important;background:rgba(255,255,255,.42);
+ -webkit-backdrop-filter:blur(18px) saturate(180%);backdrop-filter:blur(18px) saturate(180%)}
+td:first-child,th:first-child{border-radius:18px 0 0 18px}td:last-child,th:last-child{border-radius:0 18px 18px 0}
+input,select,button,.badge{-webkit-backdrop-filter:blur(22px) saturate(190%);backdrop-filter:blur(22px) saturate(190%)}
+button{border:1px solid rgba(255,255,255,.55)!important}
+#logoutBtn{padding:10px 22px}
+@media(max-width:380px){.topbar{border-radius:26px;padding:12px 14px 9px}.userRow,.payRow{border-radius:22px;padding:11px 12px!important}}
+
+/* 微信胶囊列表（2026-12-23）：白胶囊+浅灰选中，照微信底栏 */
+.win,.opt,.histSug,.payMineRow{background:#fff!important;color:#111;
+ border:1px solid rgba(0,0,0,.08)!important;box-shadow:0 2px 10px rgba(0,0,0,.06),inset 0 1px 0 #fff!important;
+ -webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.win{border-radius:999px!important;padding:10px 12px 10px 14px!important;margin:10px 0!important}
+.win:active,.opt:active{background:#f2f2f2!important;transform:scale(.99)}
+.opt,.histSug{border-radius:36px!important;padding:16px 18px!important;margin:10px 0!important}
+.histOpt{background:#f7f7f7;border:1px solid rgba(0,0,0,.06);border-radius:28px;
+ padding:10px 14px!important;margin:8px 0;border-top:0!important}
+.msg{border-radius:28px!important;color:#111;box-shadow:0 2px 8px rgba(0,0,0,.05)!important;
+ -webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.msg.her{background:#fff!important;border:1px solid rgba(0,0,0,.08)!important}
+.msg.me{background:#ededed!important;border:1px solid rgba(0,0,0,.06)!important}
+.chip{background:#fff!important;color:#111!important;border:1px solid rgba(0,0,0,.10)!important;
+ border-radius:999px!important;padding:8px 16px!important;box-shadow:0 2px 8px rgba(0,0,0,.05);
+ -webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.chip.on{background:#ededed!important;color:#111!important;font-weight:700;border-color:rgba(0,0,0,.06)!important}
+.badge{background:#ededed!important;color:#111!important;border:1px solid rgba(0,0,0,.06)!important;border-radius:999px!important}
+.badge.free{background:#f1f1f1!important;color:#888!important}
+.delBtn{background:#f7f7f7!important;color:#d33!important;border:1px solid rgba(0,0,0,.08)!important;
+ border-radius:999px!important;box-shadow:none!important}
+
+.topbar{background:rgba(250,250,250,.94)!important;border:1px solid rgba(0,0,0,.09)!important;
+ border-radius:36px!important;box-shadow:0 6px 22px rgba(0,0,0,.10),inset 0 1px 0 #fff!important}
+.card{background:rgba(255,255,255,.94)!important;border:1px solid rgba(0,0,0,.08)!important;
+ border-radius:36px!important;box-shadow:0 4px 18px rgba(0,0,0,.07),inset 0 1px 0 #fff!important}
+.stat{background:#fff!important;border:1px solid rgba(0,0,0,.08)!important;border-radius:36px!important;
+ box-shadow:0 2px 10px rgba(0,0,0,.06),inset 0 1px 0 #fff!important;
+ -webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.stat .num{color:#111!important}
+.userRow,.payRow{background:#f7f7f7!important;color:#111;border:1px solid rgba(0,0,0,.07)!important;
+ border-radius:36px!important;padding:14px 18px!important;margin:10px 0!important;
+ box-shadow:inset 0 1px 0 #fff!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.userRow:active{background:#ededed!important}
+.win{background:#f7f7f7!important;border-radius:36px!important;padding:14px 18px!important}
+.opt{background:#f7f7f7!important}
+.tablewrap{background:#f7f7f7!important;border:1px solid rgba(0,0,0,.07)!important;border-radius:32px!important;
+ -webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-shadow:inset 0 1px 0 #fff!important}
+table{border-collapse:separate!important;border-spacing:0 8px!important}
+td,th{background:#fff!important;border:0!important;padding:10px 12px!important;
+ -webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+td:first-child,th:first-child{border-radius:999px 0 0 999px!important;padding-left:18px!important}
+td:last-child,th:last-child{border-radius:0 999px 999px 0!important;padding-right:18px!important}
+#payBadge{background:#fa5151!important;color:#fff!important;border:0!important}
+.userRow button.ghost,.payRow button.ghost,.win button.ghost{background:#fff!important;color:#111!important;
+ border:1px solid rgba(0,0,0,.10)!important;box-shadow:0 2px 8px rgba(0,0,0,.05)!important}
+@media(max-width:380px){.userRow,.payRow{border-radius:30px!important;padding:12px 14px!important}}
+
+/*dailing-admin-compact-20261224*/
+body{font-size:12px!important}
+.wrap{padding:10px!important;gap:8px!important}
+h1{font-size:16px!important} h2{font-size:14px!important} h3{font-size:13px!important}
+.card,.panel,.box{padding:10px!important;margin:0 0 8px!important;border-radius:18px!important}
+.stat-num,.num,.big{font-size:20px!important}
+button,.btn{min-height:32px!important;height:auto!important;padding:6px 12px!important;font-size:12px!important}
+input,select,textarea{min-height:36px!important;padding:7px 10px!important;font-size:13px!important}
+p,.sub,.muted{font-size:12px!important;line-height:1.4!important}
+
+/*dailing-support-20261224 后台客服+未读+推送*/
+#supBadge{background:#fa5151!important;color:#fff!important;border:0!important}
+/*dailing-admin-users-entry-20261225 用户列表顶部入口+子页+统计紧凑*/
+.stats{grid-template-columns:repeat(4,1fr)!important;gap:6px!important}
+.stat{padding:8px 2px!important;border-radius:18px!important}
+.stat .num{font-size:17px!important;line-height:1.15}
+.stat .lab{font-size:10px!important;margin-top:1px;white-space:nowrap}
+#usersEntry{display:flex;align-items:center;gap:10px;width:100%;text-align:left;cursor:pointer;margin:0 0 8px}
+#usersEntry .ueIcon{flex:0 0 auto;width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px;background:#ffe3ec}
+#usersEntry .ueMain{flex:1;min-width:0}
+#usersEntry .ueTitle{font-size:15px;font-weight:700;color:#111}
+#usersEntry .ueSub{font-size:12px;color:#888;margin-top:1px}
+#usersEntry .ueArrow{flex:0 0 auto;color:#bbb;font-size:20px}
+#usersView{position:fixed;inset:0;z-index:200;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;
+ background:linear-gradient(160deg,#ffeef4 0%,#f3eaff 45%,#e6f4ff 100%);will-change:transform}
+#usersView.hide{display:none!important}
+.usersInner{width:100%;max-width:720px;margin:0 auto;padding:calc(10px + env(safe-area-inset-top)) 10px calc(30px + env(safe-area-inset-bottom))}
+@media(min-width:768px){.usersInner{max-width:960px;padding-left:24px;padding-right:24px}}
+.usersHead{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;margin:0 0 8px;padding:8px 12px;
+ background:rgba(250,250,250,.94);border:1px solid rgba(0,0,0,.09);border-radius:999px;box-shadow:0 6px 22px rgba(0,0,0,.10)}
+.usersHead b{flex:1;font-size:15px}
+#usersBack{flex:0 0 auto}
+body.usersOpen{overflow:hidden}
+.supThread{cursor:pointer}.supThread:active{background:#ededed!important}
+
+/*dailing-admin-users-entry-20261225 后台全部液态玻璃胶囊·小而紧凑*/
+body{font-size:12px!important}
+.wrap{padding:calc(8px + env(safe-area-inset-top)) 10px calc(24px + env(safe-area-inset-bottom))!important}
+.topbar{top:calc(6px + env(safe-area-inset-top))!important;margin:0 0 8px!important;padding:10px 14px 8px!important;border-radius:26px!important;
+ background:linear-gradient(135deg,rgba(255,255,255,.55),rgba(255,255,255,.30))!important;
+ -webkit-backdrop-filter:blur(26px) saturate(190%)!important;backdrop-filter:blur(26px) saturate(190%)!important;
+ border:1px solid rgba(255,255,255,.8)!important;box-shadow:0 12px 30px rgba(165,85,155,.18),inset 0 1px 0 rgba(255,255,255,.95)!important}
+.topbar h1{font-size:16px!important}.topbar .sub{font-size:11px!important}
+.card,.stat,.win,.opt,.userRow,.payRow,.supThread,#usersEntry,#supEntry,.usersHead,.tablewrap{
+ background:linear-gradient(145deg,rgba(255,255,255,.55),rgba(255,255,255,.32))!important;
+ -webkit-backdrop-filter:blur(24px) saturate(185%)!important;backdrop-filter:blur(24px) saturate(185%)!important;
+ border:1px solid rgba(255,255,255,.8)!important;
+ box-shadow:0 10px 26px rgba(165,85,155,.15),inset 0 1px 0 rgba(255,255,255,.95)!important;color:#222!important}
+.card{padding:10px 12px!important;margin:0 0 8px!important;border-radius:24px!important}
+#usersEntry{padding:8px 12px!important;border-radius:999px!important}
+#usersEntry .ueIcon{width:32px;height:32px;font-size:16px;background:rgba(255,255,255,.55)}
+#usersEntry .ueTitle{font-size:14px}#usersEntry .ueSub{font-size:11px}
+.stats{gap:6px!important;margin:0 0 8px}
+.stat{padding:7px 2px!important;border-radius:18px!important}
+.stat .num{font-size:16px!important}.stat .lab{font-size:10px!important}
+.userRow,.payRow,.win,.opt{padding:9px 12px!important;margin:6px 0!important;border-radius:22px!important}
+.msg{padding:7px 11px!important;margin:5px 0!important;border-radius:20px!important;
+ -webkit-backdrop-filter:blur(20px) saturate(180%)!important;backdrop-filter:blur(20px) saturate(180%)!important;
+ border:1px solid rgba(255,255,255,.75)!important;box-shadow:0 6px 16px rgba(165,85,155,.12)!important}
+.msg.her{background:rgba(255,255,255,.55)!important}
+.msg.me{background:linear-gradient(135deg,rgba(255,140,180,.50),rgba(190,140,255,.50))!important}
+input,select,textarea{min-height:34px!important;padding:6px 12px!important;margin:4px 0!important;font-size:13px!important;border-radius:999px!important;
+ background:rgba(255,255,255,.5)!important;-webkit-backdrop-filter:blur(18px) saturate(175%)!important;backdrop-filter:blur(18px) saturate(175%)!important;
+ border:1px solid rgba(255,255,255,.85)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.9)!important}
+textarea{border-radius:20px!important}
+button,.btn{min-height:30px!important;padding:5px 13px!important;font-size:12px!important;border-radius:999px!important;
+ background:linear-gradient(135deg,rgba(255,92,150,.9),rgba(176,92,255,.9))!important;color:#fff!important;
+ border:1px solid rgba(255,255,255,.55)!important;box-shadow:0 7px 18px rgba(255,77,150,.28),inset 0 1px 0 rgba(255,255,255,.55)!important}
+button.ghost{background:rgba(255,255,255,.48)!important;color:#ff4d7e!important;
+ -webkit-backdrop-filter:blur(18px) saturate(175%)!important;backdrop-filter:blur(18px) saturate(175%)!important;
+ border:1px solid rgba(255,255,255,.85)!important;box-shadow:0 5px 14px rgba(165,85,155,.13),inset 0 1px 0 rgba(255,255,255,.9)!important}
+.badge{padding:1px 7px!important;font-size:11px!important;border-radius:999px!important;
+ background:rgba(255,255,255,.55)!important;color:#ff4d7e!important;border:1px solid rgba(255,255,255,.85)!important;
+ -webkit-backdrop-filter:blur(14px)!important;backdrop-filter:blur(14px)!important}
+.badge.free{background:rgba(255,255,255,.4)!important;color:#888!important}
+#payBadge,#supBadge{background:#fa5151!important;color:#fff!important;border:0!important}
+.usersHead{padding:6px 8px 6px 6px!important;border-radius:999px!important;margin:0 0 8px!important}
+.usersHead b{font-size:14px}
+.sub,p{font-size:11px!important;line-height:1.4!important}
+h1{font-size:16px!important}h2{font-size:14px!important}h3{font-size:13px!important}
+.row{gap:6px!important}
+
+/*dailing-admin-refresh-float-20261225 右下悬浮刷新液态玻璃胶囊*/
+#adminRefreshFloat{position:fixed;right:calc(14px + env(safe-area-inset-right));bottom:calc(16px + env(safe-area-inset-bottom));z-index:300;
+ display:flex;align-items:center;gap:5px;min-height:38px!important;padding:8px 15px!important;font-size:13px!important;font-weight:600;
+ border-radius:999px!important;color:#ff4d7e!important;
+ background:linear-gradient(145deg,rgba(255,255,255,.62),rgba(255,255,255,.34))!important;
+ -webkit-backdrop-filter:blur(26px) saturate(190%)!important;backdrop-filter:blur(26px) saturate(190%)!important;
+ border:1px solid rgba(255,255,255,.88)!important;
+ box-shadow:0 12px 30px rgba(165,85,155,.22),inset 0 1px 0 rgba(255,255,255,.98)!important}
+#adminRefreshFloat:active{transform:scale(.96)}
+#adminRefreshFloat .rfIcon{display:inline-block;font-size:16px;line-height:1}
+#adminRefreshFloat.spinning .rfIcon{animation:rfSpin .7s linear infinite}
+@keyframes rfSpin{to{transform:rotate(360deg)}}
+
+/*dailing-admin-support-page-20261225 客服专用全屏聊天页+中间右滑返回*/
+#supView{position:fixed;inset:0;z-index:350;height:100dvh;display:flex;flex-direction:column;overflow:hidden;touch-action:pan-y;
+ background:linear-gradient(160deg,#ffeef4 0%,#f3eaff 45%,#e6f4ff 100%);will-change:transform}
+#supView.hide{display:none!important}
+body.supOpen{overflow:hidden}
+.supHead{flex:0 0 auto;display:flex;align-items:center;gap:10px;touch-action:pan-y;
+ margin:calc(8px + env(safe-area-inset-top)) 10px 8px;padding:6px 8px 6px 6px;border-radius:999px;
+ background:linear-gradient(145deg,rgba(255,255,255,.58),rgba(255,255,255,.34));
+ -webkit-backdrop-filter:blur(26px) saturate(190%);backdrop-filter:blur(26px) saturate(190%);
+ border:1px solid rgba(255,255,255,.85);box-shadow:0 12px 30px rgba(165,85,155,.18),inset 0 1px 0 rgba(255,255,255,.95)}
+.supHead b{flex:1;min-width:0;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#supBack{flex:0 0 auto}
+#supMsgs{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;
+ width:100%;max-width:720px;margin:0 auto;padding:6px 12px 12px}
+@media(min-width:768px){#supMsgs{max-width:960px}}
+.supRow{display:flex;flex-direction:column;margin:7px 0}
+.supRow.me{align-items:flex-end}.supRow.her{align-items:flex-start}
+#supMsgs .msg{width:fit-content;max-width:74%;padding:8px 12px!important;margin:0!important;
+ border-radius:18px!important;font-size:14px;line-height:1.45;white-space:pre-wrap;word-break:break-word}
+#supMsgs .msg.her{background:rgba(255,255,255,.72)!important;border-bottom-left-radius:6px!important}
+#supMsgs .msg.me{background:#95ec69!important;border-bottom-right-radius:6px!important}
+/*dailing-admin-no-white-20261225 后台客服气泡液态玻璃胶囊，不要白色背景*/
+#supMsgs .supRow,#supMsgs .supRow.her,#supMsgs .supRow.me{background:transparent!important;border:0!important;box-shadow:none!important;margin:7px 0!important}
+#supMsgs .msg{border-radius:999px!important;padding:9px 16px!important;-webkit-backdrop-filter:blur(22px) saturate(190%)!important;backdrop-filter:blur(22px) saturate(190%)!important;border:1px solid rgba(255,255,255,.85)!important;box-shadow:0 8px 24px rgba(165,85,155,.16),inset 0 1px 0 rgba(255,255,255,.95)!important}
+#supMsgs .msg.her{background:linear-gradient(145deg,rgba(255,255,255,.55),rgba(255,255,255,.28))!important;border-radius:999px!important}
+#supMsgs .msg.me{background:linear-gradient(145deg,rgba(149,236,105,.62),rgba(105,220,120,.38))!important;border-radius:999px!important}
+.supTime{font-size:10px;color:#999;margin:2px 4px 0}
+.supBar{flex:0 0 auto;touch-action:pan-y;width:100%;max-width:720px;margin:0 auto;
+ padding:8px 10px calc(10px + env(safe-area-inset-bottom))}
+@media(min-width:768px){.supBar{max-width:960px}}
+.supBar .row{align-items:center}
+#supInput{flex:1;min-width:0;min-height:40px!important;font-size:15px!important;background:rgba(255,255,255,.72)!important}
+#supSend{flex:0 0 84px;min-height:40px!important;font-size:14px!important}
+#supMsg{margin-top:4px}
+
+/*dailing-admin-support-list-20261225 客服消息入口→会话列表→聊天，逐级右滑返回*/
+#supEntry{display:flex;align-items:center;gap:10px;width:100%;text-align:left;cursor:pointer;padding:8px 12px!important;border-radius:999px!important}
+#supEntry .ueIcon{flex:0 0 auto;width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;background:rgba(255,255,255,.55)}
+#supEntry .ueMain{flex:1;min-width:0}
+#supEntry .ueTitle{font-size:14px;font-weight:700;color:#111;display:flex;align-items:center;gap:6px}
+#supEntry .ueSub{font-size:11px;color:#888;margin-top:1px}
+#supEntry .ueArrow{flex:0 0 auto;color:#bbb;font-size:20px}
+#supListView{position:fixed;inset:0;z-index:200;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;
+ background:linear-gradient(160deg,#ffeef4 0%,#f3eaff 45%,#e6f4ff 100%);will-change:transform}
+#supListView.hide{display:none!important}
+body.supListOpen{overflow:hidden}
+#supListBack{flex:0 0 auto}
+#supRefresh{flex:0 0 auto}
+/*dailing-admin-support-badge-20261225 入口和列表未读数字角标*/
+#supEntry .ueIcon{position:relative;overflow:visible}
+.supNumBadge{position:absolute;top:-7px;right:-9px;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:#fa5151;color:#fff;font-size:11px;font-weight:700;line-height:18px;text-align:center;box-shadow:0 2px 8px rgba(250,81,81,.45);z-index:2}
+.supNumBadge.hide{display:none!important}
+.supListTitle{display:inline-flex;align-items:center;gap:6px}
+.supListTitle .supNumBadge{position:static}
+.supThread{position:relative;padding-right:52px!important}
+.supThread .supNumBadge{top:10px;right:12px}
+
+/*dailing-fullscreen-one-exit-20261225 后台自适应全屏，退出只在首页一处*/
+:root{--app-h:100dvh}
+html,body{height:var(--app-h);overflow:hidden;overscroll-behavior:none}
+body{min-height:0!important}
+.wrap{height:var(--app-h);display:flex;flex-direction:column;padding:calc(8px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left))!important}
+.topbar{flex:0 0 auto}
+#authLoading,#auth,#denied{flex:0 0 auto;margin:auto 0}
+#main{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:2px 1px calc(76px + env(safe-area-inset-bottom));scrollbar-width:none}
+#main.hide{display:none!important}
+#main::-webkit-scrollbar{display:none}
+#usersView,#supListView,#supView{height:var(--app-h)}
+@media(min-width:768px){.wrap{padding-left:24px!important;padding-right:24px!important}}
+
+/*dailing-admin-reply-box-20261225 后台客服回复对话框完整露出贴安全区*/
+#supView{top:0!important;bottom:0!important;height:auto!important;max-height:100dvh!important}
+.supBar{padding:8px calc(10px + env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left))!important}
+.supBar .row{display:flex;gap:8px;align-items:center}
+#supInput{height:44px!important;min-height:44px!important;border-radius:999px!important;padding:0 16px!important;box-sizing:border-box}
+#supSend{height:44px!important;min-height:44px!important;border-radius:999px!important;box-sizing:border-box}
+#supMsg:empty{display:none}
+</style><style>/*dailing-admin-today-reg-20261225 五统计胶囊：加今日注册*/
+.stats{grid-template-columns:repeat(5,1fr)!important;gap:5px!important}
+.stat{padding:7px 1px!important}.stat .num{font-size:15px!important}.stat .lab{font-size:9.5px!important;white-space:nowrap}
+</style><!--dailing-admin-today-reg-20261225-->
+</head><body><div class="wrap">
+<div class="topbar"><h1>🛠️ 达令管理后台</h1>
+<div class="sub">用户、会员、用量和聊天记录，都在这里管。</div>
+<div id="statusbar" class="sub"></div></div>
+
+<div id="authLoading" class="card">正在恢复登录…</div>
+<div id="auth" class="card hide">
+  <b>管理员登录</b>
+  <input id="email" type="email" placeholder="管理员邮箱" autocomplete="username">
+  <input id="password" type="password" placeholder="密码" autocomplete="current-password">
+  <button id="loginBtn" style="width:100%">登录</button>
+  <!--dailing-admin-forgot-20261225 忘记密码：填管理员邮箱点这里，重置链接发到邮箱，点链接回达令后台设新密码-->
+  <div style="text-align:center;margin-top:8px"><button type="button" id="forgotBtn" class="ghost small">忘记密码？发重置邮件到我的邮箱</button></div>
+  <div id="resetPanel" class="hide" style="margin-top:12px"><!--dailing-admin-forgot-20261225-->
+    <b style="font-size:14px">设置新密码</b>
+    <div class="sub" style="font-size:12px;line-height:1.6;margin:4px 0">你是从重置邮件进来的，在这里设一个新密码（至少6位），设好就能直接进达令后台。达令和心恋共用同一套登录，新密码两边都有效。记住它，存到备忘录。</div>
+    <input id="newPassword" type="password" placeholder="新密码（至少6位）" autocomplete="new-password">
+    <input id="newPassword2" type="password" placeholder="再输一遍新密码" autocomplete="new-password">
+    <button type="button" id="resetPasswordBtn" style="width:100%">设置新密码</button>
+    <div id="resetMsg" style="margin-top:6px"></div>
+  </div>
+  <div id="authMsg" style="margin-top:6px"></div>
+</div>
+
+<div id="denied" class="card hide">
+  <b>🚫 无管理员权限</b>
+  <p class="sub">这个账号不是管理员，进不了后台。请换管理员账号登录。</p>
+  <button class="ghost small" id="deniedLogout">退出，换账号</button>
+</div>
+
+<div id="main" class="hide">
+  <!--dailing-admin-users-entry-20261225-->
+  <div class="card" id="usersEntry" role="button" aria-label="打开用户列表">
+    <div class="ueIcon">👥</div>
+    <div class="ueMain"><div class="ueTitle">用户列表</div><div class="ueSub" id="usersEntrySub">点开看全部用户</div></div>
+    <div class="ueArrow">›</div>
+  </div>
+  <!--dailing-admin-stats-click-20261225 四个统计胶囊点进去看相应内容-->
+  <div class="stats">
+    <div class="stat statClick" data-stat-view="all" role="button" tabindex="0" aria-label="查看全部用户"><div class="num" id="stTotal">-</div><div class="lab">总用户 ›</div></div>
+    <div class="stat statClick" data-stat-view="paid" role="button" tabindex="0" aria-label="查看付费用户"><div class="num" id="stPaid">-</div><div class="lab">付费 ›</div></div>
+    <div class="stat statClick" data-stat-view="reg" role="button" tabindex="0" aria-label="查看今日注册用户"><!--dailing-admin-today-reg-20261225 今日注册胶囊，点开只看今天新注册--><div class="num" id="stReg">-</div><div class="lab">今日注册 ›</div></div>
+    <div class="stat statClick" data-stat-view="today" role="button" tabindex="0" aria-label="查看今日用量"><div class="num" id="stToday">-</div><div class="lab">今日用量 ›</div></div>
+    <div class="stat statClick" data-stat-view="total" role="button" tabindex="0" aria-label="查看累计建议"><div class="num" id="stAll">-</div><div class="lab">累计建议 ›</div></div>
+  </div>
+  <!--dailing-announcement-20261225 发送公告入口：统计胶囊附近小胶囊，点进子页写公告-->
+  <div style="margin-top:10px"><button type="button" id="annEntry" class="annEntryBtn" style="color:#8e0e3f!important;background:rgba(255,255,255,.94)!important">📢 发送公告 ›</button></div>
+  <div style="height:12px"></div>
+
+  <div class="card" id="payCard"><b>待开通申请</b> <span class="badge hide" id="payBadge"></span> <button class="ghost small" id="payRefresh">刷新</button>
+    <div class="sub" style="margin:4px 0 8px">用户扫码付款后带截图提交的，点截图看大图，核对微信到账再点开通。有新的待开通这里会显示数量提醒。</div>
+    <div id="payList">加载中…</div><div id="payMsg"></div>
+  </div>
+
+  <!--dailing-udid-confirm-20261226 待确认UDID：jin确认前不导入签名/不生成签名包，确认后用户端安装键盘悬浮才可点-->
+  <div class="card" id="udidCard"><b>待确认 UDID（装键盘）</b> <span class="badge hide" id="udidBadge"></span> <button class="ghost small" id="udidRefresh">刷新</button>
+    <div class="sub" style="margin:4px 0 8px">用户上传 UDID 后先在这里确认。<b>你确认前不会导入签名、不会生成签名包</b>，用户端「安装键盘」悬浮点只会提示等待确认；你点确认后，用户悬浮才能点进安装页，你再把这个 UDID 导入签名。</div>
+    <div id="udidList">加载中…</div><div id="udidMsg"></div>
+  </div>
+
+
+  <!--dailing-admin-support-list-20261225 客服消息入口，点进会话列表 dailing-admin-support-badge-20261225-->
+  <div class="card" id="supEntry" role="button" aria-label="打开客服消息列表">
+    <div class="ueIcon">💬<span class="supNumBadge hide" id="supBadge"></span></div>
+    <div class="ueMain"><div class="ueTitle">客服消息</div><div class="ueSub" id="supEntrySub">点开看会话</div></div>
+    <div class="ueArrow">›</div>
+  </div>
+
+  <div class="card"><b>客服/开通通知推送</b>
+    <div class="sub" style="margin:4px 0 8px">开启后用户发客服、提交待开通申请，会推到这台手机通知栏，有声音提醒，点开进后台一键开通。iPhone 请先把后台添加到桌面，再从桌面图标打开开启。</div>
+    <div class="row"><button id="adminPushBtn" class="small">开启客服通知</button><button id="adminPushTestBtn" class="ghost small hide">发测试推送</button></div>
+    <div id="adminPushMsg" style="margin-top:6px"></div>
+  </div>
+
+  <div class="card"><b>开通 / 续费会员</b>
+    <input id="admEmail" placeholder="用户注册邮箱">
+    <div class="row">
+      <select id="admTier">
+        <option value="standard">标准版 ¥99</option>
+        <option value="pro">专业版 ¥199</option>
+        <option value="free">取消会员（免费）</option>
+      </select>
+      <input id="admDays" type="number" value="30" min="1" placeholder="天数">
+    </div>
+    <button id="admSet">开通</button>
+    <div id="admMsg"></div>
+  </div>
+
+  <div id="usersView" class="hide"><!--dailing-admin-users-entry-20261225-->
+  <div class="usersInner">
+  <div class="usersHead"><button class="ghost small" id="usersBack">‹ 返回</button><b id="usersTitle">用户列表</b></div>
+  <div class="card">
+    <div class="row"><b id="usersListTitle">全部用户</b>
+      <button class="ghost small" id="refreshBtn" style="flex:0 0 80px">刷新</button><button class="ghost small" id="updateBtn" style="flex:0 0 80px">更新页面</button>
+    </div>
+    <div class="sub" id="usersListSub" style="margin:4px 0 2px"></div><!--dailing-admin-stats-click-20261225-->
+    <!--dailing-admin-search-capsule-20261225 搜索框胶囊圆角，外层无直角--><input id="search" placeholder="搜邮箱…">
+    <div class="tablewrap"><div id="admUsers">加载中…</div></div>
+  </div>
+
+  <div class="card hide" id="admRecordsCard">
+    <div class="row"><b id="admRecordsTitle">聊天记录</b>
+      <button class="ghost small hide" id="backWins" style="flex:0 0 110px">← 返回窗口</button>
+    </div>
+    <div id="admRecords"></div>
+  </div>
+  </div></div>
+
+  <!--dailing-admin-support-list-20261225 客服会话列表页，点列表进聊天-->
+  <div id="supListView" class="hide">
+  <div class="usersInner">
+  <div class="usersHead"><button class="ghost small" id="supListBack">‹ 返回</button><b class="supListTitle">客服消息<span class="supNumBadge hide" id="supListBadge"></span></b><button class="ghost small" id="supRefresh">刷新</button></div><!--dailing-admin-support-badge-20261225-->
+  <div class="card">
+    <div class="sub" style="margin:0 0 8px">点会话进聊天页回复，回复会推送到用户手机（用户开启通知后）。</div>
+    <div id="supList">加载中…</div>
+  </div>
+  </div></div>
+
+  <!--dailing-admin-support-page-20261225 客服专用全屏聊天页 dailing-admin-reply-box-20261225 回复框贴安全区-->
+  <div id="supView" class="hide">
+    <div class="supHead"><button class="ghost small" id="supBack">‹ 返回</button><b id="supThreadTitle">客服对话</b></div>
+    <div id="supMsgs">加载中…</div>
+    <div class="supBar">
+      <div class="row"><input id="supInput" placeholder="回复用户…" maxlength="1000"><button id="supSend">回复</button></div>
+      <div id="supMsg"></div>
+    </div>
+  </div>
+
+  <div style="text-align:center;margin-top:16px">
+    <!--dailing-fullscreen-one-exit-20261225 退出只留后台首页一处--><button class="ghost small" id="logoutBtn">退出登录</button>
+  </div>
+  <button id="adminRefreshFloat" aria-label="刷新后台"><!--dailing-admin-refresh-float-20261225--><span class="rfIcon">↻</span>刷新</button>
+</div>
+</div>
+
+<style>/*dailing-ios-nav-20261225 苹果原生式页面过渡：新页从右滑入、旧页左移30%变暗；返回/右滑跟随手指，松手过半完成、没过半弹回（照求职助手 .page.anim/slide/go/back）*/
+#main{position:relative}
+#tab-windows,#tab-chat,#tab-member,#supportView,#resultPage,#usersView,#supListView,#supView{touch-action:pan-y}
+.dlNavTop{box-shadow:-18px 0 42px rgba(30,40,90,.20)!important;will-change:transform,filter}
+.dlNavOpaque{background:radial-gradient(420px 320px at 12% 8%,rgba(255,120,170,.38),transparent 65%),radial-gradient(460px 360px at 88% 22%,rgba(150,120,255,.32),transparent 65%),linear-gradient(160deg,#ffeef4 0%,#f3eaff 45%,#e6f4ff 100%)!important}
+.dlTabAnim{position:absolute!important;inset:0!important;z-index:2!important}
+.dlTabUnder{position:absolute!important;inset:0!important;z-index:1!important}
+.dlNavClone{position:absolute!important;inset:0!important;margin:0 auto!important;pointer-events:none!important;overflow:hidden!important;background:radial-gradient(420px 320px at 12% 8%,rgba(255,120,170,.38),transparent 65%),radial-gradient(460px 360px at 88% 22%,rgba(150,120,255,.32),transparent 65%),linear-gradient(160deg,#ffeef4 0%,#f3eaff 45%,#e6f4ff 100%)!important}
+.dlNavWithinTop{position:relative!important;z-index:2!important;box-shadow:-18px 0 42px rgba(30,40,90,.20)!important;background:radial-gradient(420px 320px at 12% 8%,rgba(255,120,170,.38),transparent 65%),radial-gradient(460px 360px at 88% 22%,rgba(150,120,255,.32),transparent 65%),linear-gradient(160deg,#ffeef4 0%,#f3eaff 45%,#e6f4ff 100%)!important}
+</style>
+<script>/*dailing-ios-nav-20261225 统一过渡引擎：push/pop/跟手拖动/同容器层级克隆过渡，只改过渡不改功能*/
+window.DLNav=(function(){
+ var TR="transform .38s cubic-bezier(.32,.72,.24,1),filter .38s ease";
+ var TRD="transform .34s cubic-bezier(.32,.72,.24,1),filter .34s ease";
+ var animating=false,timer=null,pendingFinish=null,dragging=false;
+ function W(){return window.innerWidth||document.documentElement.clientWidth||375;}
+ function base(el){return el.dataset&&el.dataset.dlBase?el.dataset.dlBase:"";}
+ function setX(el,x,bright){if(!el)return;el.style.transform=base(el)+"translateX("+x+"px)";if(bright!=null)el.style.filter="brightness("+bright+")";}
+ function setGroup(els,x,bright){(els||[]).forEach(function(el){setX(el,x,bright);});}
+ function clearEl(el){if(!el)return;el.style.transition="";el.style.transform="";el.style.filter="";el.classList.remove("dlNavTop","dlNavOpaque");}
+ function clearAll(top,under){clearEl(top);(under||[]).forEach(clearEl);}
+ function interrupt(){ /*dailing-ios-nav-20261225 动画中再导航：先把拖动结果落地、清残留克隆/页签绝对定位，再走新过渡，不丢返回状态*/
+  if(timer){clearTimeout(timer);timer=null;}
+  if(pendingFinish){var f=pendingFinish;pendingFinish=null;animating=false;f();}
+  animating=false;
+  document.querySelectorAll(".dlNavClone").forEach(function(el){el.remove();});
+  document.querySelectorAll(".dlNavWithinTop").forEach(function(el){el.classList.remove("dlNavWithinTop");clearEl(el);});
+  var hadTab=document.querySelector(".dlTabAnim,.dlTabUnder");
+  document.querySelectorAll(".dlTabAnim,.dlTabUnder").forEach(function(el){el.classList.remove("dlTabAnim","dlTabUnder","dlNavTop","dlNavOpaque");el.style.transition="";el.style.transform="";el.style.filter="";});
+  if(hadTab&&window.syncTabSections){var on=document.querySelector("#tabs button.on");if(on)syncTabSections(on.dataset.tab);}
+  ["#supportView","#resultPage","#usersView","#supListView","#supView",".wrap","#tabs","#userRefreshFloat","#supportFab","#historyFloat"].forEach(function(sel){var el=document.querySelector(sel);if(el)clearEl(el);});
+ }
+ function slide(top,under,dir,done){
+  under=under||[];
+  if(!top){if(done)done();return;}
+  if(dragging)return;
+  if(animating)interrupt();
+  animating=true;var w=W();
+  top.classList.remove("hide");top.classList.add("dlNavTop");
+  if(dir>0){setX(top,w);setGroup(under,0,1);}else{setX(top,0);setGroup(under,-w*.3,.82);}
+  requestAnimationFrame(function(){requestAnimationFrame(function(){
+   top.style.transition=TR;under.forEach(function(el){el.style.transition=TR;});
+   if(dir>0){setX(top,0);setGroup(under,-w*.3,.82);}else{setX(top,w);setGroup(under,0,1);}
+  });});
+  timer=setTimeout(function(){timer=null;animating=false;if(dir<0)top.classList.add("hide");clearAll(top,under);if(done)done();},410);
+ }
+ function push(top,under,done){slide(top,under,1,done);}
+ function pop(top,under,done){slide(top,under,-1,done);}
+ function force(top,under){interrupt();clearAll(top,under);}
+ function syncInputs(src,clone){var x=src.querySelectorAll("input,textarea,select"),y=clone.querySelectorAll("input,textarea,select");for(var i=0;i<x.length&&i<y.length;i++){try{y[i].value=x[i].value;}catch(e){}}}
+ function makeClone(container,modify,z){
+  var clone=container.cloneNode(true);
+  clone.removeAttribute("id");
+  clone.querySelectorAll("[id]").forEach(function(el){el.removeAttribute("id");});
+  syncInputs(container,clone);
+  if(modify)modify(clone);
+  clone.classList.add("dlNavClone");clone.style.zIndex=z||1;
+  container.parentNode.appendChild(clone);
+  try{clone.scrollTop=clone.dataset.dlScroll!=null?+clone.dataset.dlScroll:container.scrollTop;}catch(e){}
+  return clone;
+ }
+ function within(container,apply,done,dir){
+  if(dragging)return;
+  if(animating)interrupt();
+  var clone=makeClone(container,null,dir>0?1:3);
+  if(dir<0)clone.classList.add("dlNavTop");
+  container.classList.add("dlNavWithinTop");
+  if(apply)apply();
+  animating=true;var w=W();
+  if(dir>0){setX(container,w);setX(clone,0,1);}else{setX(clone,0);setX(container,-w*.3,.82);}
+  requestAnimationFrame(function(){requestAnimationFrame(function(){
+   container.style.transition=TR;clone.style.transition=TR;
+   if(dir>0){setX(container,0);setX(clone,-w*.3,.82);}else{setX(clone,w);setX(container,0,1);}
+  });});
+  timer=setTimeout(function(){timer=null;animating=false;clone.remove();container.classList.remove("dlNavWithinTop");clearEl(container);clearEl(clone);if(done)done();},410);
+ }
+ function pushWithin(c,apply,done){within(c,apply,done,1);}
+ function popWithin(c,apply,done){within(c,apply,done,-1);}
+ function dragInit(pick){
+  var st=null,suppressUntil=0;
+  function excluded(t){return t&&t.closest&&t.closest("input,textarea,select,[contenteditable],button,a,#tabs,#userRefreshFloat,#supportFab,#historyFloat,#adminRefreshFloat");}
+  function begin(src,id,x,y,tgt){
+   if(animating)return;
+   if(st){if(st.src==="pointer"&&src==="touch"){st.src="touch";st.id=id;}return;}
+   if(excluded(tgt))return;
+   var plan=pick();if(!plan)return;
+   st={src:src,id:id,sx:x,sy:y,dx:0,dy:0,locked:false,cancelled:false,plan:plan,prep:null,W:W()};
+  }
+  function move(src,id,x,y,ev){
+   if(!st||st.src!==src||st.id!==id||st.cancelled)return;
+   st.dx=x-st.sx;st.dy=y-st.sy;
+   if(!st.locked){
+    if(st.dx>4&&st.dx>Math.abs(st.dy)*.7){
+     st.prep=st.plan.prepare?st.plan.prepare():st.plan;
+     if(!st.prep){st.cancelled=true;return;}
+     st.locked=true;dragging=true;
+     st.prep.top.classList.add("dlNavTop");
+     st.prep.top.style.transition="none";(st.prep.under||[]).forEach(function(el){el.style.transition="none";});
+    }else if(Math.abs(st.dy)>16&&Math.abs(st.dy)>Math.max(0,st.dx)*1.2){st.cancelled=true;return;}
+    else return;
+   }
+   if(ev&&ev.cancelable)ev.preventDefault();
+   if(ev)ev.stopPropagation();
+   var p=Math.max(0,Math.min(st.dx,st.W));
+   setX(st.prep.top,p);setGroup(st.prep.under,-st.W*.3+.3*p,.82+.18*p/st.W);
+  }
+  function end(src,id,x,y,ev,cancelled){
+   if(!st||st.src!==src||st.id!==id)return;
+   var s=st;st=null;dragging=false;
+   if(x!=null){s.dx=x-s.sx;s.dy=y-s.sy;}
+   if(s.cancelled||!s.locked)return;
+   if(ev)ev.stopPropagation();
+   suppressUntil=Date.now()+700;
+   var prep=s.prep,w=s.W,p=Math.max(0,Math.min(s.dx,w));
+   var commit=!cancelled&&p>w/2; /*dailing-ios-nav-20261225 松手过半完成、没过半弹回*/
+   animating=true;
+   prep.top.style.transition=TRD;(prep.under||[]).forEach(function(el){el.style.transition=TRD;});
+   if(commit){setX(prep.top,w);setGroup(prep.under,0,1);}
+   else{setX(prep.top,0);setGroup(prep.under,-w*.3,.82);}
+   pendingFinish=function(){
+    if(commit){prep.top.classList.add("hide");clearAll(prep.top,prep.under);if(prep.commit)prep.commit();}
+    else{clearAll(prep.top,prep.under);if(prep.bounce)prep.bounce();}
+   };
+   timer=setTimeout(function(){timer=null;animating=false;var f=pendingFinish;pendingFinish=null;if(f)f();},360);
+  }
+  document.addEventListener("touchstart",function(e){if(e.touches.length!==1)return;begin("touch",e.touches[0].identifier,e.touches[0].clientX,e.touches[0].clientY,e.target);},{passive:true,capture:true});
+  document.addEventListener("touchmove",function(e){if(!st||e.touches.length!==1)return;move("touch",e.touches[0].identifier,e.touches[0].clientX,e.touches[0].clientY,e);},{passive:false,capture:true});
+  document.addEventListener("touchend",function(e){var t=e.changedTouches&&e.changedTouches[0];if(t)end("touch",t.identifier,t.clientX,t.clientY,e,false);},{passive:true,capture:true});
+  document.addEventListener("touchcancel",function(e){var t=e.changedTouches&&e.changedTouches[0];if(t)end("touch",t.identifier,t.clientX,t.clientY,e,true);},{passive:true,capture:true});
+  document.addEventListener("pointerdown",function(e){if(e.pointerType==="mouse")return;begin("pointer",e.pointerId,e.clientX,e.clientY,e.target);},{passive:true,capture:true});
+  document.addEventListener("pointermove",function(e){move("pointer",e.pointerId,e.clientX,e.clientY,e);},{passive:false,capture:true});
+  document.addEventListener("pointerup",function(e){end("pointer",e.pointerId,e.clientX,e.clientY,e,false);},{passive:true,capture:true});
+  document.addEventListener("pointercancel",function(e){end("pointer",e.pointerId,e.clientX,e.clientY,e,true);},{passive:true,capture:true});
+  document.addEventListener("click",function(e){if(Date.now()<suppressUntil){e.preventDefault();e.stopPropagation();}},true);
+ }
+ function group(ids){return ids.map(function(id){return document.getElementById(id);}).filter(Boolean);}
+ function userUnder(){return [document.querySelector(".wrap")].concat(group(["tabs","userRefreshFloat","supportFab","historyFloat"])).filter(Boolean);}
+ function adminUnder(){var w=document.querySelector(".wrap");return w?[w]:[];}
+ var tabs=document.getElementById("tabs");if(tabs)tabs.dataset.dlBase="translateX(-50%) ";
+ ["usersView","supListView","supView","adminRefreshFloat"].forEach(function(id){var el=document.getElementById(id);if(el&&el.parentNode!==document.body)document.body.appendChild(el);});
+ return{push:push,pop:pop,force:force,pushWithin:pushWithin,popWithin:popWithin,makeClone:makeClone,dragInit:dragInit,userUnder:userUnder,adminUnder:adminUnder,isAnimating:function(){return animating;}};
+})();
+</script>
+<script>
+/*dailing-admin-forgot-20261225 重置回跳：createClient 前先把 URL 里的 recovery
+   参数/token 抓到内存（只放内存，不写日志/本地存储），关掉自动检测，
+   手动 setSession/exchangeCodeForSession/verifyOtp 建会话，确认就绪才启用
+   「设置新密码」，失败按真实原因中文提示，不一律说链接过期。
+   登录保持：persistSession+autoRefreshToken 明确开，storageKey 保持默认不改
+   （改 key 会让已保存的旧会话失效、等于被退出）。*/
+const SUPABASE_URL="https://kdxveegbjsvdtcgrmtan.supabase.co"; /*dailing-admin-forgot-20261225*/
+const SUPABASE_ANON_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtkeHZlZWdianN2ZHRjZ3JtdGFuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc4NDI3NDcsImV4cCI6MjExMzQxODc0N30.90WMdSuY9ItYHBGHYOgUaPve7c249drVaLPvkxgzJoY";
+const recoveryUrlParams=(()=>{ /*dailing-admin-forgot-20261225 createClient 前捕获*/
+  const out={};
+  [location.hash.replace(/^#/,""),location.search.replace(/^\?/,"")].forEach(x=>{
+    new URLSearchParams(x).forEach((v,k)=>{if(!(k in out))out[k]=v;});});
+  return out;
+})();
+let passwordRecoveryMode=recoveryUrlParams.type==="recovery"
+  ||!!(recoveryUrlParams.error||recoveryUrlParams.error_code)
+  ||(()=>{try{return sessionStorage.getItem("dailing_admin_password_recovery")==="1";}catch(e){return false;}})();
+if(passwordRecoveryMode){try{sessionStorage.setItem("dailing_admin_password_recovery","1");}catch(e){}}
+const sb = supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY,
+  {auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}}); /*dailing-admin-forgot-20261225 手动建回跳会话，登录长期保持*/
+const $ = id => document.getElementById(id);
+const esc = t => String(t ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+function fmtTime(ts){if(!ts)return "-";const d=new Date(ts);if(isNaN(d))return String(ts).slice(0,16).replace("T"," ");const p=n=>String(n).padStart(2,"0");return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate())+" "+p(d.getHours())+":"+p(d.getMinutes());}
+let users = [], curEmail = null;
+let admLayer = 0, admListTitle = ""; /*dailing-admin-swipe-back-20261225 记录层级：0用户列表 1窗口列表 2窗口记录，右滑逐级返回上一层*/
+
+const tierName = t => ({free:"免费版",standard:"标准版",pro:"专业版"}[t] || t);
+
+let enteringAdmin=false,adminEntered=false; /*dailing-admin-forgot-20261225 登录保持：防 onAuthStateChange 与恢复逻辑重复进入*/
+async function enterAdmin(){
+  if(passwordRecoveryMode){showResetPanel();return;} /*dailing-admin-forgot-20261225 重置回跳先设新密码，不直接进后台*/
+  if(enteringAdmin||adminEntered)return;
+  enteringAdmin=true;
+  try{
+  let data=null,error=null;
+  for(let i=0;i<3;i++){ /*dailing-admin-forgot-20261225 状态接口瞬时失败重试，别误判成自动退出*/
+    ({data,error} = await sb.rpc("my_status"));
+    if(!error&&data)break;
+    if(i<2)await new Promise(r=>setTimeout(r,800*(i+1)));
+  }
+  if(error || !data){
+    $("authLoading").classList.add("hide");$("auth").classList.remove("hide");
+    $("authMsg").innerHTML = '<span class="err">读取账号状态失败，网络恢复后刷新页面会自动恢复登录，不用重输密码</span>';
+    return;
+  }
+  $("authLoading").classList.add("hide");
+  $("auth").classList.add("hide");
+  if(!data.is_admin){
+    $("statusbar").textContent = data.email;
+    $("denied").classList.remove("hide");
+    $("main").classList.add("hide");
+    return;
+  }
+  $("denied").classList.add("hide");
+  $("main").classList.remove("hide");
+  $("statusbar").textContent = data.email + " · 管理员";
+  adminEntered=true; /*dailing-admin-forgot-20261225*/
+  loadAdmin(); loadPayRequests(); loadSupportThreads(); loadUdidRequests(); refreshAdminPushBtn(); if(!window._dlTimer)window._dlTimer=setInterval(()=>{loadPayRequests();loadSupportThreads();loadUdidRequests();},5000); /*dailing-udid-confirm-20261226*/ /*dailing-support-fix-20261225 5秒刷新*/
+  }finally{enteringAdmin=false;} /*dailing-admin-forgot-20261225*/
+}
+
+/*dailing-admin-today-reg-20261225 今日注册按北京时间自然日算，不受手机时区影响*/
+function bjDateKey(ts){const d=ts?new Date(ts):new Date();if(isNaN(d))return "";try{return new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Shanghai",year:"numeric",month:"2-digit",day:"2-digit"}).format(d);}catch(e){const p=n=>String(n).padStart(2,"0");return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate());}}
+function isTodayReg(u){return !!(u&&u.created_at&&bjDateKey(u.created_at)===bjDateKey());} /*dailing-admin-today-reg-20261225*/
+async function loadAdmin(){
+  const {data,error} = await sb.rpc("admin_list_users");
+  if(error){
+    $("admUsers").innerHTML = '<span class="err">' + esc(error.message) + '</span>';
+    return;
+  }
+  users = data || [];
+  $("stTotal").textContent = users.length;
+  $("stPaid").textContent = users.filter(u => u.effective_tier !== "free").length;
+  const regN = users.filter(isTodayReg).length; /*dailing-admin-today-reg-20261225*/
+  $("stReg").textContent = regN; /*dailing-admin-today-reg-20261225*/
+  $("stToday").textContent = users.reduce((s,u) => s + (u.today_used || 0), 0);
+  $("stAll").textContent = users.reduce((s,u) => s + (u.total_suggestions || 0), 0);
+  $("usersEntrySub").textContent = "共 " + users.length + " 人 · 付费 " + users.filter(u => u.effective_tier !== "free").length + " 人 · 今日注册 " + regN + " 人，点开看"; /*dailing-admin-users-entry-20261225 dailing-admin-today-reg-20261225*/
+  setUsersViewMode(usersViewMode); /*dailing-admin-stats-click-20261225 刷新后标题/副标题/筛选一起更新*/
+}
+
+let usersViewMode = "all"; /*dailing-admin-stats-click-20261225 all/paid/today/total*/
+function renderUsers(){
+  const kw = $("search").value.trim().toLowerCase();
+  let base = users.slice();
+  if(usersViewMode === "paid") base = base.filter(u => u.effective_tier !== "free");
+  else if(usersViewMode === "reg") base = base.filter(isTodayReg).sort((a,b) => new Date(b.created_at) - new Date(a.created_at)); /*dailing-admin-today-reg-20261225*/
+  else if(usersViewMode === "today") base = base.filter(u => (u.today_used || 0) > 0).sort((a,b) => (b.today_used||0) - (a.today_used||0));
+  else if(usersViewMode === "total") base = base.filter(u => (u.total_suggestions || 0) > 0).sort((a,b) => (b.total_suggestions||0) - (a.total_suggestions||0));
+  const list = base.filter(u => !kw || (u.email || "").toLowerCase().includes(kw));
+  if(!list.length){
+    $("admUsers").innerHTML = '<div class="sub">' + (kw ? "没有符合的用户。" :
+      usersViewMode === "paid" ? "还没有付费用户。" :
+      usersViewMode === "reg" ? "今天还没有新注册。" : /*dailing-admin-today-reg-20261225*/
+      usersViewMode === "today" ? "今天还没有人用。" :
+      usersViewMode === "total" ? "还没有人生成过建议。" : "还没有用户。") + '</div>'; /*dailing-admin-stats-click-20261225*/
+    return;
+  }
+  $("admUsers").innerHTML = list.map((u,i) => `
+    <div class="userRow">
+      <div onclick="document.getElementById('ud${i}').classList.toggle('hide')" style="display:flex;justify-content:space-between;align-items:center;gap:8px;cursor:pointer">
+        <span style="font-weight:600;word-break:break-all">${esc(u.email)}${u.is_admin ? "（管理员）" : ""}</span>
+        <span style="flex:0 0 auto"><span class="badge${u.effective_tier === "free" ? " free" : ""}">${tierName(u.effective_tier)}</span> <span class="sub">今日${u.today_used} · 总${u.total_suggestions} ▾</span></span>
+      </div>
+      <div id="ud${i}" class="hide" style="margin-top:8px">
+        <div class="sub">注册 ${fmtTime(u.created_at)}${u.expires_at ? " · 到期 " + u.expires_at.slice(0,10) : ""} · 窗口 ${u.window_count} 个 · 今日用了 ${u.today_used} 次 · 总共用了 ${u.total_suggestions} 次</div>
+        <div class="recordBtnRow"><!--dailing-admin-record-right-20261225 看记录放右边--><button class="small ghost recordBtn" onclick="admWindows('${esc(u.email).replace(/'/g,"\\'")}')">看记录</button></div>
+      </div>
+    </div>`).join("");
+}
+$("search").oninput = renderUsers;
+$("refreshBtn").onclick = async () => { await loadAdmin(); };
+/*dailing-admin-refresh-float-20261225 悬浮刷新：用户/待开通/客服一起刷*/
+$("adminRefreshFloat").onclick = async () => {
+  const b=$("adminRefreshFloat"); if(b.classList.contains("spinning"))return;
+  b.classList.add("spinning");
+  try{ await Promise.allSettled([loadAdmin(),loadPayRequests(),loadSupportThreads(),loadUdidRequests()]); /*dailing-udid-confirm-20261226*/ refreshAdminPushBtn(); }
+  finally{ setTimeout(()=>b.classList.remove("spinning"),500); }
+};
+$("updateBtn").onclick = () => { location.href = location.pathname + "?v=" + Date.now(); };
+
+window.admWindows = async (email,opts) => { opts = opts || {}; /*dailing-ios-nav-20261225 窗口列表层push/pop过渡*/
+  const apply = () => {
+  if(admLayer === 0) admListTitle = $("usersTitle").textContent; /*dailing-admin-swipe-back-20261225*/
+  admLayer = 1; curEmail = email;
+  $("usersTitle").textContent = "聊天记录";
+  $("admRecordsCard").classList.remove("hide");
+  $("backWins").classList.remove("hide"); $("backWins").textContent = "← 返回列表";
+  $("admRecordsTitle").textContent = "聊天记录 · " + email;
+  $("admRecords").innerHTML = (window._dlWinCache && window._dlWinCache.email === email) ? window._dlWinCache.html : "加载中…"; /*dailing-ios-nav-20261225 缓存先显示，返回不闪加载中*/
+  const inner = $("usersView").querySelector(".usersInner");
+  if(inner) inner.scrollTop = Math.max(0, $("admRecordsCard").offsetTop - 70); /*dailing-ios-nav-20261225 直接定位记录卡，不再smooth滚*/
+  };
+  const nav = opts.nav || (admLayer === 0 ? "push" : "none");
+  const innerEl = $("usersView").querySelector(".usersInner");
+  if(nav === "push") DLNav.pushWithin(innerEl, apply);
+  else if(nav === "pop") DLNav.popWithin(innerEl, apply);
+  else apply();
+  const {data,error} = await sb.rpc("admin_list_windows",{p_email:email});
+  if(error){
+    $("admRecords").innerHTML = '<span class="err">' + esc(error.message) + '</span>';
+    return;
+  }
+  $("admRecords").innerHTML = (data || []).map(w =>
+    `<div class="win" onclick="admMessages('${w.id}')">
+      <b>${esc(w.remark)}</b>
+      <div class="sub">${w.message_count} 条消息 · ${w.suggestion_count} 次建议 · ${w.created_at.slice(0,10)} 建 · 点开看</div>
+    </div>`).join("") || '<div class="sub">这个用户还没有窗口。</div>';
+  window._dlWinCache = {email: email, html: $("admRecords").innerHTML}; /*dailing-ios-nav-20261225*/
+};
+
+window.admMessages = async wid => { /*dailing-ios-nav-20261225 窗口记录层push过渡*/
+  const apply = () => {
+  admLayer = 2; /*dailing-admin-swipe-back-20261225*/
+  $("backWins").classList.remove("hide"); $("backWins").textContent = "← 返回窗口"; /*dailing-back-level-20261225*/
+  $("admRecords").innerHTML = "加载中…";
+  };
+  DLNav.pushWithin($("usersView").querySelector(".usersInner"), apply);
+  const {data,error} = await sb.rpc("admin_window_messages",{p_window_id:wid});
+  if(error){
+    $("admRecords").innerHTML = '<span class="err">' + esc(error.message) + '</span>';
+    return;
+  }
+  $("backWins").classList.remove("hide"); $("backWins").textContent = "← 返回窗口";
+  $("admRecordsTitle").textContent = "聊天记录 · " + data.window.email + " · " + data.window.remark;
+  const msgs = (data.messages || []).map(m =>
+    `<div class="msg ${m.sender}"><span class="msgText">${esc(String(m.content || "").trim().replace(/\n{3,}/g,"\n\n"))}</span><div class="sub msgTime">${m.sender === "her" ? "她" : "我"} · ${m.created_at.slice(5,16).replace("T"," ")}</div></div>`).join("") || '<div class="sub">暂无消息。</div>'; /*dailing-admin-record-fit-20261225 记录气泡贴合内容，去掉首尾空行撑高*/
+  const sugs = (data.suggestions || []).map(sg =>
+    `<div class="opt"><span class="tag">建议记录 · ${esc(sg.intent || "自由")} · ${sg.created_at.slice(5,16).replace("T"," ")}</span>
+      ${sg.her_message ? `<p>她说：${esc(sg.her_message)}</p>` : ""}
+      ${sg.analysis ? `<p>🔍 ${esc(sg.analysis)}</p>` : ""}
+      ${(sg.options || []).map((o,i) =>
+        `<p>${i === sg.chosen_index ? "✅ " : ""}<span class="tag">${esc(o.tag)}</span> ${esc(o.text)}</p>`).join("")}
+    </div>`).join("");
+  $("admRecords").innerHTML = msgs +
+    (sugs ? '<b style="display:block;margin:12px 0 4px">建议记录（✅为用户选用的）</b>' + sugs : "");
+};
+/*dailing-admin-swipe-back-20261225 逐级返回：窗口记录→窗口列表→用户列表→首页，不跳层*/
+function admBackOne(instant){ /*dailing-back-level-20261225 所有返回逐级：记录→窗口→列表→首页 dailing-ios-nav-20261225 每层pop过渡，右滑拖完传instant不重复动画*/
+  if(admLayer === 2 && curEmail){ admWindows(curEmail, {nav: instant === true ? "none" : "pop"}); return; }
+  if(admLayer >= 1){
+    const apply = () => {
+      admLayer = 0; $("admRecordsCard").classList.add("hide");
+      $("usersTitle").textContent = admListTitle || "用户列表";
+      const inner = $("usersView").querySelector(".usersInner"); if(inner) inner.scrollTop = 0;
+    };
+    if(instant === true) apply();
+    else DLNav.popWithin($("usersView").querySelector(".usersInner"), apply);
+    return;
+  }
+  closeUsers();
+}
+$("backWins").onclick = admBackOne;
+
+$("admSet").onclick = async () => {
+  const email = $("admEmail").value.trim();
+  if(!email){
+    $("admMsg").innerHTML = '<span class="err">先填用户邮箱</span>';
+    return;
+  }
+  const {data,error} = await sb.rpc("admin_set_membership",{
+    p_email: email,
+    p_tier: $("admTier").value,
+    p_days: parseInt($("admDays").value) || 30
+  });
+  $("admMsg").innerHTML = error
+    ? `<span class="err">${esc(error.message)}</span>`
+    : `<span class="ok">已开通：${esc(data.email)} ${tierName(data.tier)} 到期 ${data.expires_at ? data.expires_at.slice(0,10) : "-"}</span>`;
+  if(!error) loadAdmin();
+};
+
+$("loginBtn").onclick = async () => {
+  const {error} = await sb.auth.signInWithPassword({
+    email: $("email").value.trim(),
+    password: $("password").value
+  });
+  if(error){
+    $("authMsg").innerHTML = '<span class="err">登录失败：邮箱或密码不对</span>';
+    return;
+  }
+  passwordRecoveryMode=false; /*dailing-admin-forgot-20261225 正常登录成功清重置标记*/
+  try{sessionStorage.removeItem("dailing_admin_password_recovery");}catch(e){}
+  $("resetPanel").classList.add("hide");
+  try{localStorage.setItem("dailing_email",$("email").value.trim());}catch(e){}
+  enterAdmin();
+};
+$("password").addEventListener("keydown", e => { if(e.key === "Enter") $("loginBtn").click(); });
+
+async function logout(){ passwordRecoveryMode=false;adminEntered=false; /*dailing-admin-forgot-20261225 主动退出才清登录*/
+  try{sessionStorage.removeItem("dailing_admin_password_recovery");}catch(e){}
+  await sb.auth.signOut(); location.reload(); }
+$("logoutBtn").onclick = logout;
+$("deniedLogout").onclick = logout;
+
+try{const savedEmail=localStorage.getItem("dailing_email"); /*dailing-admin-forgot-20261225 记住邮箱；没存过就预填管理员邮箱*/
+  $("email").value=savedEmail||"794972875@qq.com";}catch(e){$("email").value="794972875@qq.com";}
+
+/*dailing-admin-forgot-20261225 后台忘记密码全套（与达令用户端/心恋后台同款）：
+   1) 登录区点「忘记密码」→ resetPasswordForEmail 发重置邮件，redirectTo 回达令后台地址
+      （Auth 白名单 https://dailing.pages.dev/** 已覆盖 /admin.html，邮件保持英文版）；
+   2) 邮件链接回跳带 type=recovery → 不直接进后台，先显示设置新密码面板；
+   3) updateUser 设新密码 → 清掉地址栏回跳参数 → 直接进后台（仍验管理员身份）。
+   不在页面/日志里写任何密码值。*/
+const DAILING_ADMIN_RESET_REDIRECT="https://dailing.pages.dev/admin.html"; /*dailing-admin-forgot-20261225*/
+let recoverySessionReady=false,recoverySessionPromise=null,recoverySessionError=null;
+function showResetPanel(msg,focus){ /*dailing-admin-forgot-20261225*/
+  passwordRecoveryMode=true;
+  try{sessionStorage.setItem("dailing_admin_password_recovery","1");}catch(e){}
+  $("authLoading").classList.add("hide");$("denied").classList.add("hide");
+  $("auth").classList.remove("hide");$("main").classList.add("hide");
+  $("resetPanel").classList.remove("hide");
+  if(msg)$("resetMsg").innerHTML=msg;
+  if(focus){try{$("newPassword").focus();}catch(e){}}
+}
+function resetErrorText(error){ /*dailing-admin-forgot-20261225 真实错误分类*/
+  const code=String(error?.code||error?.error_code||"").toLowerCase();
+  const msg=String(error?.message||error?.msg||error||"");
+  const hay=(code+" "+msg).toLowerCase();
+  if(/same_password|different from the old|same as.*old/.test(hay))
+    return "新密码和旧密码一样，服务端不让改。你刚才输的这个就是原密码，可以直接用它登录；想换密码就输一个和原来不同的。";
+  if(/weak_password|password.*weak|at least|too short|known to be weak/.test(hay))
+    return "这个密码太弱或太短，换一个至少6位、别太常见的密码再试。";
+  if(/reauthentication|nonce/.test(hay))
+    return "需要重新确认身份。填好管理员邮箱，点上面「忘记密码」再发一封新的，点新链接马上设。";
+  if(/rate|too many/.test(hay))
+    return "操作太频繁了，等一分钟再点一次。";
+  if(/session.*missing|auth session|jwt|refresh token|token.*expired|otp.*expired|invalid.*token|not authenticated|unauthorized/.test(hay))
+    return "这个重置链接的登录状态没接上或已失效。填好管理员邮箱，点上面「忘记密码」再发一封新的，点新链接马上设，不要刷新旧页面。";
+  if(/fetch|network|load failed/.test(hay))
+    return "网络没通，检查网络后再点一次，密码还没改。";
+  return "设置失败："+(msg||"未知错误")+(code?"（"+code+"）":"")+"。密码还没改，可以再试一次。";
+}
+async function ensureRecoverySession(){ /*dailing-admin-forgot-20261225 手动建会话并等它就绪*/
+  if(recoverySessionReady)return true;
+  if(recoverySessionPromise)return recoverySessionPromise;
+  recoverySessionPromise=(async()=>{
+    const p=recoveryUrlParams;
+    try{
+      if(p.error||p.error_code)throw {code:p.error_code||p.error,message:p.error_description||p.error||"otp_expired"};
+      let result=null;
+      if(p.access_token&&p.refresh_token){
+        /* 回跳 token 优先，盖掉浏览器里可能残留的旧账号会话，避免改错账号 */
+        result=await sb.auth.setSession({access_token:p.access_token,refresh_token:p.refresh_token});
+      }else if(p.code){
+        result=await sb.auth.exchangeCodeForSession(p.code);
+      }else if(p.token_hash&&p.type){
+        result=await sb.auth.verifyOtp({token_hash:p.token_hash,type:p.type});
+      }
+      if(result?.error)throw result.error;
+      if(result?.data?.session||result?.data?.user){
+        recoverySessionReady=true;recoverySessionError=null;
+        try{history.replaceState(null,"",location.pathname);}catch(e){} /* 会话建好后清掉地址栏 token */
+        return true;
+      }
+      /* 无回跳凭据时（刷新后靠 sessionStorage 标记回来）才用已保存的会话；
+         带了残缺 token 时不拿旧会话凑数，避免改错账号，走直连兜底或重发 */
+      if(p.access_token||p.code||p.token_hash)
+        throw {code:"session_missing",message:"Auth session missing"};
+      const {data,error}=await sb.auth.getSession();
+      if(error)throw error;
+      if(data?.session){recoverySessionReady=true;recoverySessionError=null;return true;}
+      throw {code:"session_missing",message:"Auth session missing"};
+    }catch(e){
+      recoverySessionReady=false;recoverySessionError=e;return false;
+    }finally{recoverySessionPromise=null;}
+  })();
+  return recoverySessionPromise;
+}
+/*dailing-admin-forgot-20261225 回跳初始化：先显示面板并禁用按钮，
+   手动建会话成功才说「链接有效」并启用；失败按真实原因提示。*/
+const urlSessionPromise=(async()=>{
+  const p=recoveryUrlParams;
+  const hasUrlCredential=!!(p.access_token||p.code||p.token_hash);
+  if(!passwordRecoveryMode&&!hasUrlCredential)return false;
+  if(passwordRecoveryMode){
+    showResetPanel('<span class="ok">正在确认重置链接…</span>');
+    const btn=$("resetPasswordBtn");btn.disabled=true;btn.textContent="正在确认链接…";
+    const ok=await ensureRecoverySession();
+    btn.disabled=false;btn.textContent="设置新密码";
+    if(ok)showResetPanel('<span class="ok">链接有效，设个新密码吧。新密码要和旧密码不一样。</span>',true);
+    else if(p.access_token&&!p.refresh_token)
+      showResetPanel('<span class="ok">链接已收到，输好新密码点「设置新密码」就行。</span>',true);
+    else showResetPanel('<span class="err">'+esc(resetErrorText(recoverySessionError))+'</span>');
+    return ok;
+  }
+  return ensureRecoverySession();
+})();
+sb.auth.onAuthStateChange((event,session)=>{ /*dailing-admin-forgot-20261225*/
+  if(event==="PASSWORD_RECOVERY"&&session){
+    recoverySessionReady=true;recoverySessionError=null;
+    showResetPanel('<span class="ok">链接有效，设个新密码吧。新密码要和旧密码不一样。</span>');
+    return;
+  }
+  /* 登录保持兜底：初始会话/登录/刷新 token 到达时自动进后台，
+     打开页面那一刻 getSession 还没就绪也不会停在登录框装退出 */
+  if(!passwordRecoveryMode&&session&&(event==="INITIAL_SESSION"||event==="SIGNED_IN"||event==="TOKEN_REFRESHED")
+     &&$("main").classList.contains("hide")&&$("denied").classList.contains("hide"))enterAdmin();
+});
+$("forgotBtn").onclick=async()=>{ /*dailing-admin-forgot-20261225*/
+  const email=$("email").value.trim();
+  if(!email||!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){
+    $("authMsg").innerHTML='<span class="err">先在上面填好管理员邮箱，再点忘记密码。</span>';
+    try{$("email").focus();}catch(e){}return;}
+  const btn=$("forgotBtn");btn.disabled=true;btn.textContent="正在发邮件…";
+  try{
+    const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:DAILING_ADMIN_RESET_REDIRECT});
+    if(error&&/rate|too many|seconds/i.test(error.message||"")){
+      $("authMsg").innerHTML='<span class="err">发得太频繁了，等一分钟再点一次。</span>';
+    }else{
+      /* 不管邮箱有没有注册都这样提示，不暴露账号是否存在 */
+      $("authMsg").innerHTML='<span class="ok">重置邮件已发到 '+esc(email)+'，去邮箱点链接回来设新密码。没看到就看看垃圾箱，链接一段时间后会过期，过期了再点一次这里重发。邮件是英文的，点里面的链接就行。</span>';
+    }
+  }catch(e){
+    $("authMsg").innerHTML='<span class="err">发送失败，检查网络后再点一次。</span>';
+  }finally{btn.disabled=false;btn.textContent="忘记密码？发重置邮件到我的邮箱";}
+};
+$("resetPasswordBtn").onclick=async()=>{ /*dailing-admin-forgot-20261225 等会话就绪再 updateUser*/
+  const p1=$("newPassword").value,p2=$("newPassword2").value;
+  if(!p1||p1.length<6){$("resetMsg").innerHTML='<span class="err">新密码至少6位。</span>';return;}
+  if(p1!==p2){$("resetMsg").innerHTML='<span class="err">两次输入的新密码不一样，再输一遍。</span>';return;}
+  const btn=$("resetPasswordBtn");btn.disabled=true;btn.textContent="正在设置…";
+  try{
+    const sessionOk=await ensureRecoverySession();
+    let data=null,error=null;
+    if(sessionOk){
+      ({data,error}=await sb.auth.updateUser({password:p1}));
+    }
+    if((!sessionOk||error)&&recoveryUrlParams.access_token
+       &&(!error||/session|jwt|token|unauthorized|not authenticated/i.test(
+          String(error.code||"")+" "+String(error.message||"")))){
+      /* 兜底：邮箱内置浏览器可能存不住会话/回跳只剩 access_token，
+         直接拿回跳 token 调 Auth 改密，不依赖本地存储 */
+      const resp=await fetch(SUPABASE_URL+"/auth/v1/user",{method:"PUT",
+        headers:{"apikey":SUPABASE_ANON_KEY,
+          "Authorization":"Bearer "+recoveryUrlParams.access_token,
+          "Content-Type":"application/json"},
+        body:JSON.stringify({password:p1})});
+      const body=await resp.json().catch(()=>({}));
+      if(resp.ok){data={user:body};error=null;}
+      else error={code:body.error_code||body.code||resp.status,
+        message:body.msg||body.message||body.error||"设置失败"};
+    }
+    if(error||!data){
+      $("resetMsg").innerHTML='<span class="err">'+esc(resetErrorText(error||recoverySessionError))+'</span>';
+      return;
+    }
+    $("newPassword").value="";$("newPassword2").value="";
+    passwordRecoveryMode=false;recoverySessionReady=false;
+    try{sessionStorage.removeItem("dailing_admin_password_recovery");}catch(e){}
+    delete recoveryUrlParams.access_token;delete recoveryUrlParams.refresh_token;
+    try{history.replaceState(null,"",location.pathname);}catch(e){} /* 清掉回跳参数 */
+    $("resetPanel").classList.add("hide");
+    $("authMsg").innerHTML='<span class="ok">新密码设置好了，记住它、存到备忘录，下次用新密码登录。</span>';
+    const {data:sess}=await sb.auth.getSession();
+    if(sess?.session)enterAdmin();
+    else $("authMsg").innerHTML='<span class="ok">新密码设置好了。填管理员邮箱和新密码，点「登录」进后台，记住它、存到备忘录。</span>';
+  }catch(e){
+    $("resetMsg").innerHTML='<span class="err">'+esc(resetErrorText(e))+'</span>';
+  }finally{btn.disabled=false;btn.textContent="设置新密码";}
+};
+
+/*dailing-admin-forgot-20261225 登录保持恢复：先等回跳会话，recovery 时不直接进后台；
+   本地存过会话却一时读不到（iOS 桌面图标冷启动/网络抖动）时多重试几次并主动刷新，
+   确认真的没有会话才显示登录框，不再一打开就装自动退出。*/
+async function restoreAdminSession(){
+  await urlSessionPromise;
+  if(passwordRecoveryMode)return;
+  let hasStored=false;
+  try{hasStored=Object.keys(localStorage).some(k=>/^sb-.*-auth-token$/.test(k)&&localStorage.getItem(k));}catch(e){}
+  const tries=hasStored?4:1;
+  for(let i=0;i<tries;i++){
+    try{
+      let {data,error}=await sb.auth.getSession();
+      if((error||!data?.session)&&hasStored&&i===1){
+        const r=await sb.auth.refreshSession().catch(()=>null);
+        if(r?.data?.session)data=r.data;
+      }
+      if(data?.session){enterAdmin();return;}
+    }catch(e){}
+    if(i<tries-1)await new Promise(r=>setTimeout(r,700*(i+1)));
+  }
+  if(!adminEntered&&!passwordRecoveryMode){
+    $("authLoading").classList.add("hide");$("auth").classList.remove("hide");
+  }
+}
+restoreAdminSession();
+/*dailing-admin-forgot-20261225 回前台/页面恢复时若还停在登录框，再试一次恢复会话*/
+document.addEventListener("visibilitychange",()=>{
+  if(!document.hidden&&!adminEntered&&!passwordRecoveryMode&&!$("auth").classList.contains("hide"))restoreAdminSession();
+});
+window.addEventListener("pageshow",e=>{
+  if(e.persisted&&!adminEntered&&!passwordRecoveryMode)restoreAdminSession();
+});
+
+// dailing-admin-users-entry-20261225 用户列表子页：顶部入口点开，返回/右滑回首页
+let usersClosedAt=0;
+/*dailing-admin-stats-click-20261225 统计胶囊点进对应列表：总用户=全部、付费=只付费、今日=今日用过按次数排、累计=生成过按总数排*/
+function setUsersViewMode(mode){
+  usersViewMode = mode || "all";
+  const paidN = users.filter(u => u.effective_tier !== "free").length;
+  const regN = users.filter(isTodayReg).length; /*dailing-admin-today-reg-20261225*/
+  const todayN = users.reduce((s,u) => s + (u.today_used || 0), 0);
+  const todayUsers = users.filter(u => (u.today_used || 0) > 0).length;
+  const allN = users.reduce((s,u) => s + (u.total_suggestions || 0), 0);
+  const allUsers = users.filter(u => (u.total_suggestions || 0) > 0).length;
+  const conf = {
+    all:   ["用户列表", "全部用户", "共 " + users.length + " 人 · 付费 " + paidN + " 人，点用户展开看记录"],
+    paid:  ["付费用户", "付费用户", "共 " + paidN + " 人付费，点用户展开看记录"],
+    reg:   ["今日注册", "今日注册", "今天新注册 " + regN + " 人，按注册时间从新到旧排，点用户展开看注册时间"], /*dailing-admin-today-reg-20261225*/
+    today: ["今日用量", "今日用量", "今天共生成 " + todayN + " 次 · " + todayUsers + " 人用过，按今日次数从多到少排"],
+    total: ["累计建议", "累计建议", "累计共生成 " + allN + " 次 · " + allUsers + " 人生成过，按累计次数从多到少排"]
+  }[usersViewMode] || ["用户列表", "全部用户", ""];
+  if(admLayer===0)$("usersTitle").textContent = conf[0]; /*dailing-back-level-20261225 刷新不抢记录页标题*/
+  $("usersListTitle").textContent = conf[1];
+  $("usersListSub").textContent = conf[2];
+  renderUsers();
+}
+function openUsers(mode){if(Date.now()-usersClosedAt<500)return;admLayer=0;$("admRecordsCard").classList.add("hide");setUsersViewMode(mode || "all"); /*dailing-admin-swipe-back-20261225*/
+  const v=$("usersView");document.body.classList.add("usersOpen");const inner=v.querySelector(".usersInner");if(inner)inner.scrollTop=0;DLNav.push(v,DLNav.adminUnder());} /*dailing-ios-nav-20261225 用户列表push滑入，首页左移变暗*/
+function closeUsersCleanup(){document.body.classList.remove("usersOpen");} /*dailing-ios-nav-20261225*/
+function closeUsers(){const v=$("usersView");if(v.classList.contains("hide"))return;admLayer=0;usersClosedAt=Date.now();DLNav.pop(v,DLNav.adminUnder(),closeUsersCleanup);} /*dailing-ios-nav-20261225 用户列表pop滑出回首页*/
+$("usersEntry").onclick=()=>openUsers("all");
+document.querySelectorAll("[data-stat-view]").forEach(el=>{ /*dailing-admin-stats-click-20261225*/
+  el.onclick=()=>openUsers(el.dataset.statView);
+  el.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();openUsers(el.dataset.statView);}};
+});
+$("usersBack").onclick=admBackOne; /*dailing-admin-swipe-back-20261225 顶栏返回也逐级*/
+/*dailing-ios-nav-20261225 用户列表右滑已并入统一过渡引擎*/
+
+const PAY_NAMES={standard:"标准版 ¥99",pro:"专业版 ¥199"};
+const PAY_STATUS={pending:"待开通",approved:"已开通",rejected:"已驳回"};
+async function loadPayRequests(){
+  const {data,error}=await sb.rpc("admin_list_payment_requests");
+  if(error){$("payList").innerHTML='<span class="err">'+esc(error.message)+'</span>';return;}
+  const pending=(data||[]).filter(r=>r.status==="pending").length;
+  $("payBadge").textContent=pending?pending+" 条待开通":"";
+  $("payBadge").classList.toggle("hide",!pending);
+  window._dlPending=pending;dlAdminTitle();
+  if(!data.length){$("payList").innerHTML='<span class="sub">暂无申请</span>';return;}
+  const proofUrls={};
+  await Promise.all(data.filter(r=>r.proof_path).map(async r=>{
+    const {data:sd}=await sb.storage.from("payment-proofs").createSignedUrl(r.proof_path,3600);
+    if(sd)proofUrls[r.id]=sd.signedUrl;}));
+  $("payList").innerHTML=data.map(r=>`<div class="row payRow" style="align-items:center">
+    ${proofUrls[r.id]?`<a href="${esc(proofUrls[r.id])}" target="_blank" rel="noopener" style="flex:0 0 auto"><img src="${esc(proofUrls[r.id])}" alt="付款截图" style="width:54px;height:54px;object-fit:cover;border-radius:10px"></a>`:'<span class="sub" style="flex:0 0 auto">无截图</span>'}
+    <span style="flex:1"><b>${esc(r.email)}</b><br><span class="sub">${PAY_NAMES[r.item]||r.item} · 应付 ¥${r.amount_yuan} · ${fmtTime(r.created_at)} · ${PAY_STATUS[r.status]||r.status}${r.status==="rejected"&&r.reject_reason?`<br><span class="err">驳回原因：${esc(r.reject_reason)}</span>`:""}</span></span>
+    ${r.status==="pending"?`<button class="small" data-pay-ok="${r.id}" style="flex:0 0 auto">一键开通</button>
+    <button class="ghost small" data-pay-no="${r.id}" style="flex:0 0 auto">驳回</button>`:""}
+  </div>`).join("");
+  const handle=async(id,approve)=>{
+    let reason=null;
+    if(approve){if(!confirm("确认已核对到账，开通这一条？"))return;}
+    else{
+      reason=prompt("驳回原因（用户端会看到，如：没查到到账 / 金额不对 / 截图看不清）：","");
+      if(reason===null)return;
+      reason=reason.trim();
+      if(!reason){$("payMsg").innerHTML='<span class="err">驳回要填原因，用户才知道为什么</span>';return;}
+    }
+    const {data,error}=await sb.rpc("admin_handle_payment_request",{p_id:id,p_approve:approve,p_reason:reason});
+    $("payMsg").innerHTML=error?'<span class="err">'+esc(error.message)+'</span>'
+      :`<span class="ok">${approve?"已开通":"已驳回"}：${esc(data.email)} ${PAY_NAMES[data.item]||data.item}${!approve&&data.reject_reason?"，原因："+esc(data.reject_reason):""}</span>`;
+    dlPushNotify({kind:"payment_result",request_id:id});loadPayRequests();loadAdmin();}; /*dailing-support-20261224 开通/驳回推送用户*/
+  document.querySelectorAll("[data-pay-ok]").forEach(b=>b.onclick=()=>handle(b.dataset.payOk,true));
+  document.querySelectorAll("[data-pay-no]").forEach(b=>b.onclick=()=>handle(b.dataset.payNo,false));
+}
+$("payRefresh").onclick=loadPayRequests;
+
+/*dailing-udid-confirm-20261226 待确认UDID列表+确认/驳回（确认只是放行状态，导入签名仍手动）*/
+const UDID_STATUS={pending:"⏳ 待确认",approved:"✅ 已确认",rejected:"❌ 已驳回"};
+async function loadUdidRequests(){
+  const {data,error}=await sb.rpc("admin_list_udid_requests");
+  if(error){$("udidList").innerHTML='<span class="err">'+esc(error.message)+'</span>';return;}
+  const pending=(data||[]).filter(r=>r.status==="pending").length;
+  $("udidBadge").textContent=pending?pending+" 条待确认":"";
+  $("udidBadge").classList.toggle("hide",!pending);
+  window._dlUdidPending=pending;dlAdminTitle();
+  if(!data||!data.length){$("udidList").innerHTML='<span class="sub">暂无 UDID 申请，用户在会员页获取 UDID 上传后会出现在这里。</span>';return;}
+  $("udidList").innerHTML=data.map(r=>`<div class="userRow" style="margin:6px 0">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+      <b style="word-break:break-all">${esc(r.user_email||"（未登录用户）")}</b>
+      <span class="badge${r.status==="pending"?"":" free"}" style="flex:0 0 auto">${UDID_STATUS[r.status]||r.status}</span>
+    </div>
+    <div class="sub">${esc([r.device_name,r.product,r.version?"iOS "+r.version:""].filter(Boolean).join(" · ")||"设备信息未知")} · 上传 ${fmtTime(r.received_at||r.created_at)}${r.reviewed_at?" · 处理 "+fmtTime(r.reviewed_at):""}${r.status==="rejected"&&r.reject_reason?`<br><span class="err">驳回原因：${esc(r.reject_reason)}</span>`:""}</div>
+    <div style="font-family:ui-monospace,Menlo,monospace;font-size:12.5px;word-break:break-all;margin:6px 0">${esc(r.udid)}</div>
+    <div class="row" style="justify-content:flex-end;gap:8px">
+      <button class="ghost small" data-udid-copy="${esc(r.udid)}" style="flex:0 0 auto">复制 UDID</button>
+      ${r.status!=="approved"?`<button class="small" data-udid-ok="${esc(r.token)}" style="flex:0 0 auto">${r.status==="rejected"?"重新确认":"确认"}</button>`:""}
+      ${r.status!=="rejected"?`<button class="ghost small" data-udid-no="${esc(r.token)}" style="flex:0 0 auto">驳回</button>`:""}
+    </div>
+  </div>`).join("");
+  document.querySelectorAll("[data-udid-copy]").forEach(b=>b.onclick=async()=>{
+    try{await navigator.clipboard.writeText(b.dataset.udidCopy);b.textContent="✓ 已复制";}
+    catch(e){b.textContent="复制失败，长按上面 UDID 复制";}
+    setTimeout(()=>{b.textContent="复制 UDID";},1800);});
+  const handle=async(token,approve)=>{
+    let reason=null;
+    if(approve){
+      if(!confirm("确认这个 UDID？\n确认后用户端「安装键盘」悬浮就能点进安装页。\n请把这个 UDID 导入签名后再让用户安装（确认前不会自动导入）。"))return;
+    }else{
+      reason=prompt("驳回原因（用户端会看到，可不填）：","");
+      if(reason===null)return;
+      reason=reason.trim()||null;
+    }
+    const {data,error}=await sb.rpc("admin_handle_udid_request",{p_token:token,p_approve:approve,p_reason:reason});
+    $("udidMsg").innerHTML=error?'<span class="err">'+esc(error.message)+'</span>'
+      :`<span class="ok">${approve?"✅ 已确认，用户端安装键盘悬浮已可点，记得把 UDID 导入签名":"已驳回，用户端悬浮会提示已驳回"}：${esc(data.user_email||data.udid)}</span>`;
+    loadUdidRequests();};
+  document.querySelectorAll("[data-udid-ok]").forEach(b=>b.onclick=()=>handle(b.dataset.udidOk,true));
+  document.querySelectorAll("[data-udid-no]").forEach(b=>b.onclick=()=>handle(b.dataset.udidNo,false));
+}
+$("udidRefresh").onclick=loadUdidRequests;
+
+// dailing-support-20261224 后台客服+未读提醒+推送（达令专属 dl_ 表/dl-push，不动心恋）
+const DL_VAPID_PUBLIC_KEY="BLoTuP4UBFctILBT61w31kxQ8u3mYsP2DlPLyJU5s0ySI8vcED50Uc3L3sFtsWX4j6UPZQxJQlqfPqPAfTSuTEg";
+function dlPushNotify(body){try{sb.functions.invoke("dl-push",{body}).catch(()=>{});}catch(e){}}
+function dlAdminTitle(){const p=window._dlPending||0,u=window._dlSupUnread||0,k=window._dlUdidPending||0; /*dailing-udid-confirm-20261226 标题带待确认UDID数*/
+  document.title=(p||u||k)?`(${p+u+k}) 达令管理后台${p?" · 待开通"+p:""}${k?" · 待确认UDID"+k:""}${u?" · 客服未读"+u:""}`:"达令代聊助手 · 管理后台";}
+let supUser=null,supTimer=null,supClosedAt=0; /*dailing-admin-support-page-20261225*/
+async function loadSupportThreads(){
+  const{data,error}=await sb.rpc("dl_admin_support_threads");
+  if(error){$("supList").innerHTML='<span class="err">'+esc(error.message)+'</span>';return;}
+  const unread=(data||[]).reduce((a,t)=>a+(t.unread||0),0);
+  window._dlSupUnread=unread;dlAdminTitle();
+  /*dailing-admin-support-badge-20261225 入口+列表标题数字角标*/
+  $("supBadge").textContent=unread>99?"99+":unread;
+  $("supBadge").classList.toggle("hide",!unread);
+  $("supListBadge").textContent=unread>99?"99+":unread;
+  $("supListBadge").classList.toggle("hide",!unread);
+  /*dailing-admin-support-list-20261225 入口副标题*/
+  $("supEntrySub").textContent=(data||[]).length?("共 "+data.length+" 个会话"+(unread?" · "+unread+" 条未读":"")+"，点开看"):"暂无客服消息，点开看";
+  $("supList").innerHTML=(data||[]).map(t=>`<div class="userRow supThread" data-sup="${t.user_id}" data-email="${esc(t.email)}">
+    <b>${esc(t.email)}</b>${t.unread?` <span class="supNumBadge">${t.unread>99?"99+":t.unread}</span>`:""}<!--dailing-admin-support-badge-20261225-->
+    <div class="sub">${esc((t.last_body||"").slice(0,60))} · ${fmtTime(t.last_at)}</div></div>`).join("")
+    ||'<span class="sub">暂无客服消息</span>';
+  document.querySelectorAll("[data-sup]").forEach(el=>el.onclick=()=>openSupportThread(el.dataset.sup,el.dataset.email));} /*dailing-admin-support-tap-20261225*/
+async function loadSupportThread(){if(!supUser)return;
+  const box=$("supMsgs"),nearBottom=box.scrollHeight-box.scrollTop-box.clientHeight<120;
+  const{data,error}=await sb.rpc("dl_admin_support_thread",{p_user_id:supUser});if(error||!supUser)return;
+  /*dailing-admin-support-page-20261225 气泡贴合内容+时间在气泡外*/
+  box.innerHTML=(data||[]).map(m=>`<div class="supRow ${m.from_admin?"me":"her"}"><div class="msg ${m.from_admin?"me":"her"}">${esc(m.body)}</div><div class="supTime">${m.from_admin?"客服":"用户"} · ${fmtTime(m.created_at)}</div></div>`).join("")
+   ||'<div class="sub">暂无消息</div>';
+  if(nearBottom)box.scrollTop=box.scrollHeight;
+  loadSupportThreads();}
+function openSupportThread(uid,email){ /*dailing-ios-nav-20261225 点会话push滑入聊天，列表左移变暗留在下面*/
+  if(Date.now()-supClosedAt<700)return; /*dailing-admin-support-page-20261225 防右滑松手残留点击重开*/
+  supUser=uid;const lv=$("supListView");lv.classList.remove("hide");document.body.classList.add("supListOpen");
+  const v=$("supView");document.body.classList.add("supOpen");
+  $("supThreadTitle").textContent="客服对话 · "+email;$("supMsgs").innerHTML="加载中…";$("supMsg").innerHTML="";
+  loadSupportThread().then(()=>{const b=$("supMsgs");b.scrollTop=b.scrollHeight;});
+  clearInterval(supTimer);supTimer=setInterval(loadSupportThread,8000);
+  DLNav.push(v,[lv]);}
+function closeSupportCleanup(){document.body.classList.remove("supOpen");loadSupportThreads();} /*dailing-ios-nav-20261225*/
+function closeSupportThread(){ /*dailing-ios-nav-20261225 聊天pop滑出回会话列表*/
+  const v=$("supView");if(v.classList.contains("hide"))return;
+  const lv=$("supListView");lv.classList.remove("hide");document.body.classList.add("supListOpen"); /*dailing-back-level-20261225 聊天只回列表*/
+  supClosedAt=Date.now();supUser=null;clearInterval(supTimer);
+  DLNav.pop(v,[lv],closeSupportCleanup);}
+$("supBack").onclick=closeSupportThread;
+/*dailing-admin-support-list-20261225 会话列表页：入口点开，返回/中间右滑回首页；聊天右滑回列表*/
+let supListClosedAt=0;
+function openSupportList(){if(Date.now()-supListClosedAt<700)return;const v=$("supListView"); /*dailing-ios-nav-20261225 客服列表push滑入，首页左移变暗*/
+  document.body.classList.add("supListOpen");const inner=v.querySelector(".usersInner");if(inner)inner.scrollTop=0;loadSupportThreads();DLNav.push(v,DLNav.adminUnder());}
+function closeSupportListCleanup(){document.body.classList.remove("supListOpen");} /*dailing-ios-nav-20261225*/
+function closeSupportList(){if(!$("supView").classList.contains("hide")){closeSupportThread();return;} /*dailing-back-level-20261225 先退聊天再退列表*/
+  const v=$("supListView");if(v.classList.contains("hide"))return;
+  supListClosedAt=Date.now();DLNav.pop(v,DLNav.adminUnder(),closeSupportListCleanup);} /*dailing-ios-nav-20261225 客服列表pop滑出回首页*/
+$("supEntry").onclick=openSupportList;
+$("supListBack").onclick=closeSupportList;
+/*dailing-ios-nav-20261225 后台全部返回统一中间右滑：客服聊天→列表→首页、用户记录→窗口→列表→首页；跟随手指、过半完成、没过半弹回，输入框/按钮/悬浮不起手*/
+DLNav.dragInit(function(){
+  if(!$("supView").classList.contains("hide"))return{prepare:function(){
+    var lv=$("supListView");lv.classList.remove("hide");document.body.classList.add("supListOpen");
+    return{top:$("supView"),under:[lv],
+      commit:function(){supClosedAt=Date.now();supUser=null;clearInterval(supTimer);closeSupportCleanup();},bounce:function(){}};
+  }};
+  if(!$("supListView").classList.contains("hide"))return{prepare:function(){
+    return{top:$("supListView"),under:DLNav.adminUnder(),
+      commit:function(){supListClosedAt=Date.now();closeSupportListCleanup();},bounce:function(){}};
+  }};
+  if(!$("usersView").classList.contains("hide")){
+    if(admLayer>0)return{prepare:function(){
+      var inner=$("usersView").querySelector(".usersInner");
+      var layer=admLayer;
+      var clone=DLNav.makeClone(inner,function(c){
+        var cards=c.querySelectorAll(".card"),recCard=cards[cards.length-1];
+        var headT=c.querySelector(".usersHead b");
+        if(layer===1){
+          if(recCard)recCard.classList.add("hide");
+          if(headT)headT.textContent=admListTitle||"用户列表";
+          c.dataset.dlScroll="0";
+        }else{
+          if(headT)headT.textContent="聊天记录";
+          if(recCard){
+            var rowB=recCard.querySelector(".row b");if(rowB)rowB.textContent="聊天记录 · "+(curEmail||"");
+            var btn=recCard.querySelector(".row button");if(btn)btn.textContent="← 返回列表";
+            var rec=recCard.children[1];
+            if(rec)rec.innerHTML=(window._dlWinCache&&window._dlWinCache.email===curEmail)?window._dlWinCache.html:"加载中…";
+          }
+          c.dataset.dlScroll=String(Math.max(0,$("admRecordsCard").offsetTop-70));
+        }
+      },1);
+      inner.classList.add("dlNavWithinTop");
+      return{top:inner,under:[clone],
+        commit:function(){inner.classList.remove("hide","dlNavWithinTop");clone.remove();admBackOne(true);},
+        bounce:function(){inner.classList.remove("dlNavWithinTop");clone.remove();}};
+    }};
+    return{prepare:function(){
+      return{top:$("usersView"),under:DLNav.adminUnder(),
+        commit:function(){admLayer=0;usersClosedAt=Date.now();closeUsersCleanup();},bounce:function(){}};
+    }};
+  }
+  return null;
+});
+$("supRefresh").onclick=loadSupportThreads;
+async function sendSupportReply(){if(!supUser)return;const v=$("supInput").value.trim();if(!v)return;
+  $("supSend").disabled=true;
+  const{error}=await sb.rpc("dl_admin_support_reply",{p_user_id:supUser,p_body:v});
+  $("supSend").disabled=false;
+  if(error){$("supMsg").innerHTML='<span class="err">'+esc(error.message)+'</span>';return;}
+  $("supInput").value="";$("supMsg").innerHTML='<span class="ok">已回复</span>';
+  dlPushNotify({kind:"support",user_id:supUser});loadSupportThread();}
+$("supSend").onclick=sendSupportReply;
+$("supInput").addEventListener("keydown",e=>{if(e.key==="Enter")sendSupportReply();});
+function dlUrlB64ToUint8(b64){const pad="=".repeat((4-b64.length%4)%4);const raw=atob((b64+pad).replace(/-/g,"+").replace(/_/g,"/"));const arr=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)arr[i]=raw.charCodeAt(i);return arr;}
+function dlBufToB64(buf){const bytes=new Uint8Array(buf);let bin="";bytes.forEach(b=>bin+=String.fromCharCode(b));return btoa(bin).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");}
+async function dlAdminPushReg(){if(!("serviceWorker" in navigator)||!("PushManager" in window)||!("Notification" in window))return null;
+  try{return await navigator.serviceWorker.register("sw.js",{scope:"./admin.html"});}catch(e){return navigator.serviceWorker.register("sw.js");}}
+async function refreshAdminPushBtn(){const btn=$("adminPushBtn"),msg=$("adminPushMsg");if(!btn)return;
+  if(!("serviceWorker" in navigator)||!("PushManager" in window)||!("Notification" in window)){
+    btn.disabled=true;btn.textContent="此浏览器不支持推送";msg.innerHTML='<span class="sub">iPhone 请先把后台添加到桌面，再从桌面图标打开开启。</span>';return;}
+  try{const reg=await dlAdminPushReg();const sub=await reg.pushManager.getSubscription();
+    if(sub&&Notification.permission==="granted"){btn.textContent="关闭客服通知";$("adminPushTestBtn").classList.remove("hide");
+      msg.innerHTML='<span class="ok">客服通知已开启，用户发客服/待开通会推到这台手机。</span>';}
+    else{btn.textContent="开启客服通知";$("adminPushTestBtn").classList.add("hide");
+      if(Notification.permission==="denied")msg.innerHTML='<span class="err">通知被拒绝了，去手机设置里允许达令通知再回来。</span>';}
+  }catch(e){msg.innerHTML='<span class="err">推送初始化失败，刷新再试。</span>';}}
+$("adminPushBtn").onclick=async()=>{const msg=$("adminPushMsg");$("adminPushBtn").disabled=true;
+  try{const reg=await dlAdminPushReg();if(!reg)throw new Error("不支持");
+    const sub0=await reg.pushManager.getSubscription();
+    if(sub0){await sb.rpc("dl_push_unsubscribe",{p_endpoint:sub0.endpoint});await sub0.unsubscribe();msg.textContent="客服通知已关闭。";}
+    else{const perm=await Notification.requestPermission();
+      if(perm!=="granted")msg.innerHTML='<span class="err">没允许通知，开启不了。去手机设置里允许后再试。</span>';
+      else{const sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:dlUrlB64ToUint8(DL_VAPID_PUBLIC_KEY)});
+        const{error}=await sb.rpc("dl_push_subscribe",{p_endpoint:sub.endpoint,p_p256dh:dlBufToB64(sub.getKey("p256dh")),p_auth:dlBufToB64(sub.getKey("auth")),p_ua:navigator.userAgent});
+        if(error)throw error;msg.innerHTML='<span class="ok">客服通知已开启，用户发客服/待开通会推到这台手机。</span>';}}
+  }catch(e){msg.innerHTML='<span class="err">开启失败：'+esc(e.message||e)+'</span>';}
+  $("adminPushBtn").disabled=false;refreshAdminPushBtn();};
+$("adminPushTestBtn").onclick=async()=>{const msg=$("adminPushMsg");msg.textContent="测试推送发送中…";
+  const{data,error}=await sb.functions.invoke("dl-push",{body:{kind:"test"}});
+  msg.innerHTML=error?'<span class="err">发送失败，刷新再试。</span>':'<span class="ok">已发送 '+(data&&data.sent||0)+' 条，看手机通知栏。</span>';};
+/*dailing-support-fix-20261225 回前台立刻刷新客服*/
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!$('main').classList.contains('hide')){loadSupportThreads();loadPayRequests();}});
+window.addEventListener('focus',()=>{if(!$('main').classList.contains('hide'))loadSupportThreads();});
+window.addEventListener('pageshow',()=>{if(!$('main').classList.contains('hide'))loadSupportThreads();});
+</script>
+<script>/*dailing-fullscreen-one-exit-20261225 全屏高度校准，键盘弹出不缩*/
+(function(){function setH(){try{var vv=window.visualViewport;if(vv&&window.innerHeight-vv.height>80)return;var h=window.innerHeight;var standalone=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone;if(standalone&&screen&&screen.height){var sh=(innerWidth>innerHeight)?Math.min(screen.width,screen.height):Math.max(screen.width,screen.height);if(sh>h)h=sh;}document.documentElement.style.setProperty('--app-h',h+'px');}catch(e){}}
+setH();[50,200,600,1200].forEach(function(t){setTimeout(setH,t)});addEventListener('resize',setH);addEventListener('orientationchange',function(){setTimeout(setH,200)});addEventListener('pageshow',setH);if(window.visualViewport)visualViewport.addEventListener('resize',setH);})();
+</script>
+<style>/*drag-float-20261225 刷新/客服悬浮按住拖动*/#adminRefreshFloat{touch-action:none!important;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;cursor:grab}#adminRefreshFloat.dragFloatMoving{cursor:grabbing!important;transition:none!important;opacity:.92}</style>
+<script>/*drag-float-20261225 按住拖动、松手停住、记住位置、轻点原功能*/
+(function(){
+var ids=['adminRefreshFloat'];
+function clamp(v,min,max){return Math.max(min,Math.min(max,v));}
+function viewport(){return {w:document.documentElement.clientWidth||innerWidth,h:innerHeight};}
+function place(el,x,y,save){
+ var vp=viewport(),w=el.offsetWidth||52,h=el.offsetHeight||52;
+ x=clamp(x,4,Math.max(4,vp.w-w-4));y=clamp(y,4,Math.max(4,vp.h-h-4));
+ el.style.left=x+'px';el.style.top=y+'px';el.style.right='auto';el.style.bottom='auto';el.style.margin='0';
+ if(save){try{localStorage.setItem(el.dataset.dragFloatKey,JSON.stringify({x:x,y:y}));}catch(e){}}
+ return {x:x,y:y};
+}
+ids.forEach(function(id){
+ var el=document.getElementById(id);if(!el)return;
+ var key='drag-float-20261225:'+location.pathname+':'+id;el.dataset.dragFloatKey=key;
+ var saved=null;try{saved=JSON.parse(localStorage.getItem(key)||'null');}catch(e){}
+ if(saved&&isFinite(saved.x)&&isFinite(saved.y))place(el,saved.x,saved.y,false);
+ var start=null,dragging=false,suppressClickUntil=0,clamping=false;
+ function reclamp(){
+   if(clamping||!el.style.left||el.classList.contains('hide')||getComputedStyle(el).display==='none')return;
+   var x=parseFloat(el.style.left),y=parseFloat(el.style.top);if(!isFinite(x)||!isFinite(y))return;
+   var vp=viewport(),w=el.offsetWidth||52,h=el.offsetHeight||52;
+   var nx=clamp(x,4,Math.max(4,vp.w-w-4)),ny=clamp(y,4,Math.max(4,vp.h-h-4));
+   if(Math.abs(nx-x)<.5&&Math.abs(ny-y)<.5)return;
+   clamping=true;place(el,nx,ny,true);clamping=false;
+ }
+ if(window.MutationObserver)new MutationObserver(reclamp).observe(el,{attributes:true,attributeFilter:['class','style']});
+ addEventListener('resize',reclamp);addEventListener('orientationchange',function(){setTimeout(reclamp,250);});
+ el.addEventListener('contextmenu',function(e){e.preventDefault();});
+ el.addEventListener('dragstart',function(e){e.preventDefault();});
+ el.addEventListener('pointerdown',function(e){
+   if(e.button!==undefined&&e.button!==0)return;
+   var r=el.getBoundingClientRect();
+   start={id:e.pointerId,x:e.clientX,y:e.clientY,left:r.left,top:r.top};
+   dragging=false;
+   try{el.setPointerCapture(e.pointerId);}catch(err){}
+   e.stopPropagation();
+ });
+ el.addEventListener('pointermove',function(e){
+   if(!start||e.pointerId!==start.id)return;
+   var dx=e.clientX-start.x,dy=e.clientY-start.y;
+   if(!dragging&&Math.hypot(dx,dy)<=7)return;
+   dragging=true;el.classList.add('dragFloatMoving');
+   place(el,start.left+dx,start.top+dy,false);
+   e.preventDefault();e.stopPropagation();
+ });
+ function finish(e){
+   if(!start||e.pointerId!==start.id)return;
+   if(dragging){
+     var r=el.getBoundingClientRect();place(el,r.left,r.top,true);
+     suppressClickUntil=Date.now()+700;
+     e.preventDefault();e.stopPropagation();
+   }
+   el.classList.remove('dragFloatMoving');start=null;dragging=false;
+ }
+ el.addEventListener('pointerup',finish);
+ el.addEventListener('pointercancel',finish);
+ addEventListener('click',function(e){
+   if(Date.now()<suppressClickUntil&&(e.target===el||el.contains(e.target))){e.preventDefault();e.stopImmediatePropagation();suppressClickUntil=0;}
+ },true);
+});
+})();
+</script>
+
+<style>/*dailing-refresh-work-20261225 后台刷新可见反馈同用户页*/
+#adminRefreshFloat.refreshing{opacity:.85}
+#dlRefreshToast{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top));transform:translate(-50%,-16px);z-index:4000;
+ padding:9px 18px;border-radius:999px;font-size:13px;font-weight:600;color:#c2185b;pointer-events:none;opacity:0;transition:opacity .25s,transform .25s;
+ background:linear-gradient(145deg,rgba(255,255,255,.82),rgba(255,255,255,.55));-webkit-backdrop-filter:blur(24px) saturate(190%);backdrop-filter:blur(24px) saturate(190%);
+ border:1px solid rgba(255,255,255,.9);box-shadow:0 10px 28px rgba(190,90,140,.25)}
+#dlRefreshToast.show{opacity:1;transform:translate(-50%,0)}
+#dlRefreshToast.err{color:#d32f2f}
+</style>
+<script>/*dailing-refresh-work-20261225 后台悬浮刷新：点下转圈+刷新中提示，完成提示已刷新时间，失败提示重试*/
+(function(){
+ var b=document.getElementById("adminRefreshFloat");if(!b)return;
+ var toast=document.createElement("div");toast.id="dlRefreshToast";document.body.appendChild(toast);
+ var hideTimer=null,busy=false;
+ function show(msg,isErr,ms){toast.textContent=msg;toast.classList.toggle("err",!!isErr);toast.classList.add("show");
+   clearTimeout(hideTimer);if(ms)hideTimer=setTimeout(function(){toast.classList.remove("show");},ms);}
+ b.onclick=async function(){
+   if(busy)return;busy=true;var t0=Date.now();
+   b.classList.add("spinning","refreshing");show("↻ 刷新中…",false,0);
+   var res=await Promise.allSettled([loadAdmin(),loadPayRequests(),loadSupportThreads(),loadUdidRequests()]); /*dailing-udid-confirm-20261226*/
+   try{refreshAdminPushBtn();}catch(e){}
+   await new Promise(function(r){setTimeout(r,Math.max(0,700-(Date.now()-t0)));});
+   b.classList.remove("spinning","refreshing");busy=false;
+   if(res.some(function(r){return r.status==="rejected";}))show("刷新失败，检查网络再点一次",true,2600);
+   else{var d=new Date(),p=function(n){return String(n).padStart(2,"0");};
+     show("✓ 已刷新 "+p(d.getHours())+":"+p(d.getMinutes())+":"+p(d.getSeconds()),false,1800);}
+ };
+})();
+</script>
+<style>/*dailing-admin-stats-click-20261225 统计胶囊可点*/
+.statClick{cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .12s ease}
+.statClick:active{transform:scale(.96)}
+.statClick:focus-visible{outline:2px solid rgba(255,77,126,.55);outline-offset:2px}
+</style>
+<style>/*dailing-admin-capsule-20261225 后台全部胶囊圆角，背景不能直角：外层列表卡去背景，只留一行行胶囊*/
+.topbar,.card{border-radius:36px!important;overflow:hidden}
+#supEntry,#usersEntry{overflow:visible}
+#usersView .card,#supListView .card{background:transparent!important;border:0!important;box-shadow:none!important;
+ -webkit-backdrop-filter:none!important;backdrop-filter:none!important;padding:0!important;overflow:visible}
+.usersInner,.supRow,.row,.stats{background:transparent!important;border:0!important;box-shadow:none!important}
+#usersEntry,#supEntry,.usersHead,.supHead,.stat,.userRow,.payRow,.win,.opt,.supThread,
+input,select,button,.btn,.badge,.chip,.delBtn,#adminRefreshFloat,#dlRefreshToast{border-radius:999px!important}
+.msg,#supMsgs .msg{border-radius:999px!important}
+textarea{border-radius:28px!important}
+.histOpt,.histSug{border-radius:36px!important}
+.tablewrap{background:transparent!important;border:0!important;box-shadow:none!important;
+ -webkit-backdrop-filter:none!important;backdrop-filter:none!important;padding:0!important;overflow:visible}
+td,th{background:linear-gradient(145deg,rgba(255,255,255,.58),rgba(255,255,255,.34))!important}
+td:first-child,th:first-child{border-radius:999px 0 0 999px!important}
+td:last-child,th:last-child{border-radius:0 999px 999px 0!important}
+td:only-child,th:only-child{border-radius:999px!important}
+img,.payRow img{border-radius:22px!important}
+.ueIcon{border-radius:50%!important}
+.supNumBadge{border-radius:999px!important}
+</style><!--dailing-admin-capsule-20261225-->
+<style>/*dailing-admin-search-capsule-20261225 用户列表搜索框胶囊圆角，外层无直角背景*/
+#usersView{border-radius:32px 32px 0 0}
+#usersView .usersInner,#usersView .card,#usersView .tablewrap,#admUsers{
+ background:transparent!important;border:0!important;box-shadow:none!important;
+ -webkit-backdrop-filter:none!important;backdrop-filter:none!important;overflow:visible!important}
+#usersView .card{padding:0!important;margin:0!important}
+#usersView .tablewrap{padding:0!important}
+#search{display:block;width:100%;height:44px!important;min-height:44px!important;box-sizing:border-box;
+ padding:0 18px!important;margin:8px 0 10px!important;border-radius:999px!important;
+ -webkit-appearance:none;appearance:none;outline:none;font-size:15px!important;color:#222;
+ background:linear-gradient(145deg,rgba(255,255,255,.68),rgba(255,255,255,.38))!important;
+ -webkit-backdrop-filter:blur(24px) saturate(190%)!important;backdrop-filter:blur(24px) saturate(190%)!important;
+ border:1px solid rgba(255,255,255,.9)!important;
+ box-shadow:0 10px 26px rgba(165,85,155,.16),inset 0 1px 0 rgba(255,255,255,.98)!important}
+#search:focus{border-color:rgba(255,77,126,.55)!important;box-shadow:0 0 0 3px rgba(255,77,126,.16),0 10px 26px rgba(165,85,155,.16)!important}
+#search::placeholder{color:#999}
+#admUsers .userRow{border-radius:32px!important}
+</style><!--dailing-admin-search-capsule-20261225-->
+<style>/*dailing-admin-record-fit-20261225 后台聊天记录气泡太高→贴合内容：高度随文字，内边距收紧，时间贴文字下方*/
+#admRecords{display:block}
+#admRecords .msg{display:block;width:fit-content;max-width:82%;height:auto!important;min-height:0!important;
+ padding:8px 14px!important;margin:6px 0!important;border-radius:22px!important;
+ font-size:14px;line-height:1.4;white-space:normal;word-break:break-word}
+#admRecords .msg.her{margin-right:auto!important;margin-left:0!important}
+#admRecords .msg.me{margin-left:auto!important;margin-right:0!important}
+#admRecords .msgText{display:block;white-space:pre-wrap;word-break:break-word}
+#admRecords .msgTime{margin:2px 0 0!important;padding:0!important;font-size:10px!important;line-height:1.3!important;color:#999}
+#admRecords .opt{height:auto!important;min-height:0!important;padding:10px 14px!important;margin:6px 0!important;border-radius:22px!important}
+#admRecords .opt p{margin:4px 0!important;line-height:1.45}
+#admRecords .win{height:auto!important;min-height:0!important;padding:9px 14px!important;margin:6px 0!important;border-radius:22px!important}
+</style><!--dailing-admin-record-fit-20261225-->
+<style>/*dailing-admin-header-show-20261225 子页顶栏常显：锚定真实视口，顶栏吸顶，首页顶栏不盖子页*/
+#usersView,#supListView{top:0!important;bottom:0!important;left:0!important;right:0!important;height:auto!important;max-height:100dvh!important;z-index:600!important;display:flex!important;flex-direction:column!important;overflow:hidden!important}
+#usersView.hide,#supListView.hide{display:none!important}
+#usersView .usersInner,#supListView .usersInner{flex:1 1 auto!important;min-height:0!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding-top:calc(8px + env(safe-area-inset-top))!important}
+#usersView .usersHead,#supListView .usersHead{position:sticky!important;top:0!important;z-index:20!important;flex:0 0 auto!important;margin:0 0 8px!important}
+body.usersOpen .topbar,body.supListOpen .topbar,body.supOpen .topbar{display:none!important}
+</style><!--dailing-admin-header-show-20261225-->
+<style>/*dailing-admin-record-right-20261225 看记录按钮放右边*/
+#admUsers .recordBtnRow{display:flex!important;justify-content:flex-end!important;margin-top:6px!important}
+#admUsers .recordBtn{margin-left:auto!important}
+</style><!--dailing-admin-record-right-20261225-->
+<style>/*dailing-admin-status-gradient-20261225 状态栏不要白色：html/body/子页都铺同一渐变，渐变透到状态栏连成一片*/
+html{background:radial-gradient(420px 320px at 12% 0%,rgba(255,120,170,.38),transparent 65%),radial-gradient(460px 360px at 88% 8%,rgba(150,120,255,.32),transparent 65%),linear-gradient(160deg,#ffeef4 0%,#f3eaff 45%,#e6f4ff 100%)!important}
+body{background:radial-gradient(420px 320px at 12% 0%,rgba(255,120,170,.38),transparent 65%),radial-gradient(460px 360px at 88% 8%,rgba(150,120,255,.32),transparent 65%),radial-gradient(520px 420px at 50% 96%,rgba(90,190,255,.30),transparent 65%),linear-gradient(160deg,#ffeef4 0%,#f3eaff 45%,#e6f4ff 100%)!important;background-attachment:fixed!important}
+#usersView,#supListView,#supView{background:radial-gradient(420px 320px at 12% 0%,rgba(255,120,170,.38),transparent 65%),radial-gradient(460px 360px at 88% 8%,rgba(150,120,255,.32),transparent 65%),linear-gradient(160deg,#ffeef4 0%,#f3eaff 45%,#e6f4ff 100%)!important}
+</style><!--dailing-admin-status-gradient-20261225-->
+<style>/*dailing-admin-swipe-back-20261225 层级：首页<用户/客服列表600<刷新悬浮650<客服聊天700，右滑逐级露出上一层*/
+#adminRefreshFloat{z-index:650!important}
+#supView{z-index:700!important}
+</style><!--dailing-admin-swipe-back-20261225-->
+<style>/*dailing-admin-support-tap-20261225 点会话直接进聊天：聊天层级最高，列表不再盖住*/
+#supView{z-index:900!important}
+#supListView{z-index:600!important}
+.supThread{touch-action:pan-y;-webkit-tap-highlight-color:transparent;cursor:pointer}
+</style><!--dailing-admin-support-tap-20261225-->
+<style>/*dailing-admin-no-jump-20261225 返回主页不跳：子页打开时首页顶栏不再display:none（旧版滑出后顶栏弹回把首页内容顶下去跳一下），顶栏保留占位被子页盖住，返回滑出时自然露出，首页布局/滚动位置全程不动*/
+body.usersOpen .topbar,body.supListOpen .topbar,body.supOpen .topbar{display:block!important;pointer-events:none!important}
+html,body,#main{overflow-anchor:none!important}
+#usersView,#supListView,#supView{backface-visibility:hidden;-webkit-backface-visibility:hidden;transform:translateZ(0)}
+</style><!--dailing-admin-no-jump-20261225-->
+<style>/*dailing-admin-status2-20261225 Safari状态栏白色再修：旧theme #ffeef4太淡近白，Safari单色取色发白；改顶边同色#edcde5，html/body底色同色垫渐变下，状态栏与顶边融合。桌面PWA仍black-translucent真渐变透上去*/
+:root{color-scheme:light}
+html,body{background-color:#edcde5!important}
+</style><!--dailing-admin-status2-20261225-->
+
+<style>/*dailing-announcement-20261225 后台发送公告：入口小胶囊+子页写标题内容一键推送，苹果式push/pop+中间右滑跟手返回*/
+.annEntryBtn{display:inline-flex;align-items:center;gap:6px;padding:9px 18px;border-radius:999px!important;font-size:13.5px;font-weight:700;color:#c2185b;cursor:pointer;
+ background:linear-gradient(145deg,rgba(255,255,255,.78),rgba(255,255,255,.46))!important;-webkit-backdrop-filter:blur(24px) saturate(190%);backdrop-filter:blur(24px) saturate(190%);
+ border:1px solid rgba(255,255,255,.92)!important;box-shadow:0 10px 28px rgba(190,90,140,.18)}
+.annEntryBtn:active{transform:scale(.96)}
+#annAdminView{position:fixed;top:0;left:0;right:0;bottom:0;height:auto;max-height:100dvh;overflow:hidden;z-index:700;
+ display:flex;flex-direction:column;touch-action:pan-y;will-change:transform;
+ padding:calc(10px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom));
+ background:radial-gradient(420px 320px at 12% 0%,rgba(255,120,170,.38),transparent 65%),radial-gradient(460px 360px at 88% 8%,rgba(150,120,255,.32),transparent 65%),linear-gradient(160deg,#ffeef4 0%,#f3eaff 45%,#e6f4ff 100%)}
+#annAdminView.hide{display:none!important}
+.annAdminHead{flex:0 0 auto;display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:999px;
+ background:linear-gradient(145deg,rgba(255,255,255,.74),rgba(255,255,255,.44));-webkit-backdrop-filter:blur(24px) saturate(190%);backdrop-filter:blur(24px) saturate(190%);
+ border:1px solid rgba(255,255,255,.9);box-shadow:0 8px 24px rgba(190,90,140,.16)}
+.annAdminHead b{flex:1;min-width:0;font-size:16px}
+#annAdminBody{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:12px 2px 6px}
+.annAdminCard{padding:16px 18px;border-radius:32px;margin-bottom:12px;
+ background:linear-gradient(145deg,rgba(255,255,255,.78),rgba(255,255,255,.46));-webkit-backdrop-filter:blur(24px) saturate(190%);backdrop-filter:blur(24px) saturate(190%);
+ border:1px solid rgba(255,255,255,.92);box-shadow:0 12px 32px rgba(190,90,140,.16)}
+.annAdminCard input,.annAdminCard textarea{width:100%;box-sizing:border-box}
+#annBodyInput{min-height:130px;resize:vertical}
+#annSendBtn{width:100%;min-height:48px;border-radius:999px!important;font-size:16px;font-weight:700}
+#annSendBtn:disabled{opacity:.55}
+.annHistItem{padding:12px 16px;border-radius:26px;margin-bottom:10px;
+ background:linear-gradient(145deg,rgba(255,255,255,.74),rgba(255,255,255,.44));-webkit-backdrop-filter:blur(24px) saturate(190%);backdrop-filter:blur(24px) saturate(190%);
+ border:1px solid rgba(255,255,255,.9);box-shadow:0 10px 28px rgba(190,90,140,.13)}
+.annHistItem .annHT{font-size:14.5px;font-weight:700;color:#222}
+.annHistItem .annHB{margin-top:3px;font-size:13px;line-height:1.55;color:#555;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.annHistItem .annHM{margin-top:6px;font-size:11px;color:#aaa;display:flex;align-items:center;gap:8px}
+.annHistItem .annHM button{margin-left:auto}
+</style>
+<script>/*dailing-announcement-20261225 后台发送公告：写标题+内容，一键发布并推送所有开启通知的用户，用户端横幅/列表同步显示*/
+(function(){
+ var view=document.createElement("div");view.id="annAdminView";view.className="hide";
+ view.innerHTML='<div class="annAdminHead"><button class="ghost small" id="annAdminBack" style="flex:0 0 auto">← 返回</button><b>📢 发送公告</b></div>'
+  +'<div id="annAdminBody"><div class="annAdminCard">'
+  +'<div class="sub" style="margin-bottom:8px">发布后会推送给所有开启通知的用户，没开通知的用户打开达令也能在公告里看到。</div>'
+  +'<input id="annTitleInput" maxlength="80" placeholder="公告标题，如：新功能上线">'
+  +'<textarea id="annBodyInput" maxlength="2000" placeholder="公告内容…"></textarea>'
+  +'<button type="button" id="annSendBtn">一键发送公告</button><div id="annSendMsg" style="margin-top:8px"></div>'
+  +'</div><div class="annAdminCard"><b>已发公告</b><div id="annHist" style="margin-top:10px"><div class="sub">加载中…</div></div></div></div>';
+ document.body.appendChild(view);
+ function $(id){return document.getElementById(id);}
+ var lastAnnId=null;
+ async function loadHist(){
+  var box=$("annHist");
+  try{
+   var r=await sb.rpc("dl_admin_announcements_list");
+   if(r.error){box.innerHTML='<div class="sub">加载失败，刷新再试。</div>';return;}
+   var rows=r.data||[];
+   if(!rows.length){box.innerHTML='<div class="sub">还没有发过公告。</div>';return;}
+   box.innerHTML=rows.map(function(a){
+    return '<div class="annHistItem"><div class="annHT">'+esc(a.title)+'</div><div class="annHB">'+esc(a.body)+'</div>'
+     +'<div class="annHM"><span>'+fmtTime(a.created_at)+' · 已推送 '+(a.push_sent||0)+'/'+(a.push_total||0)+' 台设备</span>'
+     +'<button type="button" class="ghost small annDelBtn" data-ann-id="'+a.id+'">删除</button></div></div>';
+   }).join("");
+   box.querySelectorAll(".annDelBtn").forEach(function(btn){btn.onclick=async function(){
+    if(!confirm("删掉这条公告？用户端就看不到了。"))return;
+    btn.disabled=true;
+    var r2=await sb.rpc("dl_admin_announcement_delete",{p_id:btn.dataset.annId});
+    if(r2.error){btn.disabled=false;alert("删除失败："+r2.error.message);return;}
+    loadHist();
+   };});
+  }catch(e){box.innerHTML='<div class="sub">加载失败，刷新再试。</div>';}
+ }
+ async function pushAnn(id){
+  var r=await sb.functions.invoke("dl-push",{body:{kind:"announcement",announcement_id:id}});
+  if(r.error)throw r.error;
+  return r.data||{};
+ }
+ $("annSendBtn").onclick=async function(){
+  var title=$("annTitleInput").value.trim(),body=$("annBodyInput").value.trim(),msg=$("annSendMsg"),btn=$("annSendBtn");
+  if(!title){msg.innerHTML='<span class="err">先写标题。</span>';return;}
+  if(!body){msg.innerHTML='<span class="err">先写内容。</span>';return;}
+  if(!confirm("确定发送这条公告？会推送给所有开启通知的用户。"))return;
+  btn.disabled=true;msg.textContent="发送中…";
+  try{
+   var r=await sb.rpc("dl_admin_announcement_create",{p_title:title,p_body:body});
+   if(r.error)throw r.error;
+   lastAnnId=r.data&&r.data.id;
+   $("annTitleInput").value="";$("annBodyInput").value="";
+   try{
+    var d=await pushAnn(lastAnnId);
+    msg.innerHTML='<span class="ok">公告已发布，已推送 '+(d.sent||0)+'/'+(d.total||0)+' 台开启通知的设备。没开通知的用户打开达令也能看到。</span>';
+   }catch(e2){
+    msg.innerHTML='<span class="err">公告已发布，但推送没发出去。</span> <button type="button" class="ghost small" id="annRetryPush">重试推送</button>';
+    $("annRetryPush").onclick=async function(){
+     this.disabled=true;
+     try{var d2=await pushAnn(lastAnnId);
+      msg.innerHTML='<span class="ok">推送成功，已推 '+(d2.sent||0)+'/'+(d2.total||0)+' 台设备。</span>';loadHist();
+     }catch(e3){this.disabled=false;msg.insertAdjacentHTML("beforeend",'<div class="err">还是没推成，检查网络再试。</div>');}
+    };
+   }
+   loadHist();
+  }catch(e){
+   msg.innerHTML='<span class="err">发送失败：'+esc(e.message||e)+'</span>';
+  }
+  btn.disabled=false;
+ };
+ function openAnn(){loadHist();DLNav.push(view,DLNav.adminUnder());}
+ var entry=document.getElementById("annEntry");if(entry)entry.onclick=openAnn;
+ $("annAdminBack").onclick=function(){if(view.classList.contains("hide"))return;DLNav.pop(view,DLNav.adminUnder());};
+ DLNav.dragInit(function(){
+  if(!view.classList.contains("hide"))return{prepare:function(){
+   return{top:view,under:DLNav.adminUnder(),commit:function(){},bounce:function(){}};}};
+  return null;
+ });
+})();
+</script>
+<a href="https://dailing.pages.dev/agent.html" style="position:fixed;left:14px;bottom:86px;z-index:9999;background:rgba(255,255,255,.94);color:#8e0e3f;font-weight:700;border-radius:999px;padding:10px 16px;text-decoration:none;box-shadow:0 6px 20px rgba(0,0,0,.15);font-size:14px">🤝 代理后台 ›</a></body></html>
