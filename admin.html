@@ -383,6 +383,12 @@ body{min-height:0!important}
     <div id="payList">加载中…</div><div id="payMsg"></div>
   </div>
 
+  <!--dailing-udid-confirm-20261226 待确认UDID：jin确认前不导入签名/不生成签名包，确认后用户端安装键盘悬浮才可点-->
+  <div class="card" id="udidCard"><b>待确认 UDID（装键盘）</b> <span class="badge hide" id="udidBadge"></span> <button class="ghost small" id="udidRefresh">刷新</button>
+    <div class="sub" style="margin:4px 0 8px">用户上传 UDID 后先在这里确认。<b>你确认前不会导入签名、不会生成签名包</b>，用户端「安装键盘」悬浮点只会提示等待确认；你点确认后，用户悬浮才能点进安装页，你再把这个 UDID 导入签名。</div>
+    <div id="udidList">加载中…</div><div id="udidMsg"></div>
+  </div>
+
 
   <!--dailing-admin-support-list-20261225 客服消息入口，点进会话列表 dailing-admin-support-badge-20261225-->
   <div class="card" id="supEntry" role="button" aria-label="打开客服消息列表">
@@ -659,7 +665,7 @@ async function enterAdmin(){
   $("main").classList.remove("hide");
   $("statusbar").textContent = data.email + " · 管理员";
   adminEntered=true; /*dailing-admin-forgot-20261225*/
-  loadAdmin(); loadPayRequests(); loadSupportThreads(); refreshAdminPushBtn(); if(!window._dlTimer)window._dlTimer=setInterval(()=>{loadPayRequests();loadSupportThreads();},5000); /*dailing-support-fix-20261225 5秒刷新*/
+  loadAdmin(); loadPayRequests(); loadSupportThreads(); loadUdidRequests(); refreshAdminPushBtn(); if(!window._dlTimer)window._dlTimer=setInterval(()=>{loadPayRequests();loadSupportThreads();loadUdidRequests();},5000); /*dailing-udid-confirm-20261226*/ /*dailing-support-fix-20261225 5秒刷新*/
   }finally{enteringAdmin=false;} /*dailing-admin-forgot-20261225*/
 }
 
@@ -718,7 +724,7 @@ $("refreshBtn").onclick = async () => { await loadAdmin(); };
 $("adminRefreshFloat").onclick = async () => {
   const b=$("adminRefreshFloat"); if(b.classList.contains("spinning"))return;
   b.classList.add("spinning");
-  try{ await Promise.allSettled([loadAdmin(),loadPayRequests(),loadSupportThreads()]); refreshAdminPushBtn(); }
+  try{ await Promise.allSettled([loadAdmin(),loadPayRequests(),loadSupportThreads(),loadUdidRequests()]); /*dailing-udid-confirm-20261226*/ refreshAdminPushBtn(); }
   finally{ setTimeout(()=>b.classList.remove("spinning"),500); }
 };
 $("updateBtn").onclick = () => { location.href = location.pathname + "?v=" + Date.now(); };
@@ -1109,11 +1115,56 @@ async function loadPayRequests(){
 }
 $("payRefresh").onclick=loadPayRequests;
 
+/*dailing-udid-confirm-20261226 待确认UDID列表+确认/驳回（确认只是放行状态，导入签名仍手动）*/
+const UDID_STATUS={pending:"⏳ 待确认",approved:"✅ 已确认",rejected:"❌ 已驳回"};
+async function loadUdidRequests(){
+  const {data,error}=await sb.rpc("admin_list_udid_requests");
+  if(error){$("udidList").innerHTML='<span class="err">'+esc(error.message)+'</span>';return;}
+  const pending=(data||[]).filter(r=>r.status==="pending").length;
+  $("udidBadge").textContent=pending?pending+" 条待确认":"";
+  $("udidBadge").classList.toggle("hide",!pending);
+  window._dlUdidPending=pending;dlAdminTitle();
+  if(!data||!data.length){$("udidList").innerHTML='<span class="sub">暂无 UDID 申请，用户在会员页获取 UDID 上传后会出现在这里。</span>';return;}
+  $("udidList").innerHTML=data.map(r=>`<div class="userRow" style="margin:6px 0">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+      <b style="word-break:break-all">${esc(r.user_email||"（未登录用户）")}</b>
+      <span class="badge${r.status==="pending"?"":" free"}" style="flex:0 0 auto">${UDID_STATUS[r.status]||r.status}</span>
+    </div>
+    <div class="sub">${esc([r.device_name,r.product,r.version?"iOS "+r.version:""].filter(Boolean).join(" · ")||"设备信息未知")} · 上传 ${fmtTime(r.received_at||r.created_at)}${r.reviewed_at?" · 处理 "+fmtTime(r.reviewed_at):""}${r.status==="rejected"&&r.reject_reason?`<br><span class="err">驳回原因：${esc(r.reject_reason)}</span>`:""}</div>
+    <div style="font-family:ui-monospace,Menlo,monospace;font-size:12.5px;word-break:break-all;margin:6px 0">${esc(r.udid)}</div>
+    <div class="row" style="justify-content:flex-end;gap:8px">
+      <button class="ghost small" data-udid-copy="${esc(r.udid)}" style="flex:0 0 auto">复制 UDID</button>
+      ${r.status!=="approved"?`<button class="small" data-udid-ok="${esc(r.token)}" style="flex:0 0 auto">${r.status==="rejected"?"重新确认":"确认"}</button>`:""}
+      ${r.status!=="rejected"?`<button class="ghost small" data-udid-no="${esc(r.token)}" style="flex:0 0 auto">驳回</button>`:""}
+    </div>
+  </div>`).join("");
+  document.querySelectorAll("[data-udid-copy]").forEach(b=>b.onclick=async()=>{
+    try{await navigator.clipboard.writeText(b.dataset.udidCopy);b.textContent="✓ 已复制";}
+    catch(e){b.textContent="复制失败，长按上面 UDID 复制";}
+    setTimeout(()=>{b.textContent="复制 UDID";},1800);});
+  const handle=async(token,approve)=>{
+    let reason=null;
+    if(approve){
+      if(!confirm("确认这个 UDID？\n确认后用户端「安装键盘」悬浮就能点进安装页。\n请把这个 UDID 导入签名后再让用户安装（确认前不会自动导入）。"))return;
+    }else{
+      reason=prompt("驳回原因（用户端会看到，可不填）：","");
+      if(reason===null)return;
+      reason=reason.trim()||null;
+    }
+    const {data,error}=await sb.rpc("admin_handle_udid_request",{p_token:token,p_approve:approve,p_reason:reason});
+    $("udidMsg").innerHTML=error?'<span class="err">'+esc(error.message)+'</span>'
+      :`<span class="ok">${approve?"✅ 已确认，用户端安装键盘悬浮已可点，记得把 UDID 导入签名":"已驳回，用户端悬浮会提示已驳回"}：${esc(data.user_email||data.udid)}</span>`;
+    loadUdidRequests();};
+  document.querySelectorAll("[data-udid-ok]").forEach(b=>b.onclick=()=>handle(b.dataset.udidOk,true));
+  document.querySelectorAll("[data-udid-no]").forEach(b=>b.onclick=()=>handle(b.dataset.udidNo,false));
+}
+$("udidRefresh").onclick=loadUdidRequests;
+
 // dailing-support-20261224 后台客服+未读提醒+推送（达令专属 dl_ 表/dl-push，不动心恋）
 const DL_VAPID_PUBLIC_KEY="BLoTuP4UBFctILBT61w31kxQ8u3mYsP2DlPLyJU5s0ySI8vcED50Uc3L3sFtsWX4j6UPZQxJQlqfPqPAfTSuTEg";
 function dlPushNotify(body){try{sb.functions.invoke("dl-push",{body}).catch(()=>{});}catch(e){}}
-function dlAdminTitle(){const p=window._dlPending||0,u=window._dlSupUnread||0;
-  document.title=(p||u)?`(${p+u}) 达令管理后台${p?" · 待开通"+p:""}${u?" · 客服未读"+u:""}`:"达令代聊助手 · 管理后台";}
+function dlAdminTitle(){const p=window._dlPending||0,u=window._dlSupUnread||0,k=window._dlUdidPending||0; /*dailing-udid-confirm-20261226 标题带待确认UDID数*/
+  document.title=(p||u||k)?`(${p+u+k}) 达令管理后台${p?" · 待开通"+p:""}${k?" · 待确认UDID"+k:""}${u?" · 客服未读"+u:""}`:"达令代聊助手 · 管理后台";}
 let supUser=null,supTimer=null,supClosedAt=0; /*dailing-admin-support-page-20261225*/
 async function loadSupportThreads(){
   const{data,error}=await sb.rpc("dl_admin_support_threads");
@@ -1340,7 +1391,7 @@ ids.forEach(function(id){
  b.onclick=async function(){
    if(busy)return;busy=true;var t0=Date.now();
    b.classList.add("spinning","refreshing");show("↻ 刷新中…",false,0);
-   var res=await Promise.allSettled([loadAdmin(),loadPayRequests(),loadSupportThreads()]);
+   var res=await Promise.allSettled([loadAdmin(),loadPayRequests(),loadSupportThreads(),loadUdidRequests()]); /*dailing-udid-confirm-20261226*/
    try{refreshAdminPushBtn();}catch(e){}
    await new Promise(function(r){setTimeout(r,Math.max(0,700-(Date.now()-t0)));});
    b.classList.remove("spinning","refreshing");busy=false;

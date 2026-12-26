@@ -347,6 +347,18 @@ body{min-height:0!important}
     <div class="card memberCard hide" id="payMineCard"><b>我的开通申请</b><div id="payMine" class="sub" style="margin-top:8px"></div></div>
     <div class="card memberCard"><b>消息推送</b><div class="sub">开启后客服回复、会员开通/驳回会推到手机通知栏，有声音提醒。iPhone 请先添加到桌面，再从桌面图标打开开启。</div>
       <div class="row"><button id="pushBtn" class="small">开启通知</button><button id="pushTestBtn" class="ghost small hide">发测试推送</button></div><div id="pushMsg" style="margin-top:6px"></div></div>
+    <!--dailing-udid-20261226 获取UDID：下载描述文件安装后自动跳回显示UDID可复制-->
+    <div class="card memberCard" id="udidCard"><b>📱 获取本机 UDID</b>
+      <div class="sub">装达令键盘需要先上传 UDID 等管理员确认。点下面按钮下载描述文件 → 去「设置」里安装 → 装好自动跳回这里，UDID 就上传了，右下悬浮会变成「安装键盘」。管理员确认后点悬浮就能进安装页；没确认前点悬浮会提示等待。装完可到 设置 → 通用 → VPN与设备管理 删掉描述文件，不影响使用。</div>
+      <div class="row"><button id="udidBtn" class="small">下载描述文件获取 UDID</button></div>
+      <div id="udidResult" class="hide" style="margin-top:8px">
+        <div class="sub" style="margin-bottom:2px">你的 UDID（点复制发给管理员）：</div>
+        <div id="udidValue" style="font-family:ui-monospace,Menlo,monospace;font-size:13px;word-break:break-all;background:rgba(255,255,255,.75);border:1px solid rgba(255,77,126,.35);border-radius:14px;padding:8px 12px;-webkit-user-select:all;user-select:all"></div>
+        <div id="udidInfo" class="sub" style="font-size:12px;margin-top:4px"></div>
+        <div class="row" style="margin-top:6px"><button id="udidCopyBtn" class="small">复制 UDID</button></div>
+      </div>
+      <div id="udidStatus" style="margin-top:6px"></div><div id="udidMsg" style="margin-top:6px"></div><!--dailing-udid-confirm-20261226 确认状态行-->
+    </div>
     <div class="card memberCard memberNote">开通方式：点档位扫码付款，上传付款截图提交申请，管理员核对到账后开通。截图只能证明你传了图，真假以到账为准。</div>
     <!--dailing-fullscreen-one-exit-20261225 退出只留会员页一处--><div class="logoutRow"><button class="ghost small" id="logoutBtn">退出登录</button></div>
   </section>
@@ -367,6 +379,7 @@ body{min-height:0!important}
 <!--dailing-support-20261224-->
 <button id="supportFab" class="hide" aria-label="客服">💬<span id="supportBadge" class="hide"></span></button><!--dailing-badge-zero-20261225-->
 <!--dailing-history-float-20261225 历史悬浮按钮：可拖，点进生成结果页看历史--><button id="historyFloat" class="hide" aria-label="历史记录"><span aria-hidden="true">🕘</span>历史</button>
+<!--dailing-udid-float-20261226 UDID悬浮常显：没获取点它去会员页获取，上传后变安装键盘待确认，jin确认后点进安装页--><button id="kbInstallFloat" class="hide" aria-label="获取 UDID / 安装键盘"><span aria-hidden="true">⌨️</span><span id="kbInstallLabel">获取 UDID</span><span id="kbInstallState">点我获取</span></button>
 <div id="supportView" class="hide">
   <div class="supHead"><button class="ghost small" id="supportBack" style="flex:0 0 auto">← 返回</button><b style="flex:1">达令客服</b><span class="sub">付款/开通问题都可以问</span></div>
   <div id="supportMsgs"><div class="sub">加载中…</div></div>
@@ -461,7 +474,7 @@ window.DLNav=(function(){
  function popWithin(c,apply,done){within(c,apply,done,-1);}
  function dragInit(pick){
   var st=null,suppressUntil=0;
-  function excluded(t){return t&&t.closest&&t.closest("input,textarea,select,[contenteditable],button,a,#tabs,#userRefreshFloat,#supportFab,#historyFloat,#adminRefreshFloat");}
+  function excluded(t){return t&&t.closest&&t.closest("input,textarea,select,[contenteditable],button,a,#tabs,#userRefreshFloat,#supportFab,#historyFloat,#kbInstallFloat,#adminRefreshFloat");}
   function begin(src,id,x,y,tgt){
    if(animating)return;
    if(st){if(st.src==="pointer"&&src==="touch"){st.src="touch";st.id=id;}return;}
@@ -724,7 +737,7 @@ function showAuth(){$("authLoading").classList.add("hide");$("auth").classList.r
 async function enterApp(){if(passwordRecoveryMode){showResetPanel();return;} /*dailing-forgot-password-20261225 recovery 时不直接进 App*/
   if(entered)return;entered=true;
   $("authLoading").classList.add("hide");$("auth").classList.add("hide");$("main").classList.remove("hide");
-  $("tabs").classList.remove("hide");$("supportFab").classList.remove("hide");$("userRefreshFloat").classList.remove("hide");refreshSupportUnread();setInterval(refreshSupportUnread,15000);await refreshStatus();loadWindows();}
+  $("tabs").classList.remove("hide");$("supportFab").classList.remove("hide");$("userRefreshFloat").classList.remove("hide");$("kbInstallFloat").classList.remove("hide"); /*dailing-udid-float-20261226 登录后UDID悬浮常显*/refreshSupportUnread();setInterval(refreshSupportUnread,15000);await refreshStatus();loadWindows();}
 $("loginBtn").onclick=async()=>{const {error}=await sb.auth.signInWithPassword(
   {email:$("email").value.trim(),password:$("password").value});
   if(error){$("authMsg").innerHTML='<span class="err">登录失败：邮箱或密码不对</span>';return;}
@@ -746,7 +759,7 @@ function showResetPanel(msg,focus){ /*dailing-forgot-password-20261225*/
   try{sessionStorage.setItem("dailing_password_recovery","1");}catch(e){}
   $("authLoading").classList.add("hide");$("auth").classList.remove("hide");
   $("main").classList.add("hide");$("tabs").classList.add("hide");
-  $("supportFab").classList.add("hide");$("userRefreshFloat").classList.add("hide");
+  $("supportFab").classList.add("hide");$("userRefreshFloat").classList.add("hide");$("kbInstallFloat").classList.add("hide"); /*dailing-udid-float-20261226*/
   $("resetPanel").classList.remove("hide");
   if(msg)$("resetMsg").innerHTML=msg;
   if(focus){try{$("newPassword").focus();}catch(e){}}
@@ -1045,10 +1058,10 @@ setH();[50,200,600,1200].forEach(function(t){setTimeout(setH,t)});addEventListen
 (function(){var c=document.getElementById("profileCard"),b=document.getElementById("profileToggle");if(!c||!b)return;
 b.onclick=function(){var open=c.classList.toggle("collapsed");b.textContent=open?"展开 ›":"收起 ⌄";};})();
 </script>
-<style>/*drag-float-20261225 刷新/客服悬浮按住拖动*/#userRefreshFloat,#supportFab,#historyFloat{touch-action:none!important;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;cursor:grab}#userRefreshFloat.dragFloatMoving,#supportFab.dragFloatMoving,#historyFloat.dragFloatMoving{cursor:grabbing!important;transition:none!important;opacity:.92}</style>
+<style>/*drag-float-20261225 刷新/客服悬浮按住拖动*/#userRefreshFloat,#supportFab,#historyFloat,#kbInstallFloat{touch-action:none!important;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;cursor:grab}#userRefreshFloat.dragFloatMoving,#supportFab.dragFloatMoving,#historyFloat.dragFloatMoving,#kbInstallFloat.dragFloatMoving{cursor:grabbing!important;transition:none!important;opacity:.92}</style>
 <script>/*drag-float-20261225 按住拖动、松手停住、记住位置、轻点原功能*/
 (function(){
-var ids=['userRefreshFloat', 'supportFab', 'historyFloat']; /*dailing-history-float-20261225 历史悬浮同刷新/客服可拖记住位置*/
+var ids=['userRefreshFloat', 'supportFab', 'historyFloat', 'kbInstallFloat']; /*dailing-udid-confirm-20261226 安装键盘悬浮同刷新/客服可拖记住位置*/ /*dailing-history-float-20261225 历史悬浮同刷新/客服可拖记住位置*/
 function clamp(v,min,max){return Math.max(min,Math.min(max,v));}
 function viewport(){return {w:document.documentElement.clientWidth||innerWidth,h:innerHeight};}
 function place(el,x,y,save){
@@ -1157,7 +1170,7 @@ html,body{height:min(var(--app-h),100dvh)!important;max-height:100dvh!important}
 body.kb-open{position:fixed!important;left:0!important;right:0!important;top:0!important;width:100%!important;height:var(--vvh)!important;max-height:var(--vvh)!important;overflow:hidden!important}
 body.kb-open .wrap{height:var(--vvh)!important;max-height:var(--vvh)!important;padding-top:calc(6px + env(safe-area-inset-top))!important;padding-bottom:8px!important;transform:translateY(var(--vvtop))}
 body.kb-open .wrap>h1{display:none!important}
-body.kb-open #tabs.tabs,body.kb-open #userRefreshFloat,body.kb-open #supportFab{display:none!important}
+body.kb-open #tabs.tabs,body.kb-open #userRefreshFloat,body.kb-open #supportFab,body.kb-open #kbInstallFloat{display:none!important}
 body.kb-open #tab-chat .profileCard,body.kb-open #tab-chat #history{display:none!important}
 body.kb-open #tab-chat .composeCard{flex:1 1 auto!important;min-height:0!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 body.kb-open #tab-chat #result{flex:0 1 auto!important;max-height:32%!important}
@@ -1525,6 +1538,186 @@ body{background:radial-gradient(420px 320px at 12% 0%,rgba(255,120,170,.38),tran
  loadAnnouncements();
  setInterval(loadAnnouncements,20000);
  var tries=0,t=setInterval(function(){tries++;if(loaded||tries>30){clearInterval(t);return;}loadAnnouncements();},1000);
+})();
+</script>
+
+<style>/*dailing-udid-20261226 UDID回跳弹窗：没登录也能看到并复制（装完描述文件跳回Safari可能没登录）*/
+#udidPop{position:fixed;inset:0;z-index:1200;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(60,20,45,.35);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+#udidPop.hide{display:none!important}
+#udidPop .udidPopCard{width:100%;max-width:380px;border-radius:28px;padding:18px;background:linear-gradient(145deg,rgba(255,255,255,.88),rgba(255,255,255,.62));-webkit-backdrop-filter:blur(26px) saturate(190%);backdrop-filter:blur(26px) saturate(190%);border:1px solid rgba(255,255,255,.95);box-shadow:0 18px 44px rgba(190,90,140,.28);text-align:center}
+#udidPop .udidPopVal{font-family:ui-monospace,Menlo,monospace;font-size:14px;word-break:break-all;background:rgba(255,255,255,.8);border:1px solid rgba(255,77,126,.4);border-radius:16px;padding:10px 12px;margin:10px 0;-webkit-user-select:all;user-select:all}
+#udidPop button{padding:9px 20px;font-size:14px}
+/*dailing-udid-confirm-20261226 安装键盘悬浮液态玻璃胶囊，默认在历史悬浮上方，可按住拖动*/
+#kbInstallFloat{position:fixed;right:calc(14px + env(safe-area-inset-right));bottom:calc(250px + env(safe-area-inset-bottom));z-index:1000;
+ display:flex;align-items:center;gap:5px;min-height:38px!important;padding:8px 14px!important;font-size:13px!important;font-weight:700;
+ border-radius:999px!important;color:#fff!important;
+ background:linear-gradient(145deg,rgba(255,77,126,.82),rgba(190,90,255,.72))!important;
+ -webkit-backdrop-filter:blur(26px) saturate(190%)!important;backdrop-filter:blur(26px) saturate(190%)!important;
+ border:1px solid rgba(255,255,255,.88)!important;box-shadow:0 10px 28px rgba(190,90,140,.32),inset 0 1px 0 rgba(255,255,255,.6)!important}
+#kbInstallFloat.hide{display:none!important}
+#kbInstallFloat #kbInstallState{font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;background:rgba(255,255,255,.32)}
+#kbInstallFloat.kbApproved{background:linear-gradient(145deg,rgba(20,180,110,.85),rgba(20,150,200,.75))!important}
+#kbInstallFloat.kbRejected{background:linear-gradient(145deg,rgba(150,150,160,.85),rgba(110,110,125,.78))!important}
+@media(max-height:560px){#kbInstallFloat{bottom:calc(228px + env(safe-area-inset-bottom))}}
+#udidToast{position:fixed;left:50%;transform:translateX(-50%) translateY(8px);bottom:calc(120px + env(safe-area-inset-bottom));z-index:1300;max-width:min(88vw,380px);
+ padding:11px 18px;border-radius:999px;font-size:13.5px;font-weight:600;color:#8e0e3f;text-align:center;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;
+ background:linear-gradient(145deg,rgba(255,255,255,.92),rgba(255,255,255,.72));-webkit-backdrop-filter:blur(26px) saturate(190%);backdrop-filter:blur(26px) saturate(190%);
+ border:1px solid rgba(255,255,255,.95);box-shadow:0 14px 36px rgba(190,90,140,.30)}
+#udidToast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+<script>/*dailing-udid-20261226 获取UDID：生成token下载描述文件，装好跳回#udid=显示+复制；回跳丢了用token轮询result兜底；UDID存本机，会员页常显
+ dailing-udid-confirm-20261226 jin定版：上传后待确认，出现「安装键盘」悬浮；未确认点悬浮提示等待，
+ jin确认(status=approved)后悬浮变绿可点进键盘安装页；状态靠result轮询同步(8秒+回前台)。*/
+(function(){
+ function $(id){return document.getElementById(id);}
+ var UDID_RE=/^([0-9A-Fa-f]{8}-[0-9A-Fa-f]{16}|[0-9A-Fa-f]{40})$/;
+ function lsGet(k){try{return localStorage.getItem(k)||"";}catch(e){return "";}}
+ function lsSet(k,v){try{localStorage.setItem(k,v);}catch(e){}}
+ function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+ function copyUdid(t,btn){
+  function done(){if(btn){var o=btn.textContent;btn.textContent="✓ 已复制";setTimeout(function(){btn.textContent=o;},1600);}}
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(done,function(){fallback();});}
+  else fallback();
+  function fallback(){var ta=document.createElement("textarea");ta.value=t;ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);ta.select();try{document.execCommand("copy");}catch(e){}ta.remove();done();}
+ }
+ var KB_INSTALL_URL="https://job-helper-jin.pages.dev/install.html";
+ var udidState=lsGet("dailing_udid_status")||""; // pending/approved/rejected，服务器为准，本地只作首屏
+ var udidRejectReason=lsGet("dailing_udid_reject")||"";
+ var toastTimer=null;
+ function udidToast(msg){
+  var t=$("udidToast");
+  if(!t){t=document.createElement("div");t.id="udidToast";document.body.appendChild(t);}
+  t.textContent=msg;t.classList.add("show");
+  clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.classList.remove("show");},3200);
+ }
+ function renderUdidState(){
+  var f=$("kbInstallFloat"),st=$("kbInstallState"),line=$("udidStatus");
+  var hasUdid=!!lsGet("dailing_udid"),hasToken=!!lsGet("dailing_udid_token");
+  // 本轮 token 的 UDID 真上传了才算提交（重新获取时旧 UDID/旧确认不算数）
+  var submitted=hasUdid&&hasToken&&lsGet("dailing_udid_for_token")===lsGet("dailing_udid_token");
+  if(f){ /*dailing-udid-float-20261226 悬浮常显，不再等上传才出现；登录页由enterApp控制显隐*/
+   f.classList.toggle("kbApproved",submitted&&udidState==="approved");
+   f.classList.toggle("kbRejected",submitted&&udidState==="rejected");
+  }
+  var lab=$("kbInstallLabel");if(lab)lab.textContent=submitted?"安装键盘":"获取 UDID";
+  if(st)st.textContent=!submitted?"点我获取":udidState==="approved"?"可安装":udidState==="rejected"?"已驳回":"待确认";
+  if(line){
+   if(!submitted)line.innerHTML="";
+   else if(udidState==="approved")line.innerHTML='<span style="font-size:12.5px;color:#0a7d4f;font-weight:600">✅ 管理员已确认，点「安装键盘」悬浮就能安装达令键盘。</span>';
+   else if(udidState==="rejected")line.innerHTML='<span style="font-size:12.5px;color:#c0392b;font-weight:600">❌ 管理员驳回了'+(udidRejectReason?"："+esc(udidRejectReason):"")+'。有疑问点客服，或重新获取 UDID 再提交。</span>';
+   else line.innerHTML='<span style="font-size:12.5px;color:#c2185b;font-weight:600">⏳ UDID 已上传，等待管理员确认。确认后「安装键盘」悬浮就能点进安装页，这页不用刷新，会自动更新。</span>';
+  }
+ }
+ function setUdidState(status,reason){
+  if(status!=="pending"&&status!=="approved"&&status!=="rejected")return;
+  var changed=status!==udidState;
+  udidState=status;udidRejectReason=reason||"";
+  lsSet("dailing_udid_status",status);lsSet("dailing_udid_reject",udidRejectReason);
+  renderUdidState();
+  if(changed&&status==="approved")udidToast("✅ 管理员已确认，点「安装键盘」就能安装了");
+  if(changed&&status==="rejected")udidToast("❌ 管理员驳回了"+(udidRejectReason?"："+udidRejectReason:""));
+ }
+ function showUdid(udid,info,pop,forToken){
+  if(!UDID_RE.test(udid||""))return;
+  lsSet("dailing_udid",udid);
+  if(forToken)lsSet("dailing_udid_for_token",forToken);
+  if(info)lsSet("dailing_udid_info",info);
+  var v=$("udidValue"),r=$("udidResult"),inf=$("udidInfo");
+  if(v)v.textContent=udid;
+  if(inf)inf.textContent=info||lsGet("dailing_udid_info")||"";
+  if(r)r.classList.remove("hide");
+  var m=$("udidMsg");if(m)m.textContent="";
+  if(!udidState)udidState="pending"; // 刚上传默认待确认，等轮询拿到服务器状态再纠正
+  renderUdidState();
+  if(pop){
+   var p=$("udidPop");
+   if(!p){p=document.createElement("div");p.id="udidPop";document.body.appendChild(p);}
+   p.innerHTML='<div class="udidPopCard"><b style="font-size:16px">✅ UDID 已上传，等待管理员确认</b>'
+    +'<div class="udidPopVal">'+esc(udid)+'</div>'
+    +(info?'<div style="font-size:12px;color:#666;margin-bottom:8px">'+esc(info)+'</div>':"")
+    +'<div style="display:flex;gap:10px;justify-content:center"><button id="udidPopCopy">复制 UDID</button>'
+    +'<button id="udidPopClose" class="ghost">关闭</button></div>'
+    +'<div style="font-size:12px;color:#888;margin-top:10px">右下悬浮会变成「安装键盘」，管理员确认后点它就能安装，没确认前点会提示等待。描述文件可到 设置 → 通用 → VPN与设备管理 删除。</div></div>';
+   p.classList.remove("hide");
+   $("udidPopCopy").onclick=function(){copyUdid(udid,this);};
+   $("udidPopClose").onclick=function(){p.classList.add("hide");};
+  }
+ }
+ function infoText(d){
+  var parts=[];
+  if(d.device_name)parts.push(d.device_name);
+  if(d.product)parts.push(d.product);
+  if(d.version)parts.push("iOS "+d.version);
+  return parts.join(" · ");
+ }
+ function fetchResult(token,pop){
+  if(!token)return Promise.resolve(false);
+  return fetch(SUPABASE_URL+"/functions/v1/dl-udid?action=result&t="+encodeURIComponent(token))
+   .then(function(r){return r.json();})
+   .then(function(d){
+    if(d&&d.udid&&UDID_RE.test(d.udid)){showUdid(d.udid,infoText(d),pop,token);setUdidState(d.status,d.reject_reason);return true;}
+    return false;
+   }).catch(function(){return false;});
+ }
+ // 回跳带回来的 UDID（#udid= 或 ?udid=）+ token
+ var hashP=new URLSearchParams((location.hash||"").replace(/^#/,""));
+ var queryP=new URLSearchParams((location.search||"").replace(/^\?/,""));
+ var backUdid=hashP.get("udid")||queryP.get("udid")||"";
+ var backToken=queryP.get("udid_token")||"";
+ if(backToken)lsSet("dailing_udid_token",backToken);
+ if(backUdid&&UDID_RE.test(backUdid)){
+  showUdid(backUdid,"",true,backToken);
+  if(backToken)fetchResult(backToken,false); // 补设备信息
+  try{history.replaceState(null,"",location.pathname);}catch(e){}
+ }else{
+  var saved=lsGet("dailing_udid");
+  if(saved)showUdid(saved,"",false);
+  if(backToken){fetchResult(backToken,true);try{history.replaceState(null,"",location.pathname);}catch(e){}}
+ }
+ // 点按钮：生成随机 token，下载描述文件
+ var btn=$("udidBtn");
+ if(btn)btn.onclick=function(){
+  var token="";
+  try{var a=new Uint8Array(16);crypto.getRandomValues(a);token=Array.prototype.map.call(a,function(b){return("0"+b.toString(16)).slice(-2);}).join("");}
+  catch(e){token="t"+Date.now().toString(36)+Math.random().toString(36).slice(2,18);}
+  lsSet("dailing_udid_token",token);lsSet("dailing_udid_at",String(Date.now()));
+  udidState="";udidRejectReason="";lsSet("dailing_udid_status","");lsSet("dailing_udid_reject","");
+  renderUdidState(); // 新一轮提交，旧确认不算数，悬浮先藏起来等新 UDID 上传
+  var m=$("udidMsg");
+  if(m)m.innerHTML='<span style="font-size:12.5px;color:#c2185b">正在下载描述文件…下载好去「设置」顶部点「已下载描述文件」安装，装好会自动跳回这里，UDID 上传后等管理员确认。</span>';
+  var em="";try{em=localStorage.getItem("dailing_email")||"";}catch(e){}
+  location.href=SUPABASE_URL+"/functions/v1/dl-udid?action=profile&t="+encodeURIComponent(token)
+   +(em?"&e="+encodeURIComponent(em):"");
+ };
+ var cb=$("udidCopyBtn");
+ if(cb)cb.onclick=function(){var u=lsGet("dailing_udid")||($("udidValue")||{}).textContent||"";if(u)copyUdid(u,this);};
+ // 安装键盘悬浮：未确认只提示等待，jin确认后才进安装页
+ var kbFloat=$("kbInstallFloat");
+ if(kbFloat)kbFloat.onclick=function(){
+  var submitted=!!lsGet("dailing_udid")&&lsGet("dailing_udid_for_token")===lsGet("dailing_udid_token");
+  if(!submitted){ /*dailing-udid-float-20261226 没获取：去会员页UDID卡片*/
+   if(typeof showTab==="function")showTab("member");
+   setTimeout(function(){var c=$("udidCard");if(c)c.scrollIntoView({behavior:"smooth",block:"center"});},350);
+   udidToast("点「下载描述文件获取 UDID」，装好自动跳回上传");return;}
+  if(udidState==="approved"){location.href=KB_INSTALL_URL;return;}
+  if(udidState==="rejected"){udidToast("❌ 管理员驳回了"+(udidRejectReason?"："+udidRejectReason:"")+"，有疑问点客服");return;}
+  udidToast("⏳ 还在等管理员确认，确认后点这里就能安装键盘");
+  pollUdidState(); // 点的时候顺手查一次最新状态
+ };
+ // 状态轮询同步：刚提交等UDID回传(30分钟内弹窗) + 已上传等jin确认/改判(持续查，已确认停)
+ function pollUdidState(){
+  var token=lsGet("dailing_udid_token"),at=parseInt(lsGet("dailing_udid_at")||"0",10);
+  if(!token)return;
+  var submitted=!!lsGet("dailing_udid")&&lsGet("dailing_udid_for_token")===token;
+  if(!submitted){if(at&&Date.now()-at<=30*60000)fetchResult(token,true);return;}
+  if(udidState==="approved")return;
+  fetchResult(token,false);
+ }
+ document.addEventListener("visibilitychange",function(){if(!document.hidden)pollUdidState();});
+ window.addEventListener("pageshow",pollUdidState);
+ window.addEventListener("focus",pollUdidState);
+ setInterval(function(){if(!document.hidden)pollUdidState();},8000);
+ renderUdidState();pollUdidState();
 })();
 </script>
 </body></html>
