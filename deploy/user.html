@@ -1,0 +1,1718 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<title>达令代聊助手</title><link rel="manifest" href="manifest.json"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><!-- dailing-status-gradient-20261225 状态栏透明，背景渐变透上去和页面连成一片 --><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="达令"><!-- icon-distinct-20261225 达令粉红气泡图标，与后台/心恋区分 --><link rel="icon" type="image/png" href="icon-dailing-192.png"><link rel="apple-touch-icon" href="icon-dailing-180.png"><meta name="theme-color" content="#ffeef4">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2">
+</script>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:#fff5f7;color:#222}
+.wrap{width:100%;max-width:720px;margin:0 auto;padding:16px 14px 112px}@media(min-width:768px){.wrap{max-width:860px;padding:24px 24px 118px}h1{font-size:30px}}@media(max-width:380px){.wrap{padding:12px 10px 108px}h1{font-size:21px}}
+h1{font-size:24px;margin:8px 0 2px}.sub{color:#888;font-size:13px;margin-bottom:14px}
+.card{background:#fff;border:1px solid #f3d7de;border-radius:14px;padding:14px;margin-bottom:12px}
+input,textarea,select{width:100%;padding:11px;border:1px solid #e5c9d1;border-radius:10px;font-size:16px;margin:6px 0;background:#fff}
+button{background:#ff4d7e;color:#fff;border:0;border-radius:10px;padding:11px 16px;font-size:15px;cursor:pointer}
+button.ghost{background:#fff;color:#ff4d7e;border:1px solid #ff4d7e}
+button.small{padding:6px 12px;font-size:13px}
+.row{display:flex;gap:8px;align-items:center}.row>*{flex:1}
+.chip{display:inline-block;padding:6px 12px;border:1px solid #e5c9d1;border-radius:999px;margin:3px;cursor:pointer;font-size:14px;background:#fff}
+.chip.on{background:#ff4d7e;color:#fff;border-color:#ff4d7e}
+.avatar{width:48px;height:48px;border-radius:50%;object-fit:cover;flex:0 0 48px}.avatarFallback{width:48px;height:48px;border-radius:50%;background:#ff4d7e;color:#fff;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:700;flex:0 0 48px}.win{display:flex;gap:12px;align-items:center;padding:12px;border:1px solid #f3d7de;border-radius:12px;margin:8px 0;background:#fff;cursor:pointer}
+.msg{max-width:82%;padding:9px 12px;border-radius:14px;margin:6px 0;white-space:pre-wrap;word-break:break-word}
+.her{background:#fff;border:1px solid #eee;margin-right:auto}
+.me{background:#ffe3ec;margin-left:auto}
+.opt{border:1px solid #f3d7de;border-radius:12px;padding:12px;margin:8px 0;background:#fff}
+.tag{color:#ff4d7e;font-size:12px;font-weight:700}
+.tabs{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #f3d7de;display:flex}
+.tabs button{flex:1;background:none;color:#888;border-radius:0;padding:14px 0}
+.tabs button.on{color:#ff4d7e;font-weight:700}
+.hide{display:none}.err{color:#d33;font-size:14px}.ok{color:#2a9d4a;font-size:14px}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{border-bottom:1px solid #f0e0e5;padding:7px 4px;text-align:left;word-break:break-all}
+.price{font-size:26px;font-weight:800;color:#ff4d7e}
+img.preview{max-width:100%;border-radius:10px;margin:6px 0}
+.histSug{background:#fff;border:1px dashed #f3b8ca;border-radius:12px;padding:10px 12px;margin:8px 0}
+.histOpt{border-top:1px solid #f7e3ea;padding:7px 0}.histOpt p{margin:4px 0}
+.chosenMark{color:#2a9d4a;font-size:12px;font-weight:700}.histTime{color:#aaa;font-size:12px}
+.delBtn{flex:0 0 auto;background:#fff;color:#d33;border:1px solid #f0b8c4;padding:6px 12px;font-size:13px}
+
+/* 悬浮液态玻璃（2026-12-23） */
+body{background:linear-gradient(160deg,#ffeef4 0%,#f3eaff 45%,#e6f4ff 100%);min-height:100dvh}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+ background:radial-gradient(420px 320px at 12% 8%,rgba(255,120,170,.38),transparent 65%),
+ radial-gradient(460px 360px at 88% 22%,rgba(150,120,255,.32),transparent 65%),
+ radial-gradient(520px 420px at 50% 96%,rgba(90,190,255,.30),transparent 65%)}
+.card,.win,.opt,.histSug,.stat{background:rgba(255,255,255,.52)!important;
+ -webkit-backdrop-filter:blur(24px) saturate(185%);backdrop-filter:blur(24px) saturate(185%);
+ border:1px solid rgba(255,255,255,.75)!important;border-radius:28px!important;
+ box-shadow:0 10px 32px rgba(190,90,140,.16),inset 0 1px 0 rgba(255,255,255,.9)}
+input,textarea,select{background:rgba(255,255,255,.55)!important;
+ -webkit-backdrop-filter:blur(18px) saturate(170%);backdrop-filter:blur(18px) saturate(170%);
+ border:1px solid rgba(255,255,255,.8)!important;border-radius:999px!important;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 4px 14px rgba(190,90,140,.10);outline:none}
+textarea{border-radius:24px!important}
+input:focus,textarea:focus,select:focus{border-color:rgba(255,77,126,.55)!important;box-shadow:0 0 0 3px rgba(255,77,126,.16)}
+button{border-radius:999px!important;background:linear-gradient(135deg,rgba(255,92,150,.92),rgba(176,92,255,.92))!important;
+ box-shadow:0 8px 20px rgba(255,77,150,.32),inset 0 1px 0 rgba(255,255,255,.55)}
+button:active{transform:scale(.97)}
+button.ghost{background:rgba(255,255,255,.5)!important;color:#ff4d7e!important;
+ -webkit-backdrop-filter:blur(18px) saturate(170%);backdrop-filter:blur(18px) saturate(170%);
+ border:1px solid rgba(255,255,255,.85)!important;box-shadow:0 6px 16px rgba(190,90,140,.14),inset 0 1px 0 rgba(255,255,255,.9)}
+.chip{background:rgba(255,255,255,.5)!important;border:1px solid rgba(255,255,255,.85)!important;
+ -webkit-backdrop-filter:blur(16px) saturate(170%);backdrop-filter:blur(16px) saturate(170%)}
+.chip.on{background:linear-gradient(135deg,rgba(255,92,150,.92),rgba(176,92,255,.92))!important;color:#fff!important}
+.msg{-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);
+ border:1px solid rgba(255,255,255,.75);border-radius:24px!important;box-shadow:0 6px 18px rgba(190,90,140,.12)}
+.msg.her{background:rgba(255,255,255,.58)!important}
+.msg.me{background:linear-gradient(135deg,rgba(255,140,180,.55),rgba(190,140,255,.55))!important}
+.price{background:linear-gradient(90deg,#ff4d7e,#a855f7);-webkit-background-clip:text;background-clip:text;color:transparent!important}
+.badge{background:rgba(255,255,255,.55)!important;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+ border:1px solid rgba(255,255,255,.85)}
+#tabs.tabs{position:fixed!important;left:50%!important;right:auto!important;transform:translateX(-50%)!important;
+ width:min(520px,calc(100% - 24px))!important;bottom:calc(14px + env(safe-area-inset-bottom) / 2)!important;z-index:999!important;display:flex!important;
+ background:rgba(255,255,255,.48)!important;border:1px solid rgba(255,255,255,.8)!important;
+ -webkit-backdrop-filter:blur(28px) saturate(195%);backdrop-filter:blur(28px) saturate(195%);
+ border-radius:999px!important;padding:5px;box-shadow:0 14px 36px rgba(150,80,160,.25),inset 0 1px 0 rgba(255,255,255,.95)}
+#tabs.tabs.hide{display:none!important}
+.tabs button{background:transparent!important;box-shadow:none;border-radius:999px!important;padding:11px 0!important}
+.tabs button.on{background:rgba(255,255,255,.75)!important;color:#ff4d7e!important;
+ box-shadow:0 4px 14px rgba(190,90,140,.18),inset 0 1px 0 #fff}
+.avatar,.avatarFallback{box-shadow:0 6px 16px rgba(255,77,150,.30),inset 0 1px 0 rgba(255,255,255,.6)}
+img.preview{border-radius:22px!important}
+
+/* 微信胶囊列表（2026-12-23）：白胶囊+浅灰选中，照微信底栏 */
+.win,.opt,.histSug,.payMineRow{background:#fff!important;color:#111;
+ border:1px solid rgba(0,0,0,.08)!important;box-shadow:0 2px 10px rgba(0,0,0,.06),inset 0 1px 0 #fff!important;
+ -webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.win{border-radius:999px!important;padding:10px 12px 10px 14px!important;margin:10px 0!important}
+.win:active,.opt:active{background:#f2f2f2!important;transform:scale(.99)}
+.opt,.histSug{border-radius:36px!important;padding:16px 18px!important;margin:10px 0!important}
+.histOpt{background:#f7f7f7;border:1px solid rgba(0,0,0,.06);border-radius:28px;
+ padding:10px 14px!important;margin:8px 0;border-top:0!important}
+.msg{border-radius:28px!important;color:#111;box-shadow:0 2px 8px rgba(0,0,0,.05)!important;
+ -webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.msg.her{background:#fff!important;border:1px solid rgba(0,0,0,.08)!important}
+.msg.me{background:#ededed!important;border:1px solid rgba(0,0,0,.06)!important}
+.chip{background:#fff!important;color:#111!important;border:1px solid rgba(0,0,0,.10)!important;
+ border-radius:999px!important;padding:8px 16px!important;box-shadow:0 2px 8px rgba(0,0,0,.05);
+ -webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.chip.on{background:#ededed!important;color:#111!important;font-weight:700;border-color:rgba(0,0,0,.06)!important}
+.badge{background:#ededed!important;color:#111!important;border:1px solid rgba(0,0,0,.06)!important;border-radius:999px!important}
+.badge.free{background:#f1f1f1!important;color:#888!important}
+.delBtn{background:#f7f7f7!important;color:#d33!important;border:1px solid rgba(0,0,0,.08)!important;
+ border-radius:999px!important;box-shadow:none!important}
+
+.card{background:rgba(255,255,255,.94)!important;border:1px solid rgba(0,0,0,.08)!important;
+ border-radius:36px!important;box-shadow:0 4px 18px rgba(0,0,0,.07),inset 0 1px 0 #fff!important}
+.payMineRow{border-radius:999px!important;padding:10px 16px;margin:8px 0;color:#333}
+#tabs.tabs{background:rgba(250,250,250,.94)!important;border:1px solid rgba(0,0,0,.09)!important;
+ -webkit-backdrop-filter:blur(24px) saturate(160%);backdrop-filter:blur(24px) saturate(160%);
+ border-radius:999px!important;padding:6px!important;box-shadow:0 6px 22px rgba(0,0,0,.12),inset 0 1px 0 #fff!important}
+.tabs button{display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+ background:transparent!important;color:#111!important;font-size:12px!important;line-height:1.15;
+ border-radius:999px!important;padding:7px 0 6px!important;box-shadow:none!important}
+.tabs button svg{width:25px;height:25px;display:block}
+.tabs button.on{background:#ededed!important;color:#111!important;font-weight:700;box-shadow:none!important}
+.tabs button.on svg{fill:#111}
+
+/*dailing-support-20261224 客服悬浮+未读+推送*/
+#supportFab{position:fixed;right:16px;bottom:calc(92px + env(safe-area-inset-bottom));z-index:1000;width:52px;height:52px;border-radius:50%!important;font-size:24px;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.55)!important;-webkit-backdrop-filter:blur(18px) saturate(190%);backdrop-filter:blur(18px) saturate(190%);border:1px solid rgba(255,255,255,.85)!important;box-shadow:0 10px 28px rgba(190,90,140,.25)}
+#supportBadge{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;border-radius:999px;background:#fa5151;color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 5px}
+#supportBadge.hide{display:none!important}/*dailing-badge-zero-20261225 没消息不显示0：角标flex盖掉.hide，强制隐藏*/
+#supportView{position:fixed;inset:0;z-index:1001;background:linear-gradient(160deg,#ffeef4,#e6f4ff);display:flex;flex-direction:column}
+#supportView.hide{display:none!important}
+.supHead{display:flex;align-items:center;gap:10px;padding:calc(12px + env(safe-area-inset-top)) 14px 10px;background:rgba(255,255,255,.7);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
+#supportMsgs{flex:1;overflow-y:auto;padding:14px 12px;display:flex;flex-direction:column;gap:10px}
+/*dailing-support-glass-swipe-20261225 液态玻璃胶囊气泡，行本身无背景（旧 .me 粉底盖掉）*/
+#supportMsgs .supRow{display:flex;flex-direction:column;max-width:74%;background:transparent!important;border:0!important;box-shadow:none!important;margin:0;padding:0}
+#supportMsgs .supRow.me{align-self:flex-end;align-items:flex-end}
+#supportMsgs .supRow.her{align-self:flex-start;align-items:flex-start}
+#supportMsgs .msg{width:fit-content;max-width:100%;margin:0;padding:8px 15px!important;border-radius:999px!important;font-size:15px;line-height:1.4;color:#111;
+ -webkit-backdrop-filter:blur(22px) saturate(190%)!important;backdrop-filter:blur(22px) saturate(190%)!important;
+ box-shadow:0 8px 22px rgba(150,80,160,.16),inset 0 1px 0 rgba(255,255,255,.95),inset 0 -1px 0 rgba(255,255,255,.35)!important}
+#supportMsgs .msg.her{background:rgba(255,255,255,.48)!important;border:1px solid rgba(255,255,255,.85)!important}
+#supportMsgs .msg.me{background:linear-gradient(135deg,rgba(149,236,105,.52),rgba(120,230,190,.42))!important;border:1px solid rgba(255,255,255,.8)!important}
+#supportMsgs .histTime{font-size:10px;color:#aaa;margin-top:2px;padding:0 6px;white-space:nowrap;background:transparent!important}
+.supBar{display:flex;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:rgba(255,255,255,.75);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
+.supBar input{flex:1;margin:0}.supBar button{flex:0 0 auto}
+
+/*dailing-swipe-noheader-20261225 中间右滑返回*/
+#tab-chat,#tab-member,#supportView,#supportMsgs,.supHead,.supBar{touch-action:pan-y;will-change:transform}/*dailing-support-fix-20261225 中间右滑*/
+
+/*dailing-member-small-20261225 会员卡缩小紧凑液态玻璃*/
+#tab-member .card{padding:10px 14px!important;margin-bottom:8px!important;border-radius:26px!important;background:rgba(255,255,255,.46)!important;-webkit-backdrop-filter:blur(24px) saturate(190%);backdrop-filter:blur(24px) saturate(190%);border:1px solid rgba(255,255,255,.82)!important;box-shadow:0 8px 24px rgba(190,90,140,.14),inset 0 1px 0 rgba(255,255,255,.95)!important;font-size:13px;line-height:1.35}
+#tab-member .memberHead{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#tab-member .memberHead b{font-size:15px}
+#tab-member .price{font-size:21px!important;line-height:1.1}
+#tab-member .price span{font-size:12px!important}
+#tab-member .memberDesc{color:#555;font-size:12.5px;margin-top:2px}
+#tab-member .memberPayLink{color:#ff4d7e;font-size:12px;margin-top:3px}
+#tab-member .sub{font-size:12px;line-height:1.4;margin-bottom:6px}
+#tab-member .payPanel{margin-top:8px!important}
+#tab-member .payPanel img{width:180px!important;border-radius:14px!important;padding:6px!important}
+#tab-member button{padding:7px 14px!important;font-size:13px!important}
+#tab-member input{padding:8px 12px!important;font-size:14px!important;margin:4px 0!important}
+#tab-member .memberNote{color:#666;font-size:12px}
+
+/*dailing-onepage-20261225 代聊页自适应一屏，生成按钮不用滚*/
+#tab-chat{height:calc(100dvh - 218px - env(safe-area-inset-bottom));min-height:430px;display:flex;flex-direction:column;overflow:hidden}
+#tab-chat.hide{display:none!important}
+#tab-chat>.row{flex:0 0 auto;min-height:30px}
+/*dailing-no-window-float-20261225 去掉←窗口胶囊，右滑/底栏返回*/
+#tab-chat #chatTitle{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#tab-chat .card{flex:0 0 auto;padding:8px 11px!important;margin:6px 0 0!important;border-radius:24px!important;font-size:13px}
+#tab-chat .card b{font-size:13px}
+#tab-chat .card .sub{display:inline;margin:0 0 0 6px;font-size:11px;line-height:1.25}
+#tab-chat textarea,#tab-chat input[type=file]{margin:3px 0!important;padding:6px 11px!important;font-size:16px;line-height:1.3}
+#tab-chat input[type=file]{height:36px;font-size:13px;padding:5px 10px!important}
+#tab-chat .avatar,#tab-chat .avatarFallback{width:32px!important;height:32px!important;flex-basis:32px!important;font-size:15px}
+#profileNotes{height:38px;resize:none}
+#saveProfile{padding:4px 13px!important;font-size:12px!important}
+#profileMsg{display:inline;margin-left:8px;font-size:12px}
+#history{flex:1 1 auto;min-height:34px;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:2px 1px}
+#history .msg{padding:6px 10px!important;margin:4px 0!important;font-size:13px}
+#history .histSug{padding:8px 11px!important;margin:5px 0!important;font-size:13px}
+#herMsg{height:44px;resize:none}
+#myMsg{height:36px;resize:none}
+#intents{display:flex;flex-wrap:wrap;gap:4px;margin:3px 0 5px}
+#intents .chip{padding:4px 11px!important;margin:0!important;font-size:12px!important}
+#shot{width:calc(100% - 118px);display:inline-block;vertical-align:middle;margin-left:6px!important}
+#shotPreview{max-height:64px;width:auto;margin:3px 0!important}
+#genBtn{padding:9px 16px!important;font-size:15px!important;margin-top:3px}
+#genMsg{font-size:12px}
+#result{flex:0 1 auto;max-height:36dvh;overflow-y:auto;-webkit-overflow-scrolling:touch}
+#result .opt{padding:10px 13px!important;margin:6px 0!important;font-size:13px}
+@media(max-height:740px){
+ #tab-chat{height:calc(100dvh - 205px - env(safe-area-inset-bottom));min-height:390px}
+ #tab-chat .card{padding:6px 10px!important;margin-top:5px!important}
+ #tab-chat .card .sub{display:none}
+ #profileNotes{height:32px}#herMsg{height:38px}#myMsg{height:32px}
+ #tab-chat input[type=file]{height:32px}
+ #intents .chip{padding:3px 9px!important}
+ #genBtn{padding:7px 14px!important}
+}
+@media(min-width:768px){#tab-chat{height:calc(100dvh - 230px)}}
+
+/*dailing-fullscreen-one-exit-20261225 全站自适应全屏，退出只在会员页*/
+:root{--app-h:100dvh}
+html,body{height:var(--app-h);overflow:hidden;overscroll-behavior:none}
+body{min-height:0!important}
+.wrap{height:var(--app-h);display:flex;flex-direction:column;padding:calc(8px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) calc(88px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left))!important}
+.wrap>h1{flex:0 0 auto;font-size:21px;margin:2px 2px 8px}
+#authLoading,#auth{flex:0 0 auto;margin:auto 0}
+#main{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+#main.hide{display:none!important}
+#tab-windows,#tab-member{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:2px 1px 10px;scrollbar-width:none}
+#tab-windows::-webkit-scrollbar,#tab-member::-webkit-scrollbar{display:none}
+#tab-chat{height:auto!important;flex:1 1 auto;min-height:0!important}
+#supportView{height:var(--app-h)}
+.logoutRow{text-align:center;margin:14px 0 4px}
+@media(max-height:560px){.wrap{padding-bottom:calc(74px + env(safe-area-inset-bottom))!important}.wrap>h1{font-size:17px;margin-bottom:4px}#tabs.tabs{bottom:calc(8px + env(safe-area-inset-bottom)/2)!important}.tabs button{padding:4px 0!important}.tabs button svg{width:20px;height:20px}#supportFab{bottom:calc(76px + env(safe-area-inset-bottom))}}
+@media(min-width:768px){.wrap{padding-left:24px!important;padding-right:24px!important}}
+
+/*dailing-user-refresh-float-20261225 用户页悬浮刷新液态玻璃胶囊（客服按钮上方）*/
+#userRefreshFloat{position:fixed;right:calc(14px + env(safe-area-inset-right));bottom:calc(154px + env(safe-area-inset-bottom));z-index:1000;
+ display:flex;align-items:center;gap:5px;min-height:38px!important;padding:8px 15px!important;font-size:13px!important;font-weight:600;
+ border-radius:999px!important;color:#ff4d7e!important;
+ background:linear-gradient(145deg,rgba(255,255,255,.62),rgba(255,255,255,.34))!important;
+ -webkit-backdrop-filter:blur(26px) saturate(190%)!important;backdrop-filter:blur(26px) saturate(190%)!important;
+ border:1px solid rgba(255,255,255,.88)!important;box-shadow:0 10px 28px rgba(190,90,140,.22),inset 0 1px 0 rgba(255,255,255,.95)!important}
+#userRefreshFloat.hide{display:none!important}
+#userRefreshFloat .rfIcon{display:inline-block;font-size:16px;line-height:1}
+#userRefreshFloat.spinning .rfIcon{animation:dlRfSpin .7s linear infinite}
+@keyframes dlRfSpin{to{transform:rotate(360deg)}}
+@media(max-height:560px){#userRefreshFloat{bottom:calc(138px + env(safe-area-inset-bottom))}}
+
+/*dailing-onepage2-20261225 代聊真一屏：资料默认折叠、输入区弹性填满、生成钮在导航上、历史/结果内部滚，无中间大空白*/
+.wrap{padding-bottom:calc(98px + env(safe-area-inset-bottom))!important}
+#tab-chat{gap:6px;min-height:0!important}
+#tab-chat>.row{order:1}
+#tab-chat .profileCard{order:2;flex:0 0 auto;margin:0!important;padding:7px 11px!important}
+#tab-chat .composeCard{order:3;flex:1 1 auto;min-height:0;display:flex;flex-direction:column;margin:0!important;padding:9px 11px!important;overflow:hidden}
+#tab-chat #result{order:4;flex:0 1 auto;max-height:38%;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch}
+#tab-chat #history{order:5;flex:0 1 auto;max-height:30%;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0 1px 2px}
+#tab-chat #result:empty,#tab-chat #history:empty{display:none}
+.profileHead{display:flex;align-items:center;gap:8px}
+.profileHead b{flex:0 0 auto}
+.profileHead .sub{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#profileToggle{flex:0 0 auto;padding:4px 11px!important;font-size:12px!important}
+#profileCard.collapsed #profileBody{display:none}
+#profileBody{margin-top:6px}
+#profileBody .row{gap:8px}
+#tab-chat .composeCard>b{flex:0 0 auto;font-size:12.5px;line-height:1.25;margin-top:5px}
+#tab-chat .composeCard>b:first-child{margin-top:0}
+#herMsg{flex:2 1 46px;min-height:42px;height:auto!important}
+#myMsg{flex:1 1 36px;min-height:34px;height:auto!important}
+#intents{flex:0 0 auto;flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;padding-bottom:1px}
+#intents::-webkit-scrollbar{display:none}
+#intents .chip{flex:0 0 auto}
+#shot{flex:0 0 auto;height:34px!important}
+#shotPreview{flex:0 1 auto;min-height:0;object-fit:contain}
+#genBtn{flex:0 0 auto;min-height:42px;margin-top:6px!important}
+#genMsg{flex:0 0 auto}
+@media(max-height:700px){
+ .wrap{padding-bottom:calc(88px + env(safe-area-inset-bottom))!important}
+ #tab-chat .profileHead .sub{display:none}
+ #herMsg{min-height:38px}#myMsg{min-height:32px}
+ #genBtn{min-height:38px;padding:7px 14px!important}
+ #tab-chat #history{max-height:24%}
+}
+
+/*dailing-result-show-20261225 生成后结果占满展示、输入区收起、结果内部滚*/
+#tab-chat.hasResult .composeCard{flex:0 0 auto}
+#tab-chat.hasResult #herMsg{flex:0 0 40px;min-height:40px}
+#tab-chat.hasResult #myMsg{flex:0 0 34px;min-height:34px}
+#tab-chat.hasResult #result{flex:1 1 auto;max-height:none;min-height:160px;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding-bottom:6px}
+#tab-chat.hasResult #history{display:none}
+#tab-chat #result .card{margin:6px 0 0!important}
+
+/*dailing-forgot-password-20261225 忘记密码：提示整块显示不重叠，重置面板在登录卡内*/
+#resetMsg .err,#resetMsg .ok,#authMsg .err,#authMsg .ok{display:block;line-height:1.6;margin-top:8px}
+#forgotBtn{min-height:36px}
+#resetPanel input{width:100%}
+</style></head><body><div class="wrap">
+<h1>💌 达令代聊助手</h1>
+<!--dailing-swipe-noheader-20261225 顶部只留标题-->
+
+<div id="authLoading" class="card">正在恢复登录…</div>
+<div id="auth" class="card hide">
+  <b>登录 / 注册</b>
+  <input id="email" name="email" type="email" placeholder="邮箱" autocomplete="username">
+  <input id="password" name="password" type="password" placeholder="密码（至少6位）" autocomplete="current-password">
+  <div class="row"><button id="loginBtn">登录</button><button id="signupBtn" class="ghost">注册新账号</button></div>
+  <!--dailing-forgot-password-20261225 忘记密码：填邮箱点这里，重置链接发到邮箱，点链接回来设新密码-->
+  <div style="text-align:center;margin-top:8px"><button type="button" id="forgotBtn" class="ghost small">忘记密码？发重置邮件到我的邮箱</button></div>
+  <div id="resetPanel" class="hide" style="margin-top:12px">
+    <b style="font-size:14px">设置新密码</b>
+    <div class="sub" style="font-size:12px;line-height:1.6">你是从重置邮件进来的，在这里设一个新密码（至少6位），设好就能直接进达令。达令和心恋共用同一套登录，新密码两边都有效。</div>
+    <input id="newPassword" type="password" placeholder="新密码（至少6位）" autocomplete="new-password">
+    <input id="newPassword2" type="password" placeholder="再输一遍新密码" autocomplete="new-password">
+    <div class="row"><button type="button" id="resetPasswordBtn">设置新密码</button></div>
+    <div id="resetMsg"></div>
+  </div>
+  <div id="authMsg"></div>
+</div>
+
+<div id="main" class="hide">
+  <section id="tab-windows">
+    <div class="card"><b>新建聊天窗口</b><div class="sub">每个女生一个窗口，你自己备注，不会串话。</div>
+      <input id="newRemark" placeholder="备注，如：小雨-探探"><textarea id="newProfile" rows="2" placeholder="她的资料（可选）：性格、喜好、情况，写得越细回复越准"></textarea>
+      <button id="createWin">新建窗口</button><div id="winMsg"></div>
+    </div>
+    <div id="winList"></div>
+  </section>
+
+  <section id="tab-chat" class="hide">
+    <!--dailing-no-window-float-20261225 无窗口悬浮胶囊，中间右滑或底栏窗口返回--><div class="row"><b id="chatTitle" style="flex:1;min-width:0"></b><!--dailing-result-page-20261225 返回输入页后可再打开上次建议--><button type="button" class="ghost small hide" id="resultReopen">上次建议 ›</button></div>
+    <!--dailing-onepage2-20261225 资料卡默认折叠一行，点开展开-->
+    <div class="card profileCard collapsed" id="profileCard">
+      <div class="profileHead"><span id="profileAvatar"></span><b>她的资料</b><div class="sub">头像和资料只帮达令更懂她</div><button type="button" class="ghost small" id="profileToggle">展开 ›</button></div>
+      <div id="profileBody">
+      <input id="avatarFile" type="file" accept="image/*">
+      <textarea id="profileNotes" rows="3" placeholder="性格 / 喜好 / 情况，如：慢热，喜欢猫和奶茶，最近在准备考试"></textarea>
+      <button id="saveProfile" class="small">保存资料</button><div id="profileMsg"></div></div></div>
+    <div id="history"></div>
+    <div class="card composeCard">
+      <b>她说了</b><textarea id="herMsg" rows="2" placeholder="把她刚说的话粘贴到这里"></textarea>
+      <b>我说了（可选）</b><textarea id="myMsg" rows="1" placeholder="你刚发的话，没有可不填"></textarea>
+      <b>我想</b><div id="intents"></div>
+      <b>或上传聊天截图</b><input id="shot" type="file" accept="image/*">
+      <img id="shotPreview" class="preview hide">
+      <button id="genBtn" style="width:100%">生成回复建议</button>
+      <div id="genMsg"></div>
+    </div>
+    <div id="result"></div>
+  </section>
+
+  <section id="tab-member" class="hide">
+    <div class="card memberCard"><div class="memberHead"><b>免费版</b><div class="price">¥0</div></div><div class="memberDesc">1 个窗口 · 每天 10 次建议</div></div>
+    <div class="card payCard memberCard" data-item="standard"><div class="payHead" style="cursor:pointer"><div class="memberHead"><b>标准版</b><div class="price">¥99<span>/月</span></div></div><div class="memberDesc">5 个窗口 · 每天 300 次建议</div><div class="memberPayLink">点开付款开通 <span class="payChev">›</span></div></div>
+      <div class="payPanel hide" style="text-align:center;margin-top:12px">
+        <div class="sub">微信扫码付 <b style="color:#ff4d7e;font-size:18px">¥99</b>（1个月），<b>备注你的注册邮箱 + 标准版</b></div>
+        <img src="pay-qr.jpg" alt="微信收款码" style="width:220px;max-width:70vw;height:auto;border-radius:16px;background:#fff;padding:8px;box-sizing:border-box">
+        <div class="sub" style="font-size:12px">本机付款：长按保存图片，再到微信「扫一扫」从相册选取。个人收款码点开不能直接跳转付款。</div>
+        <div style="text-align:left"><div class="sub" style="margin:8px 0 2px">付完上传付款截图（必填，没付款不能提交）</div>
+        <input class="payProof" type="file" accept="image/*">
+        <button class="paySubmit" data-item="standard" style="width:100%">我已付款，提交开通申请</button>
+        <div class="payMsg" style="margin-top:6px"></div></div>
+      </div></div>
+    <div class="card payCard memberCard" data-item="pro"><div class="payHead" style="cursor:pointer"><div class="memberHead"><b>专业版</b><div class="price">¥199<span>/月</span></div></div><div class="memberDesc">不限窗口 · 每天 1000 次建议</div><div class="memberPayLink">点开付款开通 <span class="payChev">›</span></div></div>
+      <div class="payPanel hide" style="text-align:center;margin-top:12px">
+        <div class="sub">微信扫码付 <b style="color:#ff4d7e;font-size:18px">¥199</b>（1个月），<b>备注你的注册邮箱 + 专业版</b></div>
+        <img src="pay-qr.jpg" alt="微信收款码" style="width:220px;max-width:70vw;height:auto;border-radius:16px;background:#fff;padding:8px;box-sizing:border-box">
+        <div class="sub" style="font-size:12px">本机付款：长按保存图片，再到微信「扫一扫」从相册选取。个人收款码点开不能直接跳转付款。</div>
+        <div style="text-align:left"><div class="sub" style="margin:8px 0 2px">付完上传付款截图（必填，没付款不能提交）</div>
+        <input class="payProof" type="file" accept="image/*">
+        <button class="paySubmit" data-item="pro" style="width:100%">我已付款，提交开通申请</button>
+        <div class="payMsg" style="margin-top:6px"></div></div>
+      </div></div>
+    <div class="card memberCard hide" id="payMineCard"><b>我的开通申请</b><div id="payMine" class="sub" style="margin-top:8px"></div></div>
+    <div class="card memberCard"><b>消息推送</b><div class="sub">开启后客服回复、会员开通/驳回会推到手机通知栏，有声音提醒。iPhone 请先添加到桌面，再从桌面图标打开开启。</div>
+      <div class="row"><button id="pushBtn" class="small">开启通知</button><button id="pushTestBtn" class="ghost small hide">发测试推送</button></div><div id="pushMsg" style="margin-top:6px"></div></div>
+    <!--dailing-udid-20261226 获取UDID：下载描述文件安装后自动跳回显示UDID可复制-->
+    <div class="card memberCard" id="udidCard"><b>📱 获取本机 UDID</b>
+      <div class="sub">装达令键盘需要先上传 UDID 等管理员确认。点下面按钮下载描述文件 → 去「设置」里安装 → 装好自动跳回这里，UDID 就上传了，页面会出现「安装键盘」悬浮。管理员确认后点悬浮就能进安装页；没确认前点悬浮会提示等待。装完可到 设置 → 通用 → VPN与设备管理 删掉描述文件，不影响使用。</div>
+      <div class="row"><button id="udidBtn" class="small">下载描述文件获取 UDID</button></div>
+      <div id="udidResult" class="hide" style="margin-top:8px">
+        <div class="sub" style="margin-bottom:2px">你的 UDID（点复制发给管理员）：</div>
+        <div id="udidValue" style="font-family:ui-monospace,Menlo,monospace;font-size:13px;word-break:break-all;background:rgba(255,255,255,.75);border:1px solid rgba(255,77,126,.35);border-radius:14px;padding:8px 12px;-webkit-user-select:all;user-select:all"></div>
+        <div id="udidInfo" class="sub" style="font-size:12px;margin-top:4px"></div>
+        <div class="row" style="margin-top:6px"><button id="udidCopyBtn" class="small">复制 UDID</button></div>
+      </div>
+      <div id="udidStatus" style="margin-top:6px"></div><div id="udidMsg" style="margin-top:6px"></div><!--dailing-udid-confirm-20261226 确认状态行-->
+    </div>
+    <div class="card memberCard memberNote">开通方式：点档位扫码付款，上传付款截图提交申请，管理员核对到账后开通。截图只能证明你传了图，真假以到账为准。</div>
+    <!--dailing-fullscreen-one-exit-20261225 退出只留会员页一处--><div class="logoutRow"><button class="ghost small" id="logoutBtn">退出登录</button></div>
+  </section>
+
+  
+
+</div>
+</div>
+
+<nav id="tabs" class="tabs hide">
+  <button data-tab="windows" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.5L3 21l2-5.6A8.5 8.5 0 1 1 21 11.5z"/></svg>窗口</button>
+  <button data-tab="chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 17H7a5 5 0 0 1 0-10h2M15 7h2a5 5 0 0 1 0 10h-2M8 12h8"/></svg>代聊</button>
+  <button data-tab="member"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>会员</button>
+  
+</nav>
+
+<!--dailing-user-refresh-float-20261225--><button id="userRefreshFloat" class="hide" aria-label="刷新"><span class="rfIcon">↻</span>刷新</button>
+<!--dailing-support-20261224-->
+<button id="supportFab" class="hide" aria-label="客服">💬<span id="supportBadge" class="hide"></span></button><!--dailing-badge-zero-20261225-->
+<!--dailing-history-float-20261225 历史悬浮按钮：可拖，点进生成结果页看历史--><button id="historyFloat" class="hide" aria-label="历史记录"><span aria-hidden="true">🕘</span>历史</button>
+<!--dailing-udid-confirm-20261226 安装键盘悬浮：UDID上传后出现，未确认点提示等待，jin确认后点进键盘安装页--><button id="kbInstallFloat" class="hide" aria-label="安装键盘"><span aria-hidden="true">⌨️</span><span id="kbInstallLabel">安装键盘</span><span id="kbInstallState">待确认</span></button>
+<div id="supportView" class="hide">
+  <div class="supHead"><button class="ghost small" id="supportBack" style="flex:0 0 auto">← 返回</button><b style="flex:1">达令客服</b><span class="sub">付款/开通问题都可以问</span></div>
+  <div id="supportMsgs"><div class="sub">加载中…</div></div>
+  <div class="supBar"><input id="supportInput" placeholder="输入消息…" maxlength="1000"><button id="supportSend">发送</button></div>
+  <div id="supportMsg" style="padding:0 14px 8px"></div>
+</div>
+
+<!--dailing-result-page-20261225 生成后跳专用结果页，中间右滑返回输入页-->
+<div id="resultPage" class="hide">
+  <div class="resHead"><button class="ghost small" id="resultBack" style="flex:0 0 auto">← 返回</button><b style="flex:1;min-width:0">回复建议</b><span class="sub" id="resultPageWin"></span></div>
+  <div id="resultPageBody"></div>
+  <div id="resultPageMsg"></div>
+</div>
+
+<style>/*dailing-ios-nav-20261225 苹果原生式页面过渡：新页从右滑入、旧页左移30%变暗；返回/右滑跟随手指，松手过半完成、没过半弹回（照求职助手 .page.anim/slide/go/back）*/
+#main{position:relative}
+#tab-windows,#tab-chat,#tab-member,#supportView,#resultPage,#usersView,#supListView,#supView{touch-action:pan-y}
+.dlNavTop{box-shadow:-18px 0 42px rgba(30,40,90,.20)!important;will-change:transform,filter}
+.dlNavOpaque{background:radial-gradient(420px 320px at 12% 8%,rgba(255,120,170,.38),transparent 65%),radial-gradient(460px 360px at 88% 22%,rgba(150,120,255,.32),transparent 65%),linear-gradient(160deg,#ffeef4 0%,#f3eaff 45%,#e6f4ff 100%)!important}
+.dlTabAnim{position:absolute!important;inset:0!important;z-index:2!important}
+.dlTabUnder{position:absolute!important;inset:0!important;z-index:1!important}
+.dlNavClone{position:absolute!important;inset:0!important;margin:0 auto!important;pointer-events:none!important;overflow:hidden!important;background:radial-gradient(420px 320px at 12% 8%,rgba(255,120,170,.38),transparent 65%),radial-gradient(460px 360px at 88% 22%,rgba(150,120,255,.32),transparent 65%),linear-gradient(160deg,#ffeef4 0%,#f3eaff 45%,#e6f4ff 100%)!important}
+.dlNavWithinTop{position:relative!important;z-index:2!important;box-shadow:-18px 0 42px rgba(30,40,90,.20)!important;background:radial-gradient(420px 320px at 12% 8%,rgba(255,120,170,.38),transparent 65%),radial-gradient(460px 360px at 88% 22%,rgba(150,120,255,.32),transparent 65%),linear-gradient(160deg,#ffeef4 0%,#f3eaff 45%,#e6f4ff 100%)!important}
+</style>
+<script>/*dailing-ios-nav-20261225 统一过渡引擎：push/pop/跟手拖动/同容器层级克隆过渡，只改过渡不改功能*/
+window.DLNav=(function(){
+ var TR="transform .38s cubic-bezier(.32,.72,.24,1),filter .38s ease";
+ var TRD="transform .34s cubic-bezier(.32,.72,.24,1),filter .34s ease";
+ var animating=false,timer=null,pendingFinish=null,dragging=false;
+ function W(){return window.innerWidth||document.documentElement.clientWidth||375;}
+ function base(el){return el.dataset&&el.dataset.dlBase?el.dataset.dlBase:"";}
+ function setX(el,x,bright){if(!el)return;el.style.transform=base(el)+"translateX("+x+"px)";if(bright!=null)el.style.filter="brightness("+bright+")";}
+ function setGroup(els,x,bright){(els||[]).forEach(function(el){setX(el,x,bright);});}
+ function clearEl(el){if(!el)return;el.style.transition="";el.style.transform="";el.style.filter="";el.classList.remove("dlNavTop","dlNavOpaque");}
+ function clearAll(top,under){clearEl(top);(under||[]).forEach(clearEl);}
+ function interrupt(){ /*dailing-ios-nav-20261225 动画中再导航：先把拖动结果落地、清残留克隆/页签绝对定位，再走新过渡，不丢返回状态*/
+  if(timer){clearTimeout(timer);timer=null;}
+  if(pendingFinish){var f=pendingFinish;pendingFinish=null;animating=false;f();}
+  animating=false;
+  document.querySelectorAll(".dlNavClone").forEach(function(el){el.remove();});
+  document.querySelectorAll(".dlNavWithinTop").forEach(function(el){el.classList.remove("dlNavWithinTop");clearEl(el);});
+  var hadTab=document.querySelector(".dlTabAnim,.dlTabUnder");
+  document.querySelectorAll(".dlTabAnim,.dlTabUnder").forEach(function(el){el.classList.remove("dlTabAnim","dlTabUnder","dlNavTop","dlNavOpaque");el.style.transition="";el.style.transform="";el.style.filter="";});
+  if(hadTab&&window.syncTabSections){var on=document.querySelector("#tabs button.on");if(on)syncTabSections(on.dataset.tab);}
+  ["#supportView","#resultPage","#usersView","#supListView","#supView",".wrap","#tabs","#userRefreshFloat","#supportFab","#historyFloat"].forEach(function(sel){var el=document.querySelector(sel);if(el)clearEl(el);});
+ }
+ function slide(top,under,dir,done){
+  under=under||[];
+  if(!top){if(done)done();return;}
+  if(dragging)return;
+  if(animating)interrupt();
+  animating=true;var w=W();
+  top.classList.remove("hide");top.classList.add("dlNavTop");
+  if(dir>0){setX(top,w);setGroup(under,0,1);}else{setX(top,0);setGroup(under,-w*.3,.82);}
+  requestAnimationFrame(function(){requestAnimationFrame(function(){
+   top.style.transition=TR;under.forEach(function(el){el.style.transition=TR;});
+   if(dir>0){setX(top,0);setGroup(under,-w*.3,.82);}else{setX(top,w);setGroup(under,0,1);}
+  });});
+  timer=setTimeout(function(){timer=null;animating=false;if(dir<0)top.classList.add("hide");clearAll(top,under);if(done)done();},410);
+ }
+ function push(top,under,done){slide(top,under,1,done);}
+ function pop(top,under,done){slide(top,under,-1,done);}
+ function force(top,under){interrupt();clearAll(top,under);}
+ function syncInputs(src,clone){var x=src.querySelectorAll("input,textarea,select"),y=clone.querySelectorAll("input,textarea,select");for(var i=0;i<x.length&&i<y.length;i++){try{y[i].value=x[i].value;}catch(e){}}}
+ function makeClone(container,modify,z){
+  var clone=container.cloneNode(true);
+  clone.removeAttribute("id");
+  clone.querySelectorAll("[id]").forEach(function(el){el.removeAttribute("id");});
+  syncInputs(container,clone);
+  if(modify)modify(clone);
+  clone.classList.add("dlNavClone");clone.style.zIndex=z||1;
+  container.parentNode.appendChild(clone);
+  try{clone.scrollTop=clone.dataset.dlScroll!=null?+clone.dataset.dlScroll:container.scrollTop;}catch(e){}
+  return clone;
+ }
+ function within(container,apply,done,dir){
+  if(dragging)return;
+  if(animating)interrupt();
+  var clone=makeClone(container,null,dir>0?1:3);
+  if(dir<0)clone.classList.add("dlNavTop");
+  container.classList.add("dlNavWithinTop");
+  if(apply)apply();
+  animating=true;var w=W();
+  if(dir>0){setX(container,w);setX(clone,0,1);}else{setX(clone,0);setX(container,-w*.3,.82);}
+  requestAnimationFrame(function(){requestAnimationFrame(function(){
+   container.style.transition=TR;clone.style.transition=TR;
+   if(dir>0){setX(container,0);setX(clone,-w*.3,.82);}else{setX(clone,w);setX(container,0,1);}
+  });});
+  timer=setTimeout(function(){timer=null;animating=false;clone.remove();container.classList.remove("dlNavWithinTop");clearEl(container);clearEl(clone);if(done)done();},410);
+ }
+ function pushWithin(c,apply,done){within(c,apply,done,1);}
+ function popWithin(c,apply,done){within(c,apply,done,-1);}
+ function dragInit(pick){
+  var st=null,suppressUntil=0;
+  function excluded(t){return t&&t.closest&&t.closest("input,textarea,select,[contenteditable],button,a,#tabs,#userRefreshFloat,#supportFab,#historyFloat,#kbInstallFloat,#adminRefreshFloat");}
+  function begin(src,id,x,y,tgt){
+   if(animating)return;
+   if(st){if(st.src==="pointer"&&src==="touch"){st.src="touch";st.id=id;}return;}
+   if(excluded(tgt))return;
+   var plan=pick();if(!plan)return;
+   st={src:src,id:id,sx:x,sy:y,dx:0,dy:0,locked:false,cancelled:false,plan:plan,prep:null,W:W()};
+  }
+  function move(src,id,x,y,ev){
+   if(!st||st.src!==src||st.id!==id||st.cancelled)return;
+   st.dx=x-st.sx;st.dy=y-st.sy;
+   if(!st.locked){
+    if(st.dx>4&&st.dx>Math.abs(st.dy)*.7){
+     st.prep=st.plan.prepare?st.plan.prepare():st.plan;
+     if(!st.prep){st.cancelled=true;return;}
+     st.locked=true;dragging=true;
+     st.prep.top.classList.add("dlNavTop");
+     st.prep.top.style.transition="none";(st.prep.under||[]).forEach(function(el){el.style.transition="none";});
+    }else if(Math.abs(st.dy)>16&&Math.abs(st.dy)>Math.max(0,st.dx)*1.2){st.cancelled=true;return;}
+    else return;
+   }
+   if(ev&&ev.cancelable)ev.preventDefault();
+   if(ev)ev.stopPropagation();
+   var p=Math.max(0,Math.min(st.dx,st.W));
+   setX(st.prep.top,p);setGroup(st.prep.under,-st.W*.3+.3*p,.82+.18*p/st.W);
+  }
+  function end(src,id,x,y,ev,cancelled){
+   if(!st||st.src!==src||st.id!==id)return;
+   var s=st;st=null;dragging=false;
+   if(x!=null){s.dx=x-s.sx;s.dy=y-s.sy;}
+   if(s.cancelled||!s.locked)return;
+   if(ev)ev.stopPropagation();
+   suppressUntil=Date.now()+700;
+   var prep=s.prep,w=s.W,p=Math.max(0,Math.min(s.dx,w));
+   var commit=!cancelled&&p>w/2; /*dailing-ios-nav-20261225 松手过半完成、没过半弹回*/
+   animating=true;
+   prep.top.style.transition=TRD;(prep.under||[]).forEach(function(el){el.style.transition=TRD;});
+   if(commit){setX(prep.top,w);setGroup(prep.under,0,1);}
+   else{setX(prep.top,0);setGroup(prep.under,-w*.3,.82);}
+   pendingFinish=function(){
+    if(commit){prep.top.classList.add("hide");clearAll(prep.top,prep.under);if(prep.commit)prep.commit();}
+    else{clearAll(prep.top,prep.under);if(prep.bounce)prep.bounce();}
+   };
+   timer=setTimeout(function(){timer=null;animating=false;var f=pendingFinish;pendingFinish=null;if(f)f();},360);
+  }
+  document.addEventListener("touchstart",function(e){if(e.touches.length!==1)return;begin("touch",e.touches[0].identifier,e.touches[0].clientX,e.touches[0].clientY,e.target);},{passive:true,capture:true});
+  document.addEventListener("touchmove",function(e){if(!st||e.touches.length!==1)return;move("touch",e.touches[0].identifier,e.touches[0].clientX,e.touches[0].clientY,e);},{passive:false,capture:true});
+  document.addEventListener("touchend",function(e){var t=e.changedTouches&&e.changedTouches[0];if(t)end("touch",t.identifier,t.clientX,t.clientY,e,false);},{passive:true,capture:true});
+  document.addEventListener("touchcancel",function(e){var t=e.changedTouches&&e.changedTouches[0];if(t)end("touch",t.identifier,t.clientX,t.clientY,e,true);},{passive:true,capture:true});
+  document.addEventListener("pointerdown",function(e){if(e.pointerType==="mouse")return;begin("pointer",e.pointerId,e.clientX,e.clientY,e.target);},{passive:true,capture:true});
+  document.addEventListener("pointermove",function(e){move("pointer",e.pointerId,e.clientX,e.clientY,e);},{passive:false,capture:true});
+  document.addEventListener("pointerup",function(e){end("pointer",e.pointerId,e.clientX,e.clientY,e,false);},{passive:true,capture:true});
+  document.addEventListener("pointercancel",function(e){end("pointer",e.pointerId,e.clientX,e.clientY,e,true);},{passive:true,capture:true});
+  document.addEventListener("click",function(e){if(Date.now()<suppressUntil){e.preventDefault();e.stopPropagation();}},true);
+ }
+ function group(ids){return ids.map(function(id){return document.getElementById(id);}).filter(Boolean);}
+ function userUnder(){return [document.querySelector(".wrap")].concat(group(["tabs","userRefreshFloat","supportFab","historyFloat"])).filter(Boolean);}
+ function adminUnder(){var w=document.querySelector(".wrap");return w?[w]:[];}
+ var tabs=document.getElementById("tabs");if(tabs)tabs.dataset.dlBase="translateX(-50%) ";
+ ["usersView","supListView","supView","adminRefreshFloat"].forEach(function(id){var el=document.getElementById(id);if(el&&el.parentNode!==document.body)document.body.appendChild(el);});
+ return{push:push,pop:pop,force:force,pushWithin:pushWithin,popWithin:popWithin,makeClone:makeClone,dragInit:dragInit,userUnder:userUnder,adminUnder:adminUnder,isAnimating:function(){return animating;}};
+})();
+</script>
+<script>
+/*dailing-forgot-password-20261225 重置回跳：createClient 前先把 URL 里的 recovery 参数/token 抓到内存，手动建会话，token 只放内存。*/
+const SUPABASE_URL="https://kdxveegbjsvdtcgrmtan.supabase.co";
+const SUPABASE_ANON_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtkeHZlZWdianN2ZHRjZ3JtdGFuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc4NDI3NDcsImV4cCI6MjExMzQxODc0N30.90WMdSuY9ItYHBGHYOgUaPve7c249drVaLPvkxgzJoY";
+const recoveryUrlParams=(()=>{ /*dailing-forgot-password-20261225*/
+  const out={};
+  [location.hash.replace(/^#/,''),location.search.replace(/^\?/,'')].forEach(x=>{
+    new URLSearchParams(x).forEach((v,k)=>{if(!(k in out))out[k]=v;});});
+  return out;
+})();
+let passwordRecoveryMode=recoveryUrlParams.type==="recovery"
+  ||!!(recoveryUrlParams.error||recoveryUrlParams.error_code)
+  ||(()=>{try{return sessionStorage.getItem("dailing_password_recovery")==="1";}catch(e){return false;}})();
+if(passwordRecoveryMode){try{sessionStorage.setItem("dailing_password_recovery","1");}catch(e){}}
+const sb = supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}}); /*dailing-forgot-password-20261225*/
+const $ = id => document.getElementById(id);
+let status=null, curWin=null, intent="自由", shotB64=null, shotParts=null, lastSug=null, histSugCache={};
+const INTENTS=["自由","邀约","关心","幽默","推进","化解尴尬"];
+$("intents").innerHTML = INTENTS.map(i=>`<span class="chip${i===intent?' on':''}" data-i="${i}">${i}</span>`).join("");
+document.querySelectorAll("#intents .chip").forEach(c=>c.onclick=()=>{intent=c.dataset.i;
+  document.querySelectorAll("#intents .chip").forEach(x=>x.classList.toggle("on",x===c));});
+
+let dlCurTab="windows",dlMemberReturn="windows"; /*dailing-back-level-20261225 记上一层：会员从哪进就回哪*/
+function syncTabSections(t){dlCurTab=t;["windows","chat","member"].forEach(x=>$("tab-"+x).classList.toggle("hide",x!==t));document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.tab===t));} /*dailing-ios-nav-20261225*/
+function showTab(t,opts){opts=opts||{}; /*dailing-ios-nav-20261225 页签也走苹果式push/pop：新页滑入、旧页左移变暗，返回反向*/
+  if(t==="member"&&dlCurTab!=="member")dlMemberReturn=dlCurTab; /*dailing-back-level-20261225*/
+  const from=dlCurTab;
+  document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.tab===t));
+  if(opts.instant||from===t||$("main").classList.contains("hide")){syncTabSections(t);return;}
+  dlCurTab=t;
+  const order={windows:0,chat:1,member:2},dir=opts.dir||((order[t]>order[from])?1:-1);
+  const topEl=$("tab-"+(dir>0?t:from)),underEl=$("tab-"+(dir>0?from:t));
+  if(DLNav.isAnimating()){DLNav.force(topEl,[underEl]);["windows","chat","member"].forEach(x=>{const e=$("tab-"+x);e.classList.remove("dlTabAnim","dlTabUnder","dlNavTop","dlNavOpaque");e.style.transition="";e.style.transform="";e.style.filter="";});}
+  underEl.classList.remove("hide");underEl.classList.add("dlTabUnder");
+  topEl.classList.remove("hide");topEl.classList.add("dlTabAnim","dlNavOpaque");
+  const done=()=>{topEl.classList.remove("dlTabAnim");underEl.classList.remove("dlTabUnder");syncTabSections(t);};
+  if(dir>0)DLNav.push(topEl,[underEl],done);else DLNav.pop(topEl,[underEl],done);
+}
+document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>{showTab(b.dataset.tab);if(b.dataset.tab==="windows")loadWindows();});
+
+async function refreshStatus(){const {data,error}=await sb.rpc("my_status"); if(error)return; loadMyPayRequests();
+  status=data; const tierName={free:"免费版",standard:"标准版",pro:"专业版"}[data.tier];
+}
+
+function avatarHtml(w,size){const st=size?` style="width:${size}px;height:${size}px;flex-basis:${size}px"`:"";
+  return w.avatar_url?`<img class="avatar"${st} src="${w.avatar_url.replace(/"/g,"&quot;")}">`
+    :`<span class="avatarFallback"${st}>${(w.remark||"?").slice(0,1).replace(/</g,"&lt;")}</span>`;}
+let winCache={};
+async function loadWindows(){const {data}=await sb.from("chat_windows").select("*").order("updated_at",{ascending:false});
+  winCache={};(data||[]).forEach(w=>winCache[w.id]=w);
+  $("winList").innerHTML=(data||[]).map(w=>`<div class="win" data-id="${w.id}">${avatarHtml(w)}<span style="flex:1"><b>${w.remark.replace(/</g,"&lt;")}</b><div class="sub">${w.profile_notes?w.profile_notes.replace(/</g,"&lt;").slice(0,40):"点开继续聊"}</div></span><button class="delBtn" data-del="${w.id}">删除</button></div>`).join("")||'<div class="sub">还没有窗口，先新建一个。</div>';
+  document.querySelectorAll(".win").forEach(el=>el.onclick=()=>openWin(winCache[el.dataset.id]));
+  document.querySelectorAll("[data-del]").forEach(b=>b.onclick=async e=>{e.stopPropagation();await deleteWindow(winCache[b.dataset.del]);});}
+async function deleteWindow(w){if(!w)return;
+  if(!confirm(`删除窗口「${w.remark}」？里面的聊天记录和回复建议会一起删掉，删了恢复不了。`))return;
+  const {error}=await sb.from("chat_windows").delete().eq("id",w.id);
+  if(error){$("winMsg").innerHTML='<span class="err">删除失败：'+esc(error.message)+'</span>';return;}
+  try{const {data:{user}}=await sb.auth.getUser();
+    if(user)await sb.storage.from("avatars").remove([`${user.id}/${w.id}.jpg`]);}catch(e){}
+  if(curWin&&curWin.id===w.id){curWin=null;lastSug=null;$("result").innerHTML="";$("history").innerHTML="";}
+  $("winMsg").innerHTML='<span class="ok">窗口已删除</span>';
+  await refreshStatus();loadWindows();}
+
+async function openWin(w){if(window.closeResultPage)window.closeResultPage(true);curWin=w;lastSug=null;$("tab-chat").classList.remove("hasResult");$("resultReopen").classList.add("hide");/*dailing-result-page-20261225*/$("chatTitle").textContent=w.remark;$("result").innerHTML="";$("history").innerHTML="";/*dailing-history-float-20261225 换窗口先清旧历史*/
+  $("profileAvatar").innerHTML=avatarHtml(w,64);$("profileNotes").value=w.profile_notes||"";$("profileMsg").innerHTML="";
+  showTab("chat");loadHistory();}
+$("avatarFile").onchange=async e=>{const f=e.target.files[0];if(!f||!curWin)return;
+  $("profileMsg").innerHTML="头像上传中…";
+  try{const bmp=await createImageBitmap(f);const scale=Math.min(1,256/Math.max(bmp.width,bmp.height));
+    const c=document.createElement("canvas");c.width=Math.round(bmp.width*scale);c.height=Math.round(bmp.height*scale);
+    c.getContext("2d").drawImage(bmp,0,0,c.width,c.height);
+    const blob=await new Promise(r=>c.toBlob(r,"image/jpeg",0.85));
+    const {data:{user}}=await sb.auth.getUser();
+    const path=`${user.id}/${curWin.id}.jpg`;
+    const {error}=await sb.storage.from("avatars").upload(path,blob,{upsert:true,contentType:"image/jpeg"});
+    if(error)throw error;
+    const url=sb.storage.from("avatars").getPublicUrl(path).data.publicUrl+"?t="+Date.now();
+    const {error:e2}=await sb.from("chat_windows").update({avatar_url:url}).eq("id",curWin.id);
+    if(e2)throw e2;curWin.avatar_url=url;$("profileAvatar").innerHTML=avatarHtml(curWin,64);
+    $("profileMsg").innerHTML='<span class="ok">头像已保存</span>';
+  }catch(err){$("profileMsg").innerHTML='<span class="err">头像上传失败：'+err.message+'</span>';}};
+$("saveProfile").onclick=async()=>{if(!curWin)return;
+  const notes=$("profileNotes").value.trim();
+  const {error}=await sb.from("chat_windows").update({profile_notes:notes}).eq("id",curWin.id);
+  if(error){$("profileMsg").innerHTML='<span class="err">保存失败：'+error.message+'</span>';return;}
+  curWin.profile_notes=notes;$("profileMsg").innerHTML='<span class="ok">资料已保存，达令记住了</span>';};
+function esc(t){return String(t??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
+function fmtTime(iso){if(!iso)return "";const d=new Date(iso);return `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`;}
+async function loadHistory(){if(!curWin)return;
+  const [msgRes,sugRes]=await Promise.all([
+    sb.from("window_messages").select("*").eq("window_id",curWin.id).order("created_at").limit(200),
+    sb.from("suggestions").select("id,her_message,intent,analysis,options,chosen_index,created_at").eq("window_id",curWin.id).order("created_at").limit(100)]);
+  histSugCache={};(sugRes.data||[]).forEach(x=>histSugCache[x.id]=x);
+  const items=[...(msgRes.data||[]).map(m=>({t:m.created_at,k:0,html:`<div class="msg ${m.sender}">${esc(m.content)}<div class="histTime">${m.sender==="her"?"她":"我"} · ${fmtTime(m.created_at)}</div></div>`})),
+    ...(sugRes.data||[]).filter(x=>!lastSug||x.id!==lastSug.suggestion_id).map(x=>({t:x.created_at,k:1,html:
+      `<div class="histSug"><b>🔍 潜台词分析</b> <span class="histTime">${fmtTime(x.created_at)}${x.intent?" · "+esc(x.intent):""}</span><p>${esc(x.analysis)}</p>`+
+      (Array.isArray(x.options)?x.options:[]).map((o,i)=>`<div class="histOpt"><span class="tag">${esc(o.tag)}</span>${x.chosen_index===i?' <span class="chosenMark">✓ 已选用</span>':""}<p>${esc(o.text)}</p><button class="small ghost" onclick="copyHist('${x.id}',${i})">复制这条</button></div>`).join("")+"</div>"}))];
+  items.sort((a,b)=>a.t<b.t?-1:a.t>b.t?1:a.k-b.k);
+  $("history").innerHTML=items.length?'<div class="sub">历史记录（自动保存）</div>'+items.map(x=>x.html).join("")
+    :'<div class="sub">暂无历史记录，投喂一次就会自动保存到这个窗口。</div>';}
+async function saveChosen(suggestionId,text,i,alreadyIndex){
+  if(alreadyIndex===i)return true;
+  if(suggestionId){const {error}=await sb.from("suggestions").update({chosen_index:i}).eq("id",suggestionId);if(error)return false;}
+  const {data:{user}}=await sb.auth.getUser();if(!user)return false;
+  const {error}=await sb.from("window_messages").insert({window_id:curWin.id,user_id:user.id,sender:"me",content:text,source:"chosen"});
+  return !error;}
+window.copyHist=async(sid,i)=>{const s=histSugCache[sid];if(!s||!s.options[i])return;
+  await copyText(s.options[i].text);
+  const ok=await saveChosen(sid,s.options[i].text,i,s.chosen_index);
+  if(ok){s.chosen_index=i;$("genMsg").innerHTML='<span class="ok">已复制，已自动保存到这个窗口的历史</span>';loadHistory();}
+  else $("genMsg").innerHTML='<span class="err">已复制，但保存历史失败，请稍后再试</span>';};
+/*dailing-no-window-float-20261225 返回走右滑与底栏*/
+
+$("createWin").onclick=async()=>{const remark=$("newRemark").value.trim();
+  if(!remark){$("winMsg").innerHTML='<span class="err">先填备注</span>';return;}
+  const {data:{user}}=await sb.auth.getUser();
+  const {data,error}=await sb.from("chat_windows").insert({user_id:user.id,remark,profile_notes:$("newProfile").value.trim()}).select().single();
+  if(error){$("winMsg").innerHTML=`<span class="err">${error.message.includes("上限")?error.message:"新建失败："+error.message}</span>`;return;}
+  $("newRemark").value="";$("newProfile").value="";$("winMsg").innerHTML="";await refreshStatus();openWin(data);};
+
+$("shot").onchange=async e=>{const f=e.target.files[0];if(!f)return;
+  shotB64=null;shotParts=null;
+  const r=new FileReader();r.onload=()=>{$("shotPreview").src=r.result;
+    $("shotPreview").classList.remove("hide");};r.readAsDataURL(f);
+  try{const bmp=await createImageBitmap(f);
+    const W=Math.min(1080,bmp.width),scale=W/bmp.width,H=Math.round(bmp.height*scale);
+    // 长截图切成最多4段（带重叠），每段字够大，识别才不会漏掉最下面一条
+    let sliceH=Math.round(W*1.9);
+    if(H>sliceH*4)sliceH=Math.ceil(H/4);
+    const overlap=Math.round(sliceH*0.12),parts=[];
+    for(let y=0;y<H;y+=sliceH-overlap){
+      const h=Math.min(sliceH,H-y);
+      const c=document.createElement("canvas");c.width=W;c.height=h;
+      c.getContext("2d").drawImage(bmp,0,y/scale,bmp.width,h/scale,0,0,W,h);
+      parts.push(c.toDataURL("image/jpeg",0.85).split(",")[1]);
+      if(y+h>=H)break;}
+    shotParts=parts;shotB64=parts[parts.length-1];
+    if(parts.length>1)$("genMsg").innerHTML='<span class="ok">长截图已切成'+parts.length+'段识别，会对准最下面一条回复</span>';
+  }catch(err){const r2=new FileReader();
+    r2.onload=()=>{shotB64=r2.result.split(",")[1];shotParts=[shotB64];};
+    r2.readAsDataURL(f);}};
+
+function showResult(){if(window.openResultPage){window.openResultPage();return;}const t=$("tab-chat");t.classList.add("hasResult");const r=$("result");requestAnimationFrame(()=>{r.scrollTop=0;});}/*dailing-result-show-20261225 dailing-result-page-20261225 生成后跳专用结果页*/
+$("genBtn").onclick=async()=>{if(!curWin){$("genMsg").innerHTML='<span class="err">先选一个窗口</span>';return;}
+  const her=$("herMsg").value.trim(), my=$("myMsg").value.trim();
+  if(!her&&!shotB64){$("genMsg").innerHTML='<span class="err">填她说的话，或上传截图</span>';return;}
+  window._lastPayload={window_id:curWin.id,her_message:her,my_message:my,intent,screenshot_base64:shotB64,screenshot_parts:shotParts};
+  $("genBtn").disabled=true;$("genBtn").textContent="达令思考中…";$("genMsg").innerHTML="";
+  const {data,error}=await sb.functions.invoke("suggest-reply",{body:{
+    window_id:curWin.id,her_message:her,my_message:my,intent,screenshot_base64:shotB64,screenshot_parts:shotParts}});
+  $("genBtn").disabled=false;$("genBtn").textContent="生成回复建议";
+  if(error||data?.error){let msg=data?.error;
+    if(!msg&&error?.context){try{msg=(await error.context.json()).error;}catch(e){}}
+    $("genMsg").innerHTML=`<span class="err">${msg||"生成失败，请稍后再试"}</span>`;return;}
+  lastSug=data;
+  $("result").innerHTML=(data.her_message?`<div class="card"><b>她最后一句</b><p>${esc(data.her_message)}</p><div class="sub">下面三条就是回这句的；识别不对就把截图裁到最后几条再发一次。</div></div>`:"")+
+    `<div class="card"><b>🔍 潜台词分析</b><p>${(data.analysis||"").replace(/</g,"&lt;")}</p></div>`+
+    data.options.map((o,i)=>`<div class="opt"><span class="tag">${o.tag}</span>
+      <p>${o.text.replace(/</g,"&lt;")}</p>
+      <div class="row"><button class="small" onclick="choose(${i})">就发这条（复制）</button>
+      <button class="small ghost" onclick="copyOnly(${i})">只复制</button></div></div>`).join("")+
+    `<button class="ghost" id="regenBtn" style="width:100%;margin-top:10px" onclick="regen()">🔄 不满意，重新生成回复</button>`;
+  $("genMsg").innerHTML='<span class="ok">已自动保存到这个窗口的历史</span>';showResult();
+  $("herMsg").value="";$("myMsg").value="";shotB64=null;shotParts=null;$("shot").value="";
+  $("shotPreview").classList.add("hide");loadHistory();refreshStatus();};
+
+async function copyText(t){try{await navigator.clipboard.writeText(t);}catch(e){
+  const ta=document.createElement("textarea");ta.value=t;document.body.appendChild(ta);
+  ta.select();document.execCommand("copy");ta.remove();}}
+async function pickReply(i){const text=lastSug.options[i].text;await copyText(text);
+  const ok=await saveChosen(lastSug.suggestion_id,text,i,lastSug._savedIndex);
+  if(ok){lastSug._savedIndex=i;$("genMsg").innerHTML='<span class="ok">已复制，已自动保存到这个窗口的历史，去粘贴发送吧</span>';loadHistory();}
+  else $("genMsg").innerHTML='<span class="err">已复制，但保存历史失败，请稍后再试</span>';}
+window.regen=async()=>{if(!window._lastPayload)return;
+  const b=$("regenBtn");if(b){b.disabled=true;b.textContent="达令重新思考中…";}
+  const {data,error}=await sb.functions.invoke("suggest-reply",{body:window._lastPayload});
+  if(error||data?.error){let msg=data?.error;
+    if(!msg&&error?.context){try{msg=(await error.context.json()).error;}catch(e){}}
+    $("genMsg").innerHTML=`<span class="err">${msg||"重新生成失败，请稍后再试"}</span>`;
+    if(b){b.disabled=false;b.textContent="🔄 不满意，重新生成回复";}return;}
+  lastSug=data;
+  $("result").innerHTML=(data.her_message?`<div class="card"><b>她最后一句</b><p>${esc(data.her_message)}</p></div>`:"")+
+    `<div class="card"><b>🔍 潜台词分析</b><p>${(data.analysis||"").replace(/</g,"&lt;")}</p></div>`+
+    data.options.map((o,i)=>`<div class="opt"><span class="tag">${o.tag}</span>
+      <p>${o.text.replace(/</g,"&lt;")}</p>
+      <div class="row"><button class="small" onclick="choose(${i})">就发这条（复制）</button>
+      <button class="small ghost" onclick="copyOnly(${i})">只复制</button></div></div>`).join("")+
+    `<button class="ghost" id="regenBtn" style="width:100%;margin-top:10px" onclick="regen()">🔄 不满意，重新生成回复</button>`;
+  $("genMsg").innerHTML='<span class="ok">已重新生成，自动保存到历史</span>';showResult();
+  loadHistory();refreshStatus();};
+window.copyOnly=pickReply;
+window.choose=pickReply;
+
+let entered=false;
+function rememberEmail(){try{localStorage.setItem("dailing_email",$("email").value.trim());}catch(e){}}
+try{const savedEmail=localStorage.getItem("dailing_email");if(savedEmail)$("email").value=savedEmail;}catch(e){}
+function showAuth(){$("authLoading").classList.add("hide");$("auth").classList.remove("hide");}
+async function enterApp(){if(passwordRecoveryMode){showResetPanel();return;} /*dailing-forgot-password-20261225 recovery 时不直接进 App*/
+  if(entered)return;entered=true;
+  $("authLoading").classList.add("hide");$("auth").classList.add("hide");$("main").classList.remove("hide");
+  $("tabs").classList.remove("hide");$("supportFab").classList.remove("hide");$("userRefreshFloat").classList.remove("hide");refreshSupportUnread();setInterval(refreshSupportUnread,15000);await refreshStatus();loadWindows();}
+$("loginBtn").onclick=async()=>{const {error}=await sb.auth.signInWithPassword(
+  {email:$("email").value.trim(),password:$("password").value});
+  if(error){$("authMsg").innerHTML='<span class="err">登录失败：邮箱或密码不对</span>';return;}
+  passwordRecoveryMode=false;try{sessionStorage.removeItem("dailing_password_recovery");}catch(e){} /*dailing-forgot-password-20261225*/
+  $("resetPanel").classList.add("hide");rememberEmail();enterApp();};
+$("signupBtn").onclick=async()=>{const {data,error}=await sb.auth.signUp(
+  {email:$("email").value.trim(),password:$("password").value});
+  if(error){$("authMsg").innerHTML='<span class="err">注册失败：'+esc(error.message)+'</span>';return;}
+  rememberEmail();
+  if(data.session){passwordRecoveryMode=false;try{sessionStorage.removeItem("dailing_password_recovery");}catch(e){}enterApp();}else{$("authMsg").innerHTML='<span class="ok">注册成功，请点登录</span>';}};
+$("logoutBtn").onclick=async()=>{await sb.auth.signOut();location.reload();};
+/*dailing-forgot-password-20261225 忘记密码全套：点「忘记密码」发重置邮件回达令地址（Auth 白名单已加达令+心恋）；
+   邮件链接回跳 type=recovery 显示设新密码面板，updateUser 后清回跳参数直接进达令；
+   链接过期/已用带 error 时按真实原因提示重发。不写任何密码值。*/
+const DAILING_RESET_REDIRECT="https://dailing.pages.dev/"; /*dailing-forgot-password-20261225*/
+let recoverySessionReady=false,recoverySessionPromise=null,recoverySessionError=null;
+function showResetPanel(msg,focus){ /*dailing-forgot-password-20261225*/
+  passwordRecoveryMode=true;
+  try{sessionStorage.setItem("dailing_password_recovery","1");}catch(e){}
+  $("authLoading").classList.add("hide");$("auth").classList.remove("hide");
+  $("main").classList.add("hide");$("tabs").classList.add("hide");
+  $("supportFab").classList.add("hide");$("userRefreshFloat").classList.add("hide");
+  $("resetPanel").classList.remove("hide");
+  if(msg)$("resetMsg").innerHTML=msg;
+  if(focus){try{$("newPassword").focus();}catch(e){}}
+}
+function resetErrorText(error){ /*dailing-forgot-password-20261225 真实错误分类，不一律说链接过期*/
+  const code=String(error?.code||error?.error_code||"").toLowerCase();
+  const msg=String(error?.message||error?.msg||error||"");
+  const hay=(code+" "+msg).toLowerCase();
+  if(/same_password|different from the old|same as.*old/.test(hay))
+    return "新密码和旧密码一样，服务端不让改。你刚才输的这个就是原密码，可以直接用它登录；想换密码就输一个和原来不同的。";
+  if(/weak_password|password.*weak|at least|too short|known to be weak/.test(hay))
+    return "这个密码太弱或太短，换一个至少6位、别太常见的密码再试。";
+  if(/reauthentication|nonce/.test(hay))
+    return "需要重新确认身份。填好邮箱，点上面「忘记密码」再发一封新的，点新链接马上设。";
+  if(/rate|too many/.test(hay))
+    return "操作太频繁了，等一分钟再点一次。";
+  if(/session.*missing|auth session|jwt|refresh token|token.*expired|otp.*expired|invalid.*token|not authenticated|unauthorized/.test(hay))
+    return "这个重置链接的登录状态没接上或已失效。填好邮箱，点上面「忘记密码」再发一封新的，点新链接马上设，不要刷新旧页面。";
+  if(/fetch|network|load failed/.test(hay))
+    return "网络没通，检查网络后再点一次，密码还没改。";
+  return "设置失败："+(msg||"未知错误")+(code?"（"+code+"）":"")+"。密码还没改，可以再试一次；一直这样就截图发客服。";
+}
+async function ensureRecoverySession(){ /*dailing-forgot-password-20261225 手动建会话并等就绪*/
+  if(recoverySessionReady)return true;
+  if(recoverySessionPromise)return recoverySessionPromise;
+  recoverySessionPromise=(async()=>{
+    const p=recoveryUrlParams;
+    try{
+      if(p.error||p.error_code)throw {code:p.error_code||p.error,message:p.error_description||p.error||"otp_expired"};
+      let result=null;
+      if(p.access_token&&p.refresh_token){
+        result=await sb.auth.setSession({access_token:p.access_token,refresh_token:p.refresh_token});
+      }else if(p.code){
+        result=await sb.auth.exchangeCodeForSession(p.code);
+      }else if(p.token_hash&&p.type){
+        result=await sb.auth.verifyOtp({token_hash:p.token_hash,type:p.type});
+      }
+      if(result?.error)throw result.error;
+      if(result?.data?.session||result?.data?.user){
+        recoverySessionReady=true;recoverySessionError=null;
+        try{history.replaceState(null,"",location.pathname);}catch(e){}
+        return true;
+      }
+      if(p.access_token||p.code||p.token_hash)
+        throw {code:"session_missing",message:"Auth session missing"};
+      const {data,error}=await sb.auth.getSession();
+      if(error)throw error;
+      if(data?.session){recoverySessionReady=true;recoverySessionError=null;return true;}
+      throw {code:"session_missing",message:"Auth session missing"};
+    }catch(e){
+      recoverySessionReady=false;recoverySessionError=e;return false;
+    }finally{recoverySessionPromise=null;}
+  })();
+  return recoverySessionPromise;
+}
+const urlSessionPromise=(async()=>{ /*dailing-forgot-password-20261225 回跳初始化*/
+  const p=recoveryUrlParams;
+  const hasUrlCredential=!!(p.access_token||p.code||p.token_hash);
+  if(!passwordRecoveryMode&&!hasUrlCredential)return false;
+  if(passwordRecoveryMode){
+    showResetPanel('<span class="ok">正在确认重置链接…</span>');
+    const btn=$("resetPasswordBtn");btn.disabled=true;btn.textContent="正在确认链接…";
+    const ok=await ensureRecoverySession();
+    btn.disabled=false;btn.textContent="设置新密码";
+    if(ok)showResetPanel('<span class="ok">链接有效，设个新密码吧。新密码要和旧密码不一样。</span>',true);
+    else if(p.access_token&&!p.refresh_token)
+      showResetPanel('<span class="ok">链接已收到，输好新密码点「设置新密码」就行。</span>',true);
+    else showResetPanel('<span class="err">'+esc(resetErrorText(recoverySessionError))+'</span>');
+    return ok;
+  }
+  return ensureRecoverySession();
+})();
+$("forgotBtn").onclick=async()=>{ /*dailing-forgot-password-20261225*/
+  const email=$("email").value.trim();
+  if(!email||!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){
+    $("authMsg").innerHTML='<span class="err">先在上面填好你的邮箱，再点忘记密码。</span>';
+    try{$("email").focus();}catch(e){}return;}
+  const btn=$("forgotBtn");btn.disabled=true;btn.textContent="正在发邮件…";
+  try{
+    const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:DAILING_RESET_REDIRECT});
+    if(error&&/rate|too many|seconds/i.test(error.message||"")){
+      $("authMsg").innerHTML='<span class="err">发得太频繁了，等一分钟再点一次。</span>';
+    }else{
+      $("authMsg").innerHTML='<span class="ok">重置邮件已发到 '+esc(email)+'，去邮箱点链接回来设新密码。没看到就看看垃圾箱，链接一段时间后会过期，过期了再点一次这里重发。</span>';
+    }
+  }catch(e){
+    $("authMsg").innerHTML='<span class="err">发送失败，检查网络后再点一次。</span>';
+  }finally{btn.disabled=false;btn.textContent="忘记密码？发重置邮件到我的邮箱";}
+};
+$("resetPasswordBtn").onclick=async()=>{ /*dailing-forgot-password-20261225 等会话就绪再 updateUser*/
+  const p1=$("newPassword").value,p2=$("newPassword2").value;
+  if(!p1||p1.length<6){$("resetMsg").innerHTML='<span class="err">新密码至少6位。</span>';return;}
+  if(p1!==p2){$("resetMsg").innerHTML='<span class="err">两次输入的新密码不一样，再输一遍。</span>';return;}
+  const btn=$("resetPasswordBtn");btn.disabled=true;btn.textContent="正在设置…";
+  try{
+    const sessionOk=await ensureRecoverySession();
+    let data=null,error=null;
+    if(sessionOk){
+      ({data,error}=await sb.auth.updateUser({password:p1}));
+    }
+    if((!sessionOk||error)&&recoveryUrlParams.access_token
+       &&(!error||/session|jwt|token|unauthorized|not authenticated/i.test(
+          String(error.code||"")+" "+String(error.message||"")))){
+      const resp=await fetch(SUPABASE_URL+"/auth/v1/user",{method:"PUT",
+        headers:{"apikey":SUPABASE_ANON_KEY,
+          "Authorization":"Bearer "+recoveryUrlParams.access_token,
+          "Content-Type":"application/json"},
+        body:JSON.stringify({password:p1})});
+      const body=await resp.json().catch(()=>({}));
+      if(resp.ok){data={user:body};error=null;}
+      else error={code:body.error_code||body.code||resp.status,
+        message:body.msg||body.message||body.error||"设置失败"};
+    }
+    if(error||!data){
+      $("resetMsg").innerHTML='<span class="err">'+esc(resetErrorText(error||recoverySessionError))+'</span>';
+      return;
+    }
+    $("newPassword").value="";$("newPassword2").value="";
+    passwordRecoveryMode=false;recoverySessionReady=false;
+    try{sessionStorage.removeItem("dailing_password_recovery");}catch(e){}
+    delete recoveryUrlParams.access_token;delete recoveryUrlParams.refresh_token;
+    try{history.replaceState(null,"",location.pathname);}catch(e){}
+    $("resetPanel").classList.add("hide");
+    $("authMsg").innerHTML='<span class="ok">新密码设置好了，记住它，下次用新密码登录。</span>';
+    const {data:sess}=await sb.auth.getSession();
+    if(sess?.session)enterApp();
+    else $("authMsg").innerHTML='<span class="ok">新密码设置好了。填邮箱和新密码，点「登录」进达令，记住它。</span>';
+  }catch(e){
+    $("resetMsg").innerHTML='<span class="err">'+esc(resetErrorText(e))+'</span>';
+  }finally{btn.disabled=false;btn.textContent="设置新密码";}
+};
+// 打开先等回跳会话，再恢复本地持久会话，不闪登录框 /*dailing-forgot-password-20261225*/
+(async()=>{try{await urlSessionPromise;
+  if(passwordRecoveryMode){showAuth();showResetPanel();return;}
+  let {data,error}=await sb.auth.getSession();
+  if(error){await new Promise(r=>setTimeout(r,800));({data}=await sb.auth.getSession());}
+  if(data&&data.session)enterApp();else showAuth();
+ }catch(e){if(passwordRecoveryMode){showAuth();showResetPanel();}else showAuth();}})();
+sb.auth.onAuthStateChange((event,session)=>{ /*dailing-forgot-password-20261225*/
+  if(event==="PASSWORD_RECOVERY"&&session){
+    recoverySessionReady=true;recoverySessionError=null;
+    showResetPanel('<span class="ok">链接有效，设个新密码吧。新密码要和旧密码不一样。</span>');
+    return;
+  }
+  if(!passwordRecoveryMode&&session&&(event==="SIGNED_IN"||event==="TOKEN_REFRESHED"||event==="INITIAL_SESSION"))enterApp();});
+
+
+const PAY_NAMES={standard:"标准版",pro:"专业版"};
+const PAY_STATUS={pending:"待开通",approved:"已开通",rejected:"已驳回"};
+const escPay=t=>String(t??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+async function loadMyPayRequests(){
+  const {data,error}=await sb.rpc("my_payment_requests");
+  if(error||!data||!data.length){$("payMine").innerHTML="";$("payMineCard").classList.add("hide");return;}
+  $("payMineCard").classList.remove("hide");
+  $("payMine").innerHTML=data.map(r=>
+    `<div class="payMineRow">${PAY_NAMES[r.item]||r.item} ¥${r.amount_yuan} · ${PAY_STATUS[r.status]||r.status}`+
+    (r.status==="rejected"?`<br><span class="err">驳回原因：${escPay(r.reject_reason||"管理员未填写")}</span><br>核对无误后可重新付款提交`:"")+"</div>").join("");
+}
+async function compressProof(file){
+  const bmp=await createImageBitmap(file);
+  const scale=Math.min(1,1080/Math.max(bmp.width,bmp.height));
+  const canvas=document.createElement("canvas");
+  canvas.width=Math.round(bmp.width*scale);canvas.height=Math.round(bmp.height*scale);
+  canvas.getContext("2d").drawImage(bmp,0,0,canvas.width,canvas.height);
+  const blob=await new Promise(r=>canvas.toBlob(r,"image/jpeg",0.85));
+  if(!blob)throw new Error("截图处理失败，换一张试试");
+  return blob;}
+document.querySelectorAll(".payCard").forEach(cardEl=>{
+  const head=cardEl.querySelector(".payHead"),panel=cardEl.querySelector(".payPanel");
+  head.onclick=()=>{
+    const willOpen=panel.classList.contains("hide");
+    document.querySelectorAll(".payPanel").forEach(x=>x.classList.add("hide"));
+    document.querySelectorAll(".payChev").forEach(x=>x.textContent="›");
+    if(willOpen){panel.classList.remove("hide");head.querySelector(".payChev").textContent="⌄";
+      setTimeout(()=>cardEl.scrollIntoView({behavior:"smooth",block:"start"}),50);}
+  };});
+document.querySelectorAll(".paySubmit").forEach(btn=>btn.onclick=async()=>{
+  const item=btn.dataset.item,cardEl=btn.closest(".payCard");
+  const proofEl=cardEl.querySelector(".payProof"),msgEl=cardEl.querySelector(".payMsg");
+  const proofFile=proofEl.files[0];
+  if(!proofFile){msgEl.innerHTML='<span class="err">请先上传付款截图，没付款不能提交</span>';return;}
+  btn.disabled=true;msgEl.innerHTML="上传截图中…";
+  let proofPath=null;
+  try{
+    const blob=await compressProof(proofFile);
+    const {data:{user}}=await sb.auth.getUser();
+    if(!user)throw new Error("请先登录");
+    proofPath=`${user.id}/proof-${Date.now()}.jpg`;
+    const {error:upErr}=await sb.storage.from("payment-proofs").upload(proofPath,blob,{contentType:"image/jpeg"});
+    if(upErr)throw new Error("截图上传失败："+upErr.message);
+    const {data,error}=await sb.rpc("submit_payment_request",{p_item:item,p_proof_path:proofPath});
+    if(error)throw new Error(error.message||"提交失败");
+    msgEl.innerHTML=`<span class="ok">已提交：${PAY_NAMES[data.item]} ¥${data.amount_yuan}，等管理员核对截图到账后开通</span>`;
+    proofEl.value="";dlPushNotify({kind:"payment_user"}); /*dailing-support-20261224 待开通提醒推送管理员*/
+  }catch(e){
+    if(proofPath){try{await sb.storage.from("payment-proofs").remove([proofPath]);}catch(_){}}
+    msgEl.innerHTML='<span class="err">'+escPay(e.message||"提交失败")+'</span>';
+  }
+  btn.disabled=false;loadMyPayRequests();});
+
+// dailing-support-20261224 客服+未读提示+推送（达令专属 dl_ 表/dl-push，不动心恋）
+const DL_VAPID_PUBLIC_KEY="BLoTuP4UBFctILBT61w31kxQ8u3mYsP2DlPLyJU5s0ySI8vcED50Uc3L3sFtsWX4j6UPZQxJQlqfPqPAfTSuTEg";
+async function dlPushNotify(body){for(let i=0;i<2;i++){try{const{error}=await sb.functions.invoke("dl-push",{body});if(!error)return;}catch(e){}}/*dailing-support-fix-20261225 推送重试*/}
+let supportOpen=false,supportTimer=null;
+async function refreshSupportUnread(){try{const{data}=await sb.rpc("dl_support_unread");
+  const n=data||0,b=$("supportBadge");b.textContent=n?(n>99?"99+":n):"";b.classList.toggle("hide",!n); /*dailing-badge-zero-20261225 没消息角标清空隐藏，不显示0*/
+  document.title=n?`(${n}) 达令代聊助手 · 客服回复`:"达令代聊助手";}catch(e){}}
+async function loadSupport(){const{data,error}=await sb.rpc("dl_support_my");if(error)return;
+  $("supportMsgs").innerHTML=(data||[]).map(m=>`<div class="supRow ${m.from_admin?"her":"me"}"><div class="msg ${m.from_admin?"her":"me"}">${esc(m.body)}</div><div class="histTime">${m.from_admin?"客服":"我"} · ${fmtTime(m.created_at)}</div></div>`).join("") /*dailing-support-bubble-20261225*/
+   ||'<div class="sub">有问题直接留言，客服看到会回复。付款后记得在会员页上传截图提交开通。</div>';
+  $("supportMsgs").scrollTop=$("supportMsgs").scrollHeight;refreshSupportUnread();}
+function closeSupportCleanup(){supportOpen=false;clearInterval(supportTimer);refreshSupportUnread();} /*dailing-ios-nav-20261225*/
+function openSupport(){if(supportOpen)return;supportOpen=true;loadSupport(); /*dailing-ios-nav-20261225 客服push滑入，旧页左移变暗*/
+  clearInterval(supportTimer);supportTimer=setInterval(()=>{if(supportOpen)loadSupport();},8000);
+  DLNav.push($("supportView"),DLNav.userUnder());}
+$("supportFab").onclick=openSupport;
+$("supportBack").onclick=()=>{if($("supportView").classList.contains("hide"))return;DLNav.pop($("supportView"),DLNav.userUnder(),closeSupportCleanup);}; /*dailing-ios-nav-20261225 客服返回pop滑出*/
+async function sendSupport(){const v=$("supportInput").value.trim();if(!v)return;
+  $("supportSend").disabled=true;
+  const{error}=await sb.rpc("dl_support_send",{p_body:v});
+  $("supportSend").disabled=false;
+  if(error){$("supportMsg").innerHTML='<span class="err">'+esc(error.message)+'</span>';return;}
+  $("supportInput").value="";$("supportMsg").innerHTML="";await dlPushNotify({kind:"support_user"});loadSupport(); /*dailing-support-fix-20261225 等推送发完*/}
+$("supportSend").onclick=sendSupport;
+$("supportInput").addEventListener("keydown",e=>{if(e.key==="Enter")sendSupport();});
+function dlUrlB64ToUint8(b64){const pad="=".repeat((4-b64.length%4)%4);const raw=atob((b64+pad).replace(/-/g,"+").replace(/_/g,"/"));const arr=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)arr[i]=raw.charCodeAt(i);return arr;}
+function dlBufToB64(buf){const bytes=new Uint8Array(buf);let bin="";bytes.forEach(b=>bin+=String.fromCharCode(b));return btoa(bin).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");}
+async function dlPushReg(){if(!("serviceWorker" in navigator)||!("PushManager" in window)||!("Notification" in window))return null;
+  return navigator.serviceWorker.register("sw.js");}
+async function refreshPushBtn(){const btn=$("pushBtn"),msg=$("pushMsg");if(!btn)return;
+  if(!("serviceWorker" in navigator)||!("PushManager" in window)||!("Notification" in window)){
+    btn.disabled=true;btn.textContent="此浏览器不支持推送";msg.innerHTML='<span class="sub">iPhone 请先添加到桌面，再从桌面图标打开达令开启。</span>';return;}
+  try{const reg=await dlPushReg();const sub=await reg.pushManager.getSubscription();
+    if(sub&&Notification.permission==="granted"){btn.textContent="关闭通知";$("pushTestBtn").classList.remove("hide");msg.innerHTML='<span class="ok">通知已开启</span>';}
+    else{btn.textContent="开启通知";$("pushTestBtn").classList.add("hide");
+      if(Notification.permission==="denied")msg.innerHTML='<span class="err">通知被拒绝了，去手机设置里允许达令通知再回来。</span>';}
+  }catch(e){msg.innerHTML='<span class="err">推送初始化失败，刷新再试。</span>';}}
+$("pushBtn").onclick=async()=>{const msg=$("pushMsg");$("pushBtn").disabled=true;
+  try{const reg=await dlPushReg();if(!reg)throw new Error("不支持");
+    const sub0=await reg.pushManager.getSubscription();
+    if(sub0){await sb.rpc("dl_push_unsubscribe",{p_endpoint:sub0.endpoint});await sub0.unsubscribe();msg.textContent="通知已关闭。";}
+    else{const perm=await Notification.requestPermission();
+      if(perm!=="granted")msg.innerHTML='<span class="err">没允许通知，开启不了。去手机设置里允许后再试。</span>';
+      else{const sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:dlUrlB64ToUint8(DL_VAPID_PUBLIC_KEY)});
+        const{error}=await sb.rpc("dl_push_subscribe",{p_endpoint:sub.endpoint,p_p256dh:dlBufToB64(sub.getKey("p256dh")),p_auth:dlBufToB64(sub.getKey("auth")),p_ua:navigator.userAgent});
+        if(error)throw error;msg.innerHTML='<span class="ok">通知已开启，客服回复和开通结果会推送给你。</span>';}}
+  }catch(e){msg.innerHTML='<span class="err">开启失败：'+esc(e.message||e)+'</span>';}
+  $("pushBtn").disabled=false;refreshPushBtn();};
+$("pushTestBtn").onclick=async()=>{const msg=$("pushMsg");msg.textContent="测试推送发送中…";
+  const{data,error}=await sb.functions.invoke("dl-push",{body:{kind:"test"}});
+  msg.innerHTML=error?'<span class="err">发送失败，刷新再试。</span>':'<span class="ok">已发送 '+(data&&data.sent||0)+' 条，看手机通知栏。</span>';};
+refreshPushBtn();
+
+/*dailing-user-refresh-float-20261225 悬浮刷新：状态/窗口/当前历史/客服未读一起刷*/
+$("userRefreshFloat").onclick=async()=>{
+  const b=$("userRefreshFloat"); if(b.classList.contains("spinning"))return;
+  b.classList.add("spinning");
+  try{ await Promise.allSettled([refreshStatus(),loadWindows(),curWin?loadHistory():Promise.resolve(),refreshSupportUnread()]); refreshPushBtn(); }
+  finally{ setTimeout(()=>b.classList.remove("spinning"),500); }
+};
+
+/*dailing-ios-nav-20261225 全部返回统一中间右滑：结果→代聊、客服→原页、代聊→窗口、会员→上一层；跟随手指、过半完成、没过半弹回，输入框/按钮/悬浮不起手*/
+DLNav.dragInit(function(){
+  if(!$("resultPage").classList.contains("hide"))return{prepare:function(){
+    var tab=$("tab-chat"),had=tab.classList.contains("hasResult");tab.classList.remove("hasResult");
+    return{top:$("resultPage"),under:DLNav.userUnder(),
+      commit:function(){if(window.closeResultPage)window.closeResultPage(true);},
+      bounce:function(){if(had)tab.classList.add("hasResult");}};
+  }};
+  if(!$("supportView").classList.contains("hide"))return{prepare:function(){
+    return{top:$("supportView"),under:DLNav.userUnder(),commit:function(){closeSupportCleanup();},bounce:function(){}};
+  }};
+  if($("main").classList.contains("hide"))return null;
+  if(!$("tab-chat").classList.contains("hide"))return{prepare:function(){
+    var top=$("tab-chat"),under=$("tab-windows");
+    under.classList.remove("hide");under.classList.add("dlTabUnder");top.classList.add("dlTabAnim","dlNavOpaque");
+    return{top:top,under:[under],
+      commit:function(){top.classList.remove("dlTabAnim");under.classList.remove("dlTabUnder");syncTabSections("windows");loadWindows();},
+      bounce:function(){top.classList.remove("dlTabAnim");under.classList.remove("dlTabUnder");under.classList.add("hide");}};
+  }};
+  if(!$("tab-member").classList.contains("hide"))return{prepare:function(){
+    var ret=dlMemberReturn||"windows",top=$("tab-member"),under=$("tab-"+ret);
+    under.classList.remove("hide");under.classList.add("dlTabUnder");top.classList.add("dlTabAnim","dlNavOpaque");
+    return{top:top,under:[under],
+      commit:function(){top.classList.remove("dlTabAnim");under.classList.remove("dlTabUnder");syncTabSections(ret);if(ret==="windows")loadWindows();},
+      bounce:function(){top.classList.remove("dlTabAnim");under.classList.remove("dlTabUnder");under.classList.add("hide");}};
+  }};
+  return null;
+});
+</script>
+<script>/*dailing-fullscreen-one-exit-20261225 全屏高度校准，键盘弹出不缩*/
+(function(){function setH(){try{var vv=window.visualViewport;if(vv&&window.innerHeight-vv.height>80)return;var h=window.innerHeight;var standalone=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone;if(standalone&&screen&&screen.height){var sh=(innerWidth>innerHeight)?Math.min(screen.width,screen.height):Math.max(screen.width,screen.height);if(sh>h)h=sh;}document.documentElement.style.setProperty('--app-h',h+'px');}catch(e){}}
+setH();[50,200,600,1200].forEach(function(t){setTimeout(setH,t)});addEventListener('resize',setH);addEventListener('orientationchange',function(){setTimeout(setH,200)});addEventListener('pageshow',setH);if(window.visualViewport)visualViewport.addEventListener('resize',setH);})();
+</script>
+<script>/*dailing-onepage2-20261225 资料折叠切换*/
+(function(){var c=document.getElementById("profileCard"),b=document.getElementById("profileToggle");if(!c||!b)return;
+b.onclick=function(){var open=c.classList.toggle("collapsed");b.textContent=open?"展开 ›":"收起 ⌄";};})();
+</script>
+<style>/*drag-float-20261225 刷新/客服悬浮按住拖动*/#userRefreshFloat,#supportFab,#historyFloat,#kbInstallFloat{touch-action:none!important;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;cursor:grab}#userRefreshFloat.dragFloatMoving,#supportFab.dragFloatMoving,#historyFloat.dragFloatMoving,#kbInstallFloat.dragFloatMoving{cursor:grabbing!important;transition:none!important;opacity:.92}</style>
+<script>/*drag-float-20261225 按住拖动、松手停住、记住位置、轻点原功能*/
+(function(){
+var ids=['userRefreshFloat', 'supportFab', 'historyFloat', 'kbInstallFloat']; /*dailing-udid-confirm-20261226 安装键盘悬浮同刷新/客服可拖记住位置*/ /*dailing-history-float-20261225 历史悬浮同刷新/客服可拖记住位置*/
+function clamp(v,min,max){return Math.max(min,Math.min(max,v));}
+function viewport(){return {w:document.documentElement.clientWidth||innerWidth,h:innerHeight};}
+function place(el,x,y,save){
+ var vp=viewport(),w=el.offsetWidth||52,h=el.offsetHeight||52;
+ x=clamp(x,4,Math.max(4,vp.w-w-4));y=clamp(y,4,Math.max(4,vp.h-h-4));
+ el.style.left=x+'px';el.style.top=y+'px';el.style.right='auto';el.style.bottom='auto';el.style.margin='0';
+ if(save){try{localStorage.setItem(el.dataset.dragFloatKey,JSON.stringify({x:x,y:y}));}catch(e){}}
+ return {x:x,y:y};
+}
+ids.forEach(function(id){
+ var el=document.getElementById(id);if(!el)return;
+ var key='drag-float-20261225:'+location.pathname+':'+id;el.dataset.dragFloatKey=key;
+ var saved=null;try{saved=JSON.parse(localStorage.getItem(key)||'null');}catch(e){}
+ if(saved&&isFinite(saved.x)&&isFinite(saved.y))place(el,saved.x,saved.y,false);
+ var start=null,dragging=false,suppressClickUntil=0,clamping=false;
+ function reclamp(){
+   if(clamping||!el.style.left||el.classList.contains('hide')||getComputedStyle(el).display==='none')return;
+   var x=parseFloat(el.style.left),y=parseFloat(el.style.top);if(!isFinite(x)||!isFinite(y))return;
+   var vp=viewport(),w=el.offsetWidth||52,h=el.offsetHeight||52;
+   var nx=clamp(x,4,Math.max(4,vp.w-w-4)),ny=clamp(y,4,Math.max(4,vp.h-h-4));
+   if(Math.abs(nx-x)<.5&&Math.abs(ny-y)<.5)return;
+   clamping=true;place(el,nx,ny,true);clamping=false;
+ }
+ if(window.MutationObserver)new MutationObserver(reclamp).observe(el,{attributes:true,attributeFilter:['class','style']});
+ addEventListener('resize',reclamp);addEventListener('orientationchange',function(){setTimeout(reclamp,250);});
+ el.addEventListener('contextmenu',function(e){e.preventDefault();});
+ el.addEventListener('dragstart',function(e){e.preventDefault();});
+ el.addEventListener('pointerdown',function(e){
+   if(e.button!==undefined&&e.button!==0)return;
+   var r=el.getBoundingClientRect();
+   start={id:e.pointerId,x:e.clientX,y:e.clientY,left:r.left,top:r.top};
+   dragging=false;
+   try{el.setPointerCapture(e.pointerId);}catch(err){}
+   e.stopPropagation();
+ });
+ el.addEventListener('pointermove',function(e){
+   if(!start||e.pointerId!==start.id)return;
+   var dx=e.clientX-start.x,dy=e.clientY-start.y;
+   if(!dragging&&Math.hypot(dx,dy)<=7)return;
+   dragging=true;el.classList.add('dragFloatMoving');
+   place(el,start.left+dx,start.top+dy,false);
+   e.preventDefault();e.stopPropagation();
+ });
+ function finish(e){
+   if(!start||e.pointerId!==start.id)return;
+   if(dragging){
+     var r=el.getBoundingClientRect();place(el,r.left,r.top,true);
+     suppressClickUntil=Date.now()+700;
+     e.preventDefault();e.stopPropagation();
+   }
+   el.classList.remove('dragFloatMoving');start=null;dragging=false;
+ }
+ el.addEventListener('pointerup',finish);
+ el.addEventListener('pointercancel',finish);
+ addEventListener('click',function(e){
+   if(Date.now()<suppressClickUntil&&(e.target===el||el.contains(e.target))){e.preventDefault();e.stopImmediatePropagation();suppressClickUntil=0;}
+ },true);
+});
+})();
+</script>
+
+<style>/*dailing-support-dialog-swipe-20261225 客服对话框底部完整露出：锚定真实视口底，不用校准高度撑过屏幕*/
+#supportView{top:0!important;left:0!important;right:0!important;bottom:0!important;height:auto!important;max-height:100dvh!important;overflow:hidden!important}
+#supportView .supHead{flex:0 0 auto!important;order:1}
+#supportMsgs{flex:1 1 auto!important;min-height:0!important;order:2;overscroll-behavior:contain}
+#supportMsg{order:3;flex:0 0 auto!important;padding:0 14px!important}
+#supportMsg:empty{display:none!important}
+#supportView .supBar{order:4;flex:0 0 auto!important;align-items:center;padding:10px 12px calc(12px + env(safe-area-inset-bottom))!important}
+#supportView .supBar input{min-height:44px!important;margin:0!important}
+#supportView .supBar button{min-height:44px!important;white-space:nowrap}
+#supportView,#supportMsgs,#supportView .supHead,#supportView .supBar{touch-action:pan-y!important}
+</style>
+<!--dailing-ios-nav-20261225 客服右滑已并入统一过渡引擎-->
+
+<style>/*dailing-generate-btn-20261225 生成按钮完整露出：真实视口高度封顶，输入框限高不再弹性撑满*/
+html,body{height:min(var(--app-h),100dvh)!important;max-height:100dvh!important}
+.wrap{height:min(var(--app-h),100dvh)!important;max-height:100dvh!important;padding-bottom:max(88px,calc(70px + env(safe-area-inset-bottom)))!important}
+#tab-chat .profileCard{order:2}
+#tab-chat #history{order:3;flex:1 1 auto;min-height:0;max-height:none;overflow-y:auto;-webkit-overflow-scrolling:touch}
+#tab-chat #history:empty{display:block}
+#tab-chat .composeCard{order:4;flex:0 0 auto}
+#tab-chat #result{order:5;flex:0 1 auto;max-height:34%;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch}
+#herMsg{flex:0 0 auto!important;height:clamp(96px,15dvh,132px)!important;min-height:0!important;max-height:132px!important;resize:none}
+#myMsg{flex:0 0 auto!important;height:clamp(56px,9dvh,76px)!important;min-height:0!important;max-height:76px!important;resize:none}
+#genBtn{flex:0 0 auto!important;min-height:46px!important;margin-top:8px!important}
+#genMsg:empty{display:none}
+@media(max-height:700px){
+ #herMsg{height:88px!important}
+ #myMsg{height:52px!important}
+ #genBtn{min-height:42px!important}
+}
+@media(max-height:560px){
+ .wrap{padding-bottom:max(78px,calc(62px + env(safe-area-inset-bottom)))!important}
+ #herMsg{height:64px!important}
+ #myMsg{height:42px!important}
+ #genBtn{min-height:38px!important}
+}
+/*dailing-generate-btn-20261225 历史区占剩余空间内部滚动，输入卡贴导航上方，按钮不被挡*/
+</style>
+<style>/*dailing-keyboard-fix-20261225 键盘弹出不变形：输入框固定高、页面按可视区收缩、底栏悬浮先藏、内部滚动*/
+:root{--vvh:100dvh;--vvtop:0px}
+#herMsg{flex:0 0 auto!important;height:92px!important;min-height:92px!important;max-height:92px!important;resize:none!important;font-size:16px!important}
+#myMsg{flex:0 0 auto!important;height:54px!important;min-height:54px!important;max-height:54px!important;resize:none!important;font-size:16px!important}
+#tab-chat.hasResult #herMsg{height:40px!important;min-height:40px!important;max-height:40px!important}
+#tab-chat.hasResult #myMsg{height:34px!important;min-height:34px!important;max-height:34px!important}
+body.kb-open{position:fixed!important;left:0!important;right:0!important;top:0!important;width:100%!important;height:var(--vvh)!important;max-height:var(--vvh)!important;overflow:hidden!important}
+body.kb-open .wrap{height:var(--vvh)!important;max-height:var(--vvh)!important;padding-top:calc(6px + env(safe-area-inset-top))!important;padding-bottom:8px!important;transform:translateY(var(--vvtop))}
+body.kb-open .wrap>h1{display:none!important}
+body.kb-open #tabs.tabs,body.kb-open #userRefreshFloat,body.kb-open #supportFab,body.kb-open #kbInstallFloat{display:none!important}
+body.kb-open #tab-chat .profileCard,body.kb-open #tab-chat #history{display:none!important}
+body.kb-open #tab-chat .composeCard{flex:1 1 auto!important;min-height:0!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+body.kb-open #tab-chat #result{flex:0 1 auto!important;max-height:32%!important}
+body.kb-open #supportView{top:var(--vvtop)!important;bottom:auto!important;height:var(--vvh)!important;max-height:var(--vvh)!important}
+@media(max-height:700px){#herMsg{height:84px!important;min-height:84px!important;max-height:84px!important}#myMsg{height:50px!important;min-height:50px!important;max-height:50px!important}}
+/*dailing-keyboard-fix-20261225 键盘时她说了/我说了仍是固定高，不随dvh放大缩小*/
+</style>
+<script>/*dailing-keyboard-fix-20261225 跟可视区判键盘，锁住页面不被iOS顶上去重叠*/
+(function(){
+ var root=document.documentElement;
+ function editable(el){return el&&el.matches&&el.matches("input:not([type=file]):not([type=checkbox]):not([type=radio]),textarea,select");}
+ function update(){
+  try{
+   var vv=window.visualViewport;
+   var vvh=vv?vv.height:window.innerHeight;
+   var top=vv?vv.offsetTop:0;
+   var kb=window.innerHeight-vvh;
+   var open=kb>80&&editable(document.activeElement);
+   root.style.setProperty("--vvh",vvh+"px");
+   root.style.setProperty("--vvtop",(open?top:0)+"px");
+   document.body.classList.toggle("kb-open",!!open);
+   if(open){window.scrollTo(0,0);document.documentElement.scrollTop=0;document.body.scrollTop=0;}
+  }catch(e){}
+ }
+ document.addEventListener("focusin",function(e){if(editable(e.target)){[30,150,350].forEach(function(t){setTimeout(update,t);});}});
+ document.addEventListener("focusout",function(){setTimeout(update,80);setTimeout(update,300);});
+ if(window.visualViewport){visualViewport.addEventListener("resize",update);visualViewport.addEventListener("scroll",update);}
+ addEventListener("resize",update);addEventListener("orientationchange",function(){setTimeout(update,250);});
+ update();
+})();
+</script>
+<style>/*dailing-result-big-20261225 结果区放大占满：生成后资料/历史藏起、输入收成底部一行、结果填满中间完整滚动看建议*/
+#tab-chat.hasResult .profileCard{display:none!important}
+#tab-chat.hasResult #history{display:none!important}
+#tab-chat.hasResult #result{order:3!important;flex:1 1 auto!important;max-height:none!important;min-height:0!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:2px 1px 14px!important;scrollbar-width:none}
+#tab-chat.hasResult #result::-webkit-scrollbar{display:none}
+#tab-chat.hasResult #result .card{margin:0 0 8px!important;padding:12px 14px!important;font-size:14.5px!important;line-height:1.55!important}
+#tab-chat.hasResult #result .opt{margin:0 0 8px!important;padding:12px 14px!important;font-size:15px!important;line-height:1.55!important}
+#tab-chat.hasResult #result .opt p{margin:6px 0 10px!important}
+#tab-chat.hasResult #result .tag{font-size:13px!important}
+#tab-chat.hasResult #result #regenBtn{min-height:44px!important;margin-top:2px!important}
+#tab-chat.hasResult .composeCard{order:4!important;flex:0 0 auto!important;margin:0!important;padding:8px 11px!important}
+#tab-chat.hasResult .composeCard>b,#tab-chat.hasResult #myMsg,#tab-chat.hasResult #intents,#tab-chat.hasResult #shot,#tab-chat.hasResult #shotPreview{display:none!important}
+#tab-chat.hasResult #herMsg{height:44px!important;min-height:44px!important;max-height:44px!important;margin:0!important}
+#tab-chat.hasResult #genBtn{min-height:42px!important;margin-top:7px!important}
+#tab-chat.hasResult #genMsg{margin-top:4px}
+#tab-chat.hasResult #genMsg:empty{display:none!important}
+body.kb-open #tab-chat.hasResult #result{flex:1 1 auto!important;max-height:none!important;min-height:0!important}
+@media(max-height:700px){
+ #tab-chat.hasResult #result .card{padding:10px 12px!important;font-size:14px!important}
+ #tab-chat.hasResult #result .opt{padding:10px 12px!important;font-size:14.5px!important}
+ #tab-chat.hasResult #herMsg{height:40px!important;min-height:40px!important;max-height:40px!important}
+ #tab-chat.hasResult #genBtn{min-height:38px!important}
+}
+/*dailing-result-big-20261225 点输入框自动展开全部输入项，结果不再被输入区挤小*/
+</style>
+<script>/*dailing-result-big-20261225 生成后滚到结果顶部；点她说了展开输入区写下一句*/
+(function(){
+ var her=document.getElementById("herMsg"),tab=document.getElementById("tab-chat"),res=document.getElementById("result");
+ if(her&&tab)her.addEventListener("focus",function(){if(tab.classList.contains("hasResult")&&!her.value.trim())tab.classList.remove("hasResult");});
+ if(tab&&res&&window.MutationObserver){
+  new MutationObserver(function(){
+   if(tab.classList.contains("hasResult"))requestAnimationFrame(function(){requestAnimationFrame(function(){res.scrollTop=0;});});
+  }).observe(tab,{attributes:true,attributeFilter:["class"]});
+ }
+})();
+</script>
+
+<style>/*dailing-result-page-20261225 专用结果页全屏：顶栏玻璃胶囊、结果占满内部滚动、底栏悬浮被盖住*/
+#resultPage{position:fixed;top:0;left:0;right:0;bottom:0;height:auto;max-height:100dvh;z-index:1002;background:linear-gradient(160deg,#ffeef4,#e6f4ff);display:flex;flex-direction:column;overflow:hidden;touch-action:pan-y;will-change:transform}
+#resultPage.hide{display:none!important}
+#resultPage .resHead{flex:0 0 auto;display:flex;align-items:center;gap:10px;margin:calc(10px + env(safe-area-inset-top)) 12px 8px;padding:8px 12px;border-radius:999px;background:rgba(255,255,255,.55);-webkit-backdrop-filter:blur(20px) saturate(190%);backdrop-filter:blur(20px) saturate(190%);border:1px solid rgba(255,255,255,.85);box-shadow:0 10px 28px rgba(190,90,140,.18)}
+#resultPage .resHead b{font-size:16px}
+#resultPageWin{max-width:38%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#resultPageBody{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;padding:2px 12px calc(16px + env(safe-area-inset-bottom));scrollbar-width:none}
+#resultPageBody::-webkit-scrollbar{display:none}
+#resultPageBody #result{display:block!important;max-height:none!important;overflow:visible!important;max-width:520px;margin:0 auto}
+#resultPageBody #result .card{margin:0 0 8px!important;padding:12px 14px!important;font-size:14.5px!important;line-height:1.55!important}
+#resultPageBody #result .opt{margin:0 0 8px!important;padding:12px 14px!important;font-size:15px!important;line-height:1.55!important}
+#resultPageBody #result .opt p{margin:6px 0 10px!important}
+#resultPageBody #result .tag{font-size:13px!important}
+#resultPageBody #result #regenBtn{min-height:44px!important;margin-top:2px!important}
+#resultPageMsg{flex:0 0 auto;padding:0 16px calc(10px + env(safe-area-inset-bottom));font-size:13px;text-align:center}
+#resultPageMsg:empty{display:none!important}
+/*dailing-result-page-20261225 返回输入页后结果不在输入页占位，上次建议按钮再打开*/
+#tab-chat #result{display:none!important}
+</style>
+<script>/*dailing-result-page-20261225 生成/重新生成后跳专用结果页；中间右滑或返回钮回输入页（输入恢复完整）*/
+(function(){
+ var page=document.getElementById("resultPage"),body=document.getElementById("resultPageBody"),
+     res=document.getElementById("result"),tab=document.getElementById("tab-chat"),
+     back=document.getElementById("resultBack"),reopen=document.getElementById("resultReopen"),
+     winName=document.getElementById("resultPageWin"),msg=document.getElementById("resultPageMsg"),
+     genMsg=document.getElementById("genMsg");
+ if(!page||!body||!res||!tab)return;
+ function isOpen(){return !page.classList.contains("hide");}
+ function syncMsg(){if(msg&&genMsg)msg.innerHTML=genMsg.innerHTML;}
+ if(genMsg&&window.MutationObserver)new MutationObserver(syncMsg).observe(genMsg,{childList:true,subtree:true,characterData:true});
+ window.openResultPage=function(){ /*dailing-ios-nav-20261225 结果页push滑入，旧页左移变暗*/
+   if(res.parentNode!==body)body.appendChild(res);
+   var t=document.getElementById("chatTitle");if(winName)winName.textContent=t?t.textContent:"";
+   if(reopen)reopen.classList.add("hide");
+   if(isOpen()){syncMsg();body.scrollTop=0;return;} /*dailing-result-page-20261225 已在结果页重新生成不重复滑入*/
+   syncMsg();body.scrollTop=0;
+   DLNav.push(page,DLNav.userUnder(),function(){tab.classList.add("hasResult");});
+ };
+ window.closeResultPage=function(silent){ /*dailing-ios-nav-20261225 结果页pop滑出回代聊输入页*/
+   function cleanup(){
+     if(res.parentNode!==tab)tab.appendChild(res);
+     tab.classList.remove("hasResult"); /* 输入页恢复完整：资料/历史/她说了/我说了/意图/截图全回来 */
+     if(reopen)reopen.classList.toggle("hide",!res.innerHTML.trim());
+   }
+   if(silent||!isOpen()){DLNav.force(page,DLNav.userUnder());page.classList.add("hide");cleanup();return;}
+   tab.classList.remove("hasResult"); /* 旧页先恢复完整输入页，滑出时露出的就是它 */
+   DLNav.pop(page,DLNav.userUnder(),cleanup);
+ };
+ if(back)back.onclick=function(){window.closeResultPage();};
+ if(reopen)reopen.onclick=function(){if(res.innerHTML.trim())window.openResultPage();};
+ /*dailing-ios-nav-20261225 结果页右滑已并入统一过渡引擎*/
+})();
+</script>
+<style>/*dailing-no-history-input-20261225 输入页不显示历史记录，历史只在结果页/上次建议里看*/
+#tab-chat #history{display:none!important}
+#tab-chat .composeCard{margin-top:auto!important}
+#resultPageBody #history{display:block!important;max-width:520px;margin:12px auto 0;padding:0 1px 4px}
+#resultPageBody #history.histEmpty{display:none!important}
+#resultPageBody #history .msg{padding:8px 12px!important;margin:6px 0!important;font-size:14px;line-height:1.5}
+#resultPageBody #history .histSug{padding:12px 14px!important;margin:8px 0!important;font-size:14px;line-height:1.55}
+#resultPageBody #result:empty{display:none!important}
+/*dailing-no-history-input-20261225 输入卡贴底，中间不再被历史记录占满*/
+</style>
+<script>/*dailing-no-history-input-20261225 历史节点移入结果页，输入页只留上次建议入口*/
+(function(){
+ var hist=document.getElementById("history"),body=document.getElementById("resultPageBody"),
+     res=document.getElementById("result"),page=document.getElementById("resultPage"),
+     reopen=document.getElementById("resultReopen");
+ if(!hist||!body||!res||!page)return;
+ function hasHist(){var t=hist.textContent.trim();return !!t&&t.indexOf("暂无历史记录")<0;}
+ function sync(){
+  if(hist.parentNode!==body)body.appendChild(hist);
+  else if(res.parentNode===body&&hist.previousElementSibling!==res)body.appendChild(hist);
+  hist.classList.toggle("histEmpty",!hasHist());
+  if(reopen){
+   if(!page.classList.contains("hide"))reopen.classList.add("hide");
+   else reopen.classList.toggle("hide",!(res.innerHTML.trim()||hasHist()));
+  }
+ }
+ if(reopen)reopen.onclick=function(){if((res.innerHTML.trim()||hasHist())&&window.openResultPage)window.openResultPage();};
+ if(window.MutationObserver){
+  new MutationObserver(sync).observe(hist,{childList:true,subtree:true,characterData:true});
+  new MutationObserver(sync).observe(res,{childList:true,subtree:true,characterData:true});
+  new MutationObserver(sync).observe(page,{attributes:true,attributeFilter:["class"]});
+  new MutationObserver(sync).observe(body,{childList:true});
+ }
+ sync();
+})();
+</script>
+
+<style>/*dailing-history-float-20261225 历史悬浮液态玻璃胶囊，默认在刷新上方，可按住拖动*/
+#historyFloat{position:fixed;right:calc(14px + env(safe-area-inset-right));bottom:calc(202px + env(safe-area-inset-bottom));z-index:1000;
+ display:flex;align-items:center;gap:5px;min-height:38px!important;padding:8px 15px!important;font-size:13px!important;font-weight:600;
+ border-radius:999px!important;color:#ff4d7e!important;touch-action:none!important;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;cursor:grab;
+ background:linear-gradient(145deg,rgba(255,255,255,.62),rgba(255,255,255,.34))!important;
+ -webkit-backdrop-filter:blur(26px) saturate(190%)!important;backdrop-filter:blur(26px) saturate(190%)!important;
+ border:1px solid rgba(255,255,255,.88)!important;box-shadow:0 10px 28px rgba(190,90,140,.22),inset 0 1px 0 rgba(255,255,255,.95)!important}
+#historyFloat.hide{display:none!important}
+body.kb-open #historyFloat{display:none!important}
+@media(max-height:560px){#historyFloat{bottom:calc(184px + env(safe-area-inset-bottom))}}
+/*dailing-history-float-20261225 标题行上次建议入口由历史悬浮替代，不再重复显示*/
+#resultReopen{display:none!important}
+</style>
+<script>/*dailing-history-float-20261225 代聊页有历史/上次结果时显示历史悬浮，轻点进结果页，拖动不误触（拖动逻辑同 drag-float）*/
+(function(){
+ var btn=document.getElementById("historyFloat"),tab=document.getElementById("tab-chat"),
+     hist=document.getElementById("history"),res=document.getElementById("result"),
+     page=document.getElementById("resultPage"),support=document.getElementById("supportView"),
+     main=document.getElementById("main"),reopen=document.getElementById("resultReopen"),
+     title=page?page.querySelector(".resHead b"):null;
+ if(!btn||!tab||!hist||!res||!page)return;
+ function hasHist(){var t=hist.textContent.trim();return !!t&&t.indexOf("暂无历史记录")<0;}
+ function hasContent(){return !!(res.innerHTML.trim()||hasHist());}
+ function sync(){
+  if(title)title.textContent=res.innerHTML.trim()?"回复建议":"历史记录";
+  if(reopen)reopen.classList.add("hide");
+  var show=hasContent()&&!tab.classList.contains("hide")&&page.classList.contains("hide")
+    &&(!support||support.classList.contains("hide"))&&(!main||!main.classList.contains("hide"));
+  btn.classList.toggle("hide",!show);
+ }
+ btn.onclick=function(){if(hasContent()&&window.openResultPage)window.openResultPage();};
+ if(window.MutationObserver){
+  new MutationObserver(sync).observe(hist,{childList:true,subtree:true,characterData:true});
+  new MutationObserver(sync).observe(res,{childList:true,subtree:true,characterData:true});
+  [page,tab,support,main].forEach(function(el){
+   if(el)new MutationObserver(sync).observe(el,{attributes:true,attributeFilter:["class"]});
+  });
+ }
+ sync();
+})();
+</script>
+<style>/*dailing-gen-keyboard-20261225 键盘弹出生成按钮贴键盘上方完整露出，不再被挡一半*/
+body.kb-open #herMsg{height:76px!important;min-height:76px!important;max-height:76px!important}
+body.kb-open #myMsg{height:44px!important;min-height:44px!important;max-height:44px!important}
+body.kb-open #tab-chat .composeCard{padding-bottom:70px!important}
+/*dailing-gen-keyboard-20261225 键盘时页面高度=可视区，按钮固定在可视区底部8px即贴键盘上方*/
+body.kb-open #genBtn{position:fixed!important;left:50%!important;transform:translateX(-50%)!important;
+ bottom:8px!important;width:min(496px,calc(100vw - 46px))!important;
+ min-height:48px!important;margin:0!important;z-index:1001!important;
+ box-shadow:0 12px 30px rgba(255,77,126,.38)!important}
+/*dailing-gen-keyboard-20261225 输入卡底部预留按钮高度，截图行不被按钮盖住*/
+</style>
+<style>/*dailing-no-blank-20261225 中间大空白去掉：输入卡上贴资料卡并填满剩余高度，不再 margin-top:auto 推到底*/
+#tab-chat .composeCard{margin-top:0!important;flex:1 1 auto!important;min-height:0!important;display:flex!important;flex-direction:column!important}
+#tab-chat #herMsg{flex:2 1 92px!important;height:auto!important;min-height:64px!important;max-height:168px!important}
+#tab-chat #myMsg{flex:1 1 54px!important;height:auto!important;min-height:44px!important;max-height:96px!important}
+#tab-chat #genBtn{margin-top:auto!important}
+body.kb-open #tab-chat #genBtn{margin-top:0!important}
+body.kb-open #tab-chat #herMsg{flex:0 0 auto!important;height:76px!important;min-height:76px!important;max-height:76px!important}
+body.kb-open #tab-chat #myMsg{flex:0 0 auto!important;height:44px!important;min-height:44px!important;max-height:44px!important}
+/*dailing-no-blank-20261225 生成按钮贴输入卡底部，资料卡与输入卡之间只留6px间距*/
+@media(max-height:700px){#tab-chat #herMsg{max-height:128px!important}#tab-chat #myMsg{max-height:76px!important}}
+/*dailing-no-blank-20261225 矮屏输入框上限收一档，仍一屏完整露出*/
+</style>
+
+<style>/*dailing-refresh-work-20261225 刷新可见反馈：按下变色、转圈、顶部提示已刷新/失败*/ 
+#userRefreshFloat:active{transform:scale(.94)}
+#userRefreshFloat.refreshing{opacity:.85}
+#dlRefreshToast{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top));transform:translate(-50%,-16px);z-index:4000;
+ padding:9px 18px;border-radius:999px;font-size:13px;font-weight:600;color:#c2185b;pointer-events:none;opacity:0;transition:opacity .25s,transform .25s;
+ background:linear-gradient(145deg,rgba(255,255,255,.82),rgba(255,255,255,.55));-webkit-backdrop-filter:blur(24px) saturate(190%);backdrop-filter:blur(24px) saturate(190%);
+ border:1px solid rgba(255,255,255,.9);box-shadow:0 10px 28px rgba(190,90,140,.25)}
+#dlRefreshToast.show{opacity:1;transform:translate(-50%,0)}
+#dlRefreshToast.err{color:#d32f2f}
+</style>
+<script>/*dailing-refresh-work-20261225 查修：旧刷新在跑但数据没变时页面毫无变化、转圈一闪而过，看起来像没作用。改：点下立刻转圈+「刷新中…」提示，至少转满700ms，完成提示「已刷新 HH:MM:SS」，失败提示重试，不再静默。*/
+(function(){
+ var b=document.getElementById("userRefreshFloat");if(!b)return;
+ var toast=document.createElement("div");toast.id="dlRefreshToast";document.body.appendChild(toast);
+ var hideTimer=null,busy=false;
+ function show(msg,isErr,ms){toast.textContent=msg;toast.classList.toggle("err",!!isErr);toast.classList.add("show");
+   clearTimeout(hideTimer);if(ms)hideTimer=setTimeout(function(){toast.classList.remove("show");},ms);}
+ b.onclick=async function(){
+   if(busy)return;busy=true;
+   var t0=Date.now();
+   b.classList.add("spinning","refreshing");show("↻ 刷新中…",false,0);
+   var jobs=[refreshStatus(),loadWindows(),refreshSupportUnread()];
+   if(curWin)jobs.push(loadHistory());
+   var res=await Promise.allSettled(jobs);
+   try{refreshPushBtn();}catch(e){}
+   var wait=Math.max(0,700-(Date.now()-t0));
+   await new Promise(function(r){setTimeout(r,wait);});
+   b.classList.remove("spinning","refreshing");busy=false;
+   var failed=res.some(function(r){return r.status==="rejected";});
+   if(failed)show("刷新失败，检查网络再点一次",true,2600);
+   else{var d=new Date(),p=function(n){return String(n).padStart(2,"0");};
+     show("✓ 已刷新 "+p(d.getHours())+":"+p(d.getMinutes())+":"+p(d.getSeconds()),false,1800);}
+ };
+})();
+</script>
+<style>/*dailing-status-gradient-20261225 状态栏不要白色：html/body/客服/结果页都铺同一渐变，渐变透到状态栏连成一片*/
+html{background:radial-gradient(420px 320px at 12% 0%,rgba(255,120,170,.38),transparent 65%),radial-gradient(460px 360px at 88% 8%,rgba(150,120,255,.32),transparent 65%),linear-gradient(160deg,#ffeef4 0%,#f3eaff 45%,#e6f4ff 100%)!important}
+body{background:radial-gradient(420px 320px at 12% 0%,rgba(255,120,170,.38),transparent 65%),radial-gradient(460px 360px at 88% 8%,rgba(150,120,255,.32),transparent 65%),radial-gradient(520px 420px at 50% 96%,rgba(90,190,255,.30),transparent 65%),linear-gradient(160deg,#ffeef4 0%,#f3eaff 45%,#e6f4ff 100%)!important;background-attachment:fixed!important}
+#supportView,#resultPage{background:radial-gradient(420px 320px at 12% 0%,rgba(255,120,170,.38),transparent 65%),radial-gradient(460px 360px at 88% 8%,rgba(150,120,255,.32),transparent 65%),linear-gradient(160deg,#ffeef4 0%,#f3eaff 45%,#e6f4ff 100%)!important}
+</style><!--dailing-status-gradient-20261225-->
+
+<style>/*dailing-announcement-20261225 公告横幅+列表+详情：液态玻璃胶囊，苹果式push/pop+中间右滑跟手返回*/
+#annBanner{display:flex;align-items:center;gap:8px;margin:0 0 10px;padding:10px 16px;border-radius:999px;cursor:pointer;
+ background:linear-gradient(145deg,rgba(255,255,255,.72),rgba(255,255,255,.42));-webkit-backdrop-filter:blur(24px) saturate(190%);backdrop-filter:blur(24px) saturate(190%);
+ border:1px solid rgba(255,255,255,.9);box-shadow:0 10px 28px rgba(190,90,140,.18);touch-action:pan-y}
+#annBanner:active{transform:scale(.985)}
+#annBanner .annIco{flex:0 0 auto;font-size:16px}
+#annBanner .annTxt{flex:1;min-width:0;font-size:13.5px;font-weight:600;color:#c2185b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#annBanner .annDot{flex:0 0 auto;min-width:18px;height:18px;border-radius:999px;background:#fa5151;color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 5px}
+#annBanner .annDot.hide{display:none!important}
+#annBanner .annChev{flex:0 0 auto;color:#c2185b;font-weight:700}
+#annView,#annDetailView{position:fixed;top:0;left:0;right:0;bottom:0;height:auto;max-height:100dvh;overflow:hidden;
+ display:flex;flex-direction:column;touch-action:pan-y;will-change:transform;
+ padding:calc(10px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom));
+ background:radial-gradient(420px 320px at 12% 0%,rgba(255,120,170,.38),transparent 65%),radial-gradient(460px 360px at 88% 8%,rgba(150,120,255,.32),transparent 65%),linear-gradient(160deg,#ffeef4 0%,#f3eaff 45%,#e6f4ff 100%)}
+#annView{z-index:1003}#annDetailView{z-index:1004}
+#annView.hide,#annDetailView.hide{display:none!important}
+.annHead{flex:0 0 auto;display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:999px;
+ background:linear-gradient(145deg,rgba(255,255,255,.72),rgba(255,255,255,.42));-webkit-backdrop-filter:blur(24px) saturate(190%);backdrop-filter:blur(24px) saturate(190%);
+ border:1px solid rgba(255,255,255,.9);box-shadow:0 8px 24px rgba(190,90,140,.16)}
+.annHead b{flex:1;min-width:0;font-size:16px}
+#annList{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:12px 2px 6px;display:flex;flex-direction:column;gap:10px}
+.annItem{padding:13px 18px;border-radius:28px;cursor:pointer;
+ background:linear-gradient(145deg,rgba(255,255,255,.74),rgba(255,255,255,.44));-webkit-backdrop-filter:blur(24px) saturate(190%);backdrop-filter:blur(24px) saturate(190%);
+ border:1px solid rgba(255,255,255,.9);box-shadow:0 10px 28px rgba(190,90,140,.14)}
+.annItem:active{transform:scale(.99)}
+.annItem .annT{font-size:15px;font-weight:700;color:#222;display:flex;align-items:center;gap:7px}
+.annItem .annUnreadDot{flex:0 0 auto;width:8px;height:8px;border-radius:50%;background:#fa5151}
+.annItem .annB{margin-top:4px;font-size:13.5px;line-height:1.55;color:#555;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.annItem .annTime{margin-top:6px;font-size:11px;color:#aaa}
+#annDetailBody{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:14px 4px 8px}
+.annDetailCard{padding:18px 20px;border-radius:32px;
+ background:linear-gradient(145deg,rgba(255,255,255,.78),rgba(255,255,255,.46));-webkit-backdrop-filter:blur(24px) saturate(190%);backdrop-filter:blur(24px) saturate(190%);
+ border:1px solid rgba(255,255,255,.92);box-shadow:0 12px 32px rgba(190,90,140,.16)}
+.annDetailCard .annDT{font-size:18px;font-weight:800;color:#222;line-height:1.4}
+.annDetailCard .annDTime{margin-top:6px;font-size:11.5px;color:#aaa}
+.annDetailCard .annDB{margin-top:12px;font-size:15px;line-height:1.75;color:#333;word-break:break-word}
+.annEmpty{text-align:center;color:#999;font-size:14px;padding:34px 0}
+</style>
+<script>/*dailing-announcement-20261225 用户端公告：窗口页横幅显示最新一条+未读数，点开列表，点条目看详情，中间右滑逐级返回*/
+(function(){
+ var anns=[],loaded=false,annParam=/[?&]ann=1/.test(location.search);
+ var banner=document.createElement("div");banner.id="annBanner";banner.className="hide";banner.setAttribute("role","button");banner.setAttribute("aria-label","打开公告列表");
+ banner.innerHTML='<span class="annIco">📢</span><span class="annTxt"></span><span class="annDot hide"></span><span class="annChev">›</span>';
+ var tabWin=document.getElementById("tab-windows");if(tabWin)tabWin.insertBefore(banner,tabWin.firstChild);
+ var view=document.createElement("div");view.id="annView";view.className="hide";
+ view.innerHTML='<div class="annHead"><button class="ghost small" id="annBack" style="flex:0 0 auto">← 返回</button><b>📢 公告</b></div><div id="annList"><div class="annEmpty">加载中…</div></div>';
+ document.body.appendChild(view);
+ var detail=document.createElement("div");detail.id="annDetailView";detail.className="hide";
+ detail.innerHTML='<div class="annHead"><button class="ghost small" id="annDetailBack" style="flex:0 0 auto">← 返回</button><b>公告详情</b></div><div id="annDetailBody"></div>';
+ document.body.appendChild(detail);
+ function $(id){return document.getElementById(id);}
+ function renderBanner(){
+  if(!anns.length){banner.classList.add("hide");return;}
+  var unread=anns.filter(function(a){return !a.is_read;}).length;
+  banner.querySelector(".annTxt").textContent=anns[0].title;
+  var dot=banner.querySelector(".annDot");dot.textContent=unread?(unread>99?"99+":unread):"";dot.classList.toggle("hide",!unread);
+  banner.classList.remove("hide");
+ }
+ function renderList(){
+  var box=$("annList");
+  if(!anns.length){box.innerHTML='<div class="annEmpty">暂时没有公告</div>';return;}
+  box.innerHTML=anns.map(function(a,i){
+   return '<div class="annItem" data-ann-i="'+i+'"><div class="annT">'+(a.is_read?"":'<span class="annUnreadDot"></span>')+esc(a.title)+'</div>'
+    +'<div class="annB">'+esc(a.body)+'</div><div class="annTime">'+fmtTime(a.created_at)+'</div></div>';
+  }).join("");
+  box.querySelectorAll(".annItem").forEach(function(el){el.onclick=function(){openDetail(+el.dataset.annI);};});
+ }
+ async function loadAnnouncements(){
+  if(document.getElementById("main").classList.contains("hide"))return;
+  try{
+   var r=await sb.rpc("dl_announcements_my");
+   if(r.error)return;
+   anns=r.data||[];loaded=true;renderBanner();renderList();
+   if(annParam){annParam=false;try{history.replaceState(null,"",location.pathname);}catch(e){}openList();}
+  }catch(e){}
+ }
+ function openList(){loadAnnouncements();renderList();DLNav.push(view,DLNav.userUnder());}
+ function openDetail(i){
+  var a=anns[i];if(!a)return;
+  $("annDetailBody").innerHTML='<div class="annDetailCard"><div class="annDT">'+esc(a.title)+'</div>'
+   +'<div class="annDTime">'+fmtTime(a.created_at)+'</div><div class="annDB">'+esc(a.body).replace(/\n/g,"<br>")+'</div></div>';
+  $("annDetailBody").scrollTop=0;
+  DLNav.push(detail,[view]);
+  if(!a.is_read){a.is_read=true;renderBanner();renderList();
+   sb.rpc("dl_announcement_mark_read",{p_id:a.id}).then(function(){},function(){});}
+ }
+ banner.onclick=openList;
+ $("annBack").onclick=function(){if(view.classList.contains("hide"))return;DLNav.pop(view,DLNav.userUnder());};
+ $("annDetailBack").onclick=function(){if(detail.classList.contains("hide"))return;DLNav.pop(detail,[view]);};
+ DLNav.dragInit(function(){
+  if(!detail.classList.contains("hide"))return{prepare:function(){
+   return{top:detail,under:[view],commit:function(){},bounce:function(){}};}};
+  if(!view.classList.contains("hide"))return{prepare:function(){
+   return{top:view,under:DLNav.userUnder(),commit:function(){},bounce:function(){}};}};
+  return null;
+ });
+ var rf=document.getElementById("userRefreshFloat");
+ if(rf)rf.addEventListener("click",function(){setTimeout(loadAnnouncements,300);});
+ document.addEventListener("visibilitychange",function(){if(!document.hidden)loadAnnouncements();});
+ window.addEventListener("pageshow",loadAnnouncements);
+ loadAnnouncements();
+ setInterval(loadAnnouncements,20000);
+ var tries=0,t=setInterval(function(){tries++;if(loaded||tries>30){clearInterval(t);return;}loadAnnouncements();},1000);
+})();
+</script>
+
+<style>/*dailing-udid-20261226 UDID回跳弹窗：没登录也能看到并复制（装完描述文件跳回Safari可能没登录）*/
+#udidPop{position:fixed;inset:0;z-index:1200;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(60,20,45,.35);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+#udidPop.hide{display:none!important}
+#udidPop .udidPopCard{width:100%;max-width:380px;border-radius:28px;padding:18px;background:linear-gradient(145deg,rgba(255,255,255,.88),rgba(255,255,255,.62));-webkit-backdrop-filter:blur(26px) saturate(190%);backdrop-filter:blur(26px) saturate(190%);border:1px solid rgba(255,255,255,.95);box-shadow:0 18px 44px rgba(190,90,140,.28);text-align:center}
+#udidPop .udidPopVal{font-family:ui-monospace,Menlo,monospace;font-size:14px;word-break:break-all;background:rgba(255,255,255,.8);border:1px solid rgba(255,77,126,.4);border-radius:16px;padding:10px 12px;margin:10px 0;-webkit-user-select:all;user-select:all}
+#udidPop button{padding:9px 20px;font-size:14px}
+/*dailing-udid-confirm-20261226 安装键盘悬浮液态玻璃胶囊，默认在历史悬浮上方，可按住拖动*/
+#kbInstallFloat{position:fixed;right:calc(14px + env(safe-area-inset-right));bottom:calc(250px + env(safe-area-inset-bottom));z-index:1000;
+ display:flex;align-items:center;gap:5px;min-height:38px!important;padding:8px 14px!important;font-size:13px!important;font-weight:700;
+ border-radius:999px!important;color:#fff!important;
+ background:linear-gradient(145deg,rgba(255,77,126,.82),rgba(190,90,255,.72))!important;
+ -webkit-backdrop-filter:blur(26px) saturate(190%)!important;backdrop-filter:blur(26px) saturate(190%)!important;
+ border:1px solid rgba(255,255,255,.88)!important;box-shadow:0 10px 28px rgba(190,90,140,.32),inset 0 1px 0 rgba(255,255,255,.6)!important}
+#kbInstallFloat.hide{display:none!important}
+#kbInstallFloat #kbInstallState{font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;background:rgba(255,255,255,.32)}
+#kbInstallFloat.kbApproved{background:linear-gradient(145deg,rgba(20,180,110,.85),rgba(20,150,200,.75))!important}
+#kbInstallFloat.kbRejected{background:linear-gradient(145deg,rgba(150,150,160,.85),rgba(110,110,125,.78))!important}
+@media(max-height:560px){#kbInstallFloat{bottom:calc(228px + env(safe-area-inset-bottom))}}
+#udidToast{position:fixed;left:50%;transform:translateX(-50%) translateY(8px);bottom:calc(120px + env(safe-area-inset-bottom));z-index:1300;max-width:min(88vw,380px);
+ padding:11px 18px;border-radius:999px;font-size:13.5px;font-weight:600;color:#8e0e3f;text-align:center;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;
+ background:linear-gradient(145deg,rgba(255,255,255,.92),rgba(255,255,255,.72));-webkit-backdrop-filter:blur(26px) saturate(190%);backdrop-filter:blur(26px) saturate(190%);
+ border:1px solid rgba(255,255,255,.95);box-shadow:0 14px 36px rgba(190,90,140,.30)}
+#udidToast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+<script>/*dailing-udid-20261226 获取UDID：生成token下载描述文件，装好跳回#udid=显示+复制；回跳丢了用token轮询result兜底；UDID存本机，会员页常显
+ dailing-udid-confirm-20261226 jin定版：上传后待确认，出现「安装键盘」悬浮；未确认点悬浮提示等待，
+ jin确认(status=approved)后悬浮变绿可点进键盘安装页；状态靠result轮询同步(8秒+回前台)。*/
+(function(){
+ function $(id){return document.getElementById(id);}
+ var UDID_RE=/^([0-9A-Fa-f]{8}-[0-9A-Fa-f]{16}|[0-9A-Fa-f]{40})$/;
+ function lsGet(k){try{return localStorage.getItem(k)||"";}catch(e){return "";}}
+ function lsSet(k,v){try{localStorage.setItem(k,v);}catch(e){}}
+ function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+ function copyUdid(t,btn){
+  function done(){if(btn){var o=btn.textContent;btn.textContent="✓ 已复制";setTimeout(function(){btn.textContent=o;},1600);}}
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(done,function(){fallback();});}
+  else fallback();
+  function fallback(){var ta=document.createElement("textarea");ta.value=t;ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);ta.select();try{document.execCommand("copy");}catch(e){}ta.remove();done();}
+ }
+ var KB_INSTALL_URL="https://job-helper-jin.pages.dev/install.html";
+ var udidState=lsGet("dailing_udid_status")||""; // pending/approved/rejected，服务器为准，本地只作首屏
+ var udidRejectReason=lsGet("dailing_udid_reject")||"";
+ var toastTimer=null;
+ function udidToast(msg){
+  var t=$("udidToast");
+  if(!t){t=document.createElement("div");t.id="udidToast";document.body.appendChild(t);}
+  t.textContent=msg;t.classList.add("show");
+  clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.classList.remove("show");},3200);
+ }
+ function renderUdidState(){
+  var f=$("kbInstallFloat"),st=$("kbInstallState"),line=$("udidStatus");
+  var hasUdid=!!lsGet("dailing_udid"),hasToken=!!lsGet("dailing_udid_token");
+  // 本轮 token 的 UDID 真上传了才算提交（重新获取时旧 UDID/旧确认不算数）
+  var submitted=hasUdid&&hasToken&&lsGet("dailing_udid_for_token")===lsGet("dailing_udid_token");
+  if(f){
+   f.classList.toggle("hide",!submitted);
+   f.classList.toggle("kbApproved",udidState==="approved");
+   f.classList.toggle("kbRejected",udidState==="rejected");
+  }
+  if(st)st.textContent=udidState==="approved"?"可安装":udidState==="rejected"?"已驳回":"待确认";
+  if(line){
+   if(!submitted)line.innerHTML="";
+   else if(udidState==="approved")line.innerHTML='<span style="font-size:12.5px;color:#0a7d4f;font-weight:600">✅ 管理员已确认，点「安装键盘」悬浮就能安装达令键盘。</span>';
+   else if(udidState==="rejected")line.innerHTML='<span style="font-size:12.5px;color:#c0392b;font-weight:600">❌ 管理员驳回了'+(udidRejectReason?"："+esc(udidRejectReason):"")+'。有疑问点客服，或重新获取 UDID 再提交。</span>';
+   else line.innerHTML='<span style="font-size:12.5px;color:#c2185b;font-weight:600">⏳ UDID 已上传，等待管理员确认。确认后「安装键盘」悬浮就能点进安装页，这页不用刷新，会自动更新。</span>';
+  }
+ }
+ function setUdidState(status,reason){
+  if(status!=="pending"&&status!=="approved"&&status!=="rejected")return;
+  var changed=status!==udidState;
+  udidState=status;udidRejectReason=reason||"";
+  lsSet("dailing_udid_status",status);lsSet("dailing_udid_reject",udidRejectReason);
+  renderUdidState();
+  if(changed&&status==="approved")udidToast("✅ 管理员已确认，点「安装键盘」就能安装了");
+  if(changed&&status==="rejected")udidToast("❌ 管理员驳回了"+(udidRejectReason?"："+udidRejectReason:""));
+ }
+ function showUdid(udid,info,pop,forToken){
+  if(!UDID_RE.test(udid||""))return;
+  lsSet("dailing_udid",udid);
+  if(forToken)lsSet("dailing_udid_for_token",forToken);
+  if(info)lsSet("dailing_udid_info",info);
+  var v=$("udidValue"),r=$("udidResult"),inf=$("udidInfo");
+  if(v)v.textContent=udid;
+  if(inf)inf.textContent=info||lsGet("dailing_udid_info")||"";
+  if(r)r.classList.remove("hide");
+  var m=$("udidMsg");if(m)m.textContent="";
+  if(!udidState)udidState="pending"; // 刚上传默认待确认，等轮询拿到服务器状态再纠正
+  renderUdidState();
+  if(pop){
+   var p=$("udidPop");
+   if(!p){p=document.createElement("div");p.id="udidPop";document.body.appendChild(p);}
+   p.innerHTML='<div class="udidPopCard"><b style="font-size:16px">✅ UDID 已上传，等待管理员确认</b>'
+    +'<div class="udidPopVal">'+esc(udid)+'</div>'
+    +(info?'<div style="font-size:12px;color:#666;margin-bottom:8px">'+esc(info)+'</div>':"")
+    +'<div style="display:flex;gap:10px;justify-content:center"><button id="udidPopCopy">复制 UDID</button>'
+    +'<button id="udidPopClose" class="ghost">关闭</button></div>'
+    +'<div style="font-size:12px;color:#888;margin-top:10px">页面会出现「安装键盘」悬浮，管理员确认后点它就能安装，没确认前点会提示等待。描述文件可到 设置 → 通用 → VPN与设备管理 删除。</div></div>';
+   p.classList.remove("hide");
+   $("udidPopCopy").onclick=function(){copyUdid(udid,this);};
+   $("udidPopClose").onclick=function(){p.classList.add("hide");};
+  }
+ }
+ function infoText(d){
+  var parts=[];
+  if(d.device_name)parts.push(d.device_name);
+  if(d.product)parts.push(d.product);
+  if(d.version)parts.push("iOS "+d.version);
+  return parts.join(" · ");
+ }
+ function fetchResult(token,pop){
+  if(!token)return Promise.resolve(false);
+  return fetch(SUPABASE_URL+"/functions/v1/dl-udid?action=result&t="+encodeURIComponent(token))
+   .then(function(r){return r.json();})
+   .then(function(d){
+    if(d&&d.udid&&UDID_RE.test(d.udid)){showUdid(d.udid,infoText(d),pop,token);setUdidState(d.status,d.reject_reason);return true;}
+    return false;
+   }).catch(function(){return false;});
+ }
+ // 回跳带回来的 UDID（#udid= 或 ?udid=）+ token
+ var hashP=new URLSearchParams((location.hash||"").replace(/^#/,""));
+ var queryP=new URLSearchParams((location.search||"").replace(/^\?/,""));
+ var backUdid=hashP.get("udid")||queryP.get("udid")||"";
+ var backToken=queryP.get("udid_token")||"";
+ if(backToken)lsSet("dailing_udid_token",backToken);
+ if(backUdid&&UDID_RE.test(backUdid)){
+  showUdid(backUdid,"",true,backToken);
+  if(backToken)fetchResult(backToken,false); // 补设备信息
+  try{history.replaceState(null,"",location.pathname);}catch(e){}
+ }else{
+  var saved=lsGet("dailing_udid");
+  if(saved)showUdid(saved,"",false);
+  if(backToken){fetchResult(backToken,true);try{history.replaceState(null,"",location.pathname);}catch(e){}}
+ }
+ // 点按钮：生成随机 token，下载描述文件
+ var btn=$("udidBtn");
+ if(btn)btn.onclick=function(){
+  var token="";
+  try{var a=new Uint8Array(16);crypto.getRandomValues(a);token=Array.prototype.map.call(a,function(b){return("0"+b.toString(16)).slice(-2);}).join("");}
+  catch(e){token="t"+Date.now().toString(36)+Math.random().toString(36).slice(2,18);}
+  lsSet("dailing_udid_token",token);lsSet("dailing_udid_at",String(Date.now()));
+  udidState="";udidRejectReason="";lsSet("dailing_udid_status","");lsSet("dailing_udid_reject","");
+  renderUdidState(); // 新一轮提交，旧确认不算数，悬浮先藏起来等新 UDID 上传
+  var m=$("udidMsg");
+  if(m)m.innerHTML='<span style="font-size:12.5px;color:#c2185b">正在下载描述文件…下载好去「设置」顶部点「已下载描述文件」安装，装好会自动跳回这里，UDID 上传后等管理员确认。</span>';
+  var em="";try{em=localStorage.getItem("dailing_email")||"";}catch(e){}
+  location.href=SUPABASE_URL+"/functions/v1/dl-udid?action=profile&t="+encodeURIComponent(token)
+   +(em?"&e="+encodeURIComponent(em):"");
+ };
+ var cb=$("udidCopyBtn");
+ if(cb)cb.onclick=function(){var u=lsGet("dailing_udid")||($("udidValue")||{}).textContent||"";if(u)copyUdid(u,this);};
+ // 安装键盘悬浮：未确认只提示等待，jin确认后才进安装页
+ var kbFloat=$("kbInstallFloat");
+ if(kbFloat)kbFloat.onclick=function(){
+  if(udidState==="approved"){location.href=KB_INSTALL_URL;return;}
+  if(udidState==="rejected"){udidToast("❌ 管理员驳回了"+(udidRejectReason?"："+udidRejectReason:"")+"，有疑问点客服");return;}
+  udidToast("⏳ 还在等管理员确认，确认后点这里就能安装键盘");
+  pollUdidState(); // 点的时候顺手查一次最新状态
+ };
+ // 状态轮询同步：刚提交等UDID回传(30分钟内弹窗) + 已上传等jin确认/改判(持续查，已确认停)
+ function pollUdidState(){
+  var token=lsGet("dailing_udid_token"),at=parseInt(lsGet("dailing_udid_at")||"0",10);
+  if(!token)return;
+  var submitted=!!lsGet("dailing_udid")&&lsGet("dailing_udid_for_token")===token;
+  if(!submitted){if(at&&Date.now()-at<=30*60000)fetchResult(token,true);return;}
+  if(udidState==="approved")return;
+  fetchResult(token,false);
+ }
+ document.addEventListener("visibilitychange",function(){if(!document.hidden)pollUdidState();});
+ window.addEventListener("pageshow",pollUdidState);
+ window.addEventListener("focus",pollUdidState);
+ setInterval(function(){if(!document.hidden)pollUdidState();},8000);
+ renderUdidState();pollUdidState();
+})();
+</script>
+</body></html>
