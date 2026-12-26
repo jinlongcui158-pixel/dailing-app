@@ -379,7 +379,7 @@ body{min-height:0!important}
 <!--dailing-support-20261224-->
 <button id="supportFab" class="hide" aria-label="客服">💬<span id="supportBadge" class="hide"></span></button><!--dailing-badge-zero-20261225-->
 <!--dailing-history-float-20261225 历史悬浮按钮：可拖，点进生成结果页看历史--><button id="historyFloat" class="hide" aria-label="历史记录"><span aria-hidden="true">🕘</span>历史</button>
-<!--dailing-udid-float-20261226 UDID悬浮常显：没获取点它去会员页获取，上传后变安装键盘待确认，jin确认后点进安装页--><button id="kbInstallFloat" class="hide" aria-label="获取 UDID / 安装键盘"><span aria-hidden="true">⌨️</span><span id="kbInstallLabel">获取 UDID</span><span id="kbInstallState">点我获取</span></button>
+<!--dailing-udid-float2-20261226 UDID悬浮打开页面就常显含登录页：没获取点它去会员页获取，上传后变安装键盘待确认，jin确认后点进安装页--><button id="kbInstallFloat" class="" data-udid-float2="1" aria-label="获取 UDID / 安装键盘"><span aria-hidden="true">⌨️</span><span id="kbInstallLabel">获取 UDID</span><span id="kbInstallState">点我获取</span></button>
 <div id="supportView" class="hide">
   <div class="supHead"><button class="ghost small" id="supportBack" style="flex:0 0 auto">← 返回</button><b style="flex:1">达令客服</b><span class="sub">付款/开通问题都可以问</span></div>
   <div id="supportMsgs"><div class="sub">加载中…</div></div>
@@ -759,7 +759,7 @@ function showResetPanel(msg,focus){ /*dailing-forgot-password-20261225*/
   try{sessionStorage.setItem("dailing_password_recovery","1");}catch(e){}
   $("authLoading").classList.add("hide");$("auth").classList.remove("hide");
   $("main").classList.add("hide");$("tabs").classList.add("hide");
-  $("supportFab").classList.add("hide");$("userRefreshFloat").classList.add("hide");$("kbInstallFloat").classList.add("hide"); /*dailing-udid-float-20261226*/
+  $("supportFab").classList.add("hide");$("userRefreshFloat").classList.add("hide");/*dailing-udid-float2-20261226 悬浮打开页面就常显，登录页也显示*/
   $("resetPanel").classList.remove("hide");
   if(msg)$("resetMsg").innerHTML=msg;
   if(focus){try{$("newPassword").focus();}catch(e){}}
@@ -1695,7 +1695,7 @@ body{background:radial-gradient(420px 320px at 12% 0%,rgba(255,120,170,.38),tran
  var kbFloat=$("kbInstallFloat");
  if(kbFloat)kbFloat.onclick=function(){
   var submitted=!!lsGet("dailing_udid")&&lsGet("dailing_udid_for_token")===lsGet("dailing_udid_token");
-  if(!submitted){ /*dailing-udid-float-20261226 没获取：去会员页UDID卡片*/
+  if(!submitted){ if($("main")&&$("main").classList.contains("hide")){udidToast("先登录，登录后点这里获取 UDID");return;} /*dailing-udid-float2-20261226*/
    if(typeof showTab==="function")showTab("member");
    setTimeout(function(){var c=$("udidCard");if(c)c.scrollIntoView({behavior:"smooth",block:"center"});},350);
    udidToast("点「下载描述文件获取 UDID」，装好自动跳回上传");return;}
