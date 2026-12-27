@@ -464,7 +464,7 @@ body{min-height:0!important}
 </div>
 </div>
 
-<style>/*dailing-ios-nav-20261225 苹果原生式页面过渡：新页从右滑入、旧页左移30%变暗；返回/右滑跟随手指，松手过半完成、没过半弹回（照求职助手 .page.anim/slide/go/back）*/
+<style>/*dailing-ios-nav-20261225 苹果原生式页面过渡：新页从右滑入、旧页左移30%变暗；返回/右滑跟随手指，松手>60px或快速小甩完成、不过阈值弹回（dailing-swipe-sensitive-20261227）（照求职助手 .page.anim/slide/go/back）*/
 #main{position:relative}
 #tab-windows,#tab-chat,#tab-member,#supportView,#resultPage,#usersView,#supListView,#supView{touch-action:pan-y}
 .dlNavTop{box-shadow:-18px 0 42px rgba(30,40,90,.20)!important;will-change:transform,filter}
@@ -478,10 +478,10 @@ body{min-height:0!important}
 window.DLNav=(function(){
  var TR="transform .38s cubic-bezier(.32,.72,.24,1),filter .38s ease";
  var TRD="transform .34s cubic-bezier(.32,.72,.24,1),filter .34s ease";
- var animating=false,timer=null,pendingFinish=null,dragging=false;
+ var animating=false,timer=null,pendingFinish=null,dragging=false;var activeDragOwner=null; /*dailing-swipe-sensitive-20261227 多层手势仲裁：后注册=最上层，未锁定时顶掉下层，已锁定不抢*/
  function W(){return window.innerWidth||document.documentElement.clientWidth||375;}
  function base(el){return el.dataset&&el.dataset.dlBase?el.dataset.dlBase:"";}
- function setX(el,x,bright){if(!el)return;el.style.transform=base(el)+"translateX("+x+"px)";if(bright!=null)el.style.filter="brightness("+bright+")";}
+ function setX(el,x,bright){if(!el)return;el.style.transform=base(el)+"translate3d("+x+"px,0,0)"; /*dailing-swipe-sensitive-20261227 跟手 translate3d*/if(bright!=null)el.style.filter="brightness("+bright+")";}
  function setGroup(els,x,bright){(els||[]).forEach(function(el){setX(el,x,bright);});}
  function clearEl(el){if(!el)return;el.style.transition="";el.style.transform="";el.style.filter="";el.classList.remove("dlNavTop","dlNavOpaque");}
  function clearAll(top,under){clearEl(top);(under||[]).forEach(clearEl);}
@@ -542,24 +542,32 @@ window.DLNav=(function(){
  }
  function pushWithin(c,apply,done){within(c,apply,done,1);}
  function popWithin(c,apply,done){within(c,apply,done,-1);}
- function dragInit(pick){
-  var st=null,suppressUntil=0;
-  function excluded(t){return t&&t.closest&&t.closest("input,textarea,select,[contenteditable],button,a,#tabs,#userRefreshFloat,#supportFab,#historyFloat,#adminRefreshFloat");}
-  function begin(src,id,x,y,tgt){
+ function dragInit(pick){ /*dailing-swipe-sensitive-20261227 中间右滑高灵敏：任意位置起手，横移>8px且横向占优锁定跟手；松手>60px或>40px且速度>0.3px/ms返回，不过阈值弹回；纵滚/底栏/输入/横滚区不抢；多层只关最上层*/
+  var st=null,suppressUntil=0,owner=null;
+  function inHScroll(t){var el=t&&t.nodeType===1?t:(t&&t.parentElement);while(el&&el!==document.body){try{if(el.scrollWidth>el.clientWidth+4){var ox=getComputedStyle(el).overflowX;if(ox==="auto"||ox==="scroll")return true;}}catch(e){}el=el.parentElement;}return false;}
+  function excluded(t){return !t||!t.closest||!!t.closest("input,textarea,select,canvas,[contenteditable],#tabs,nav,.bottomNav,.tabbar,.tabBar,[data-no-swipe],#udidPop,#userRefreshFloat,#supportFab,#historyFloat,#kbInstallFloat,#adminRefreshFloat")||inHScroll(t);}
+  function nowOf(ev){return ev&&typeof ev.timeStamp==="number"?ev.timeStamp:Date.now();}
+  function begin(src,id,x,y,tgt,ts){
    if(animating)return;
    if(st){if(st.src==="pointer"&&src==="touch"){st.src="touch";st.id=id;}return;}
    if(excluded(tgt))return;
    var plan=pick();if(!plan)return;
-   st={src:src,id:id,sx:x,sy:y,dx:0,dy:0,locked:false,cancelled:false,plan:plan,prep:null,W:W()};
+   if(activeDragOwner&&activeDragOwner!==owner){if(activeDragOwner.locked)return;activeDragOwner.cancel();}
+   owner={locked:false,cancel:function(){if(st&&!st.locked)st=null;if(activeDragOwner===owner)activeDragOwner=null;}};
+   activeDragOwner=owner;
+   st={src:src,id:id,sx:x,sy:y,dx:0,dy:0,locked:false,cancelled:false,plan:plan,prep:null,W:W(),samples:[{x:x,t:ts}],owner:owner};
   }
   function move(src,id,x,y,ev){
    if(!st||st.src!==src||st.id!==id||st.cancelled)return;
+   var ts=nowOf(ev);
    st.dx=x-st.sx;st.dy=y-st.sy;
+   st.samples.push({x:x,t:ts});
+   while(st.samples.length>2&&st.samples[0].t<ts-120)st.samples.shift();
    if(!st.locked){
-    if(st.dx>4&&st.dx>Math.abs(st.dy)*.7){
+    if(st.dx>8&&st.dx>Math.abs(st.dy)){
      st.prep=st.plan.prepare?st.plan.prepare():st.plan;
      if(!st.prep){st.cancelled=true;return;}
-     st.locked=true;dragging=true;
+     st.locked=true;dragging=true;if(st.owner)st.owner.locked=true;
      st.prep.top.classList.add("dlNavTop");
      st.prep.top.style.transition="none";(st.prep.under||[]).forEach(function(el){el.style.transition="none";});
     }else if(Math.abs(st.dy)>16&&Math.abs(st.dy)>Math.max(0,st.dx)*1.2){st.cancelled=true;return;}
@@ -570,15 +578,23 @@ window.DLNav=(function(){
    var p=Math.max(0,Math.min(st.dx,st.W));
    setX(st.prep.top,p);setGroup(st.prep.under,-st.W*.3+.3*p,.82+.18*p/st.W);
   }
+  function velocity(s,x,ts){
+   var ref=s.samples[0];
+   for(var i=0;i<s.samples.length;i++){if(s.samples[i].t>=ts-100){ref=s.samples[i];break;}ref=s.samples[i];}
+   var dt=ts-ref.t;
+   return dt>0?(x-ref.x)/dt:0;
+  }
   function end(src,id,x,y,ev,cancelled){
    if(!st||st.src!==src||st.id!==id)return;
    var s=st;st=null;dragging=false;
+   if(activeDragOwner===s.owner)activeDragOwner=null;
    if(x!=null){s.dx=x-s.sx;s.dy=y-s.sy;}
    if(s.cancelled||!s.locked)return;
    if(ev)ev.stopPropagation();
    suppressUntil=Date.now()+700;
    var prep=s.prep,w=s.W,p=Math.max(0,Math.min(s.dx,w));
-   var commit=!cancelled&&p>w/2; /*dailing-ios-nav-20261225 松手过半完成、没过半弹回*/
+   var vel=x!=null?velocity(s,x,nowOf(ev)):0;
+   var commit=!cancelled&&(p>60||(p>40&&vel>0.3)); /*dailing-swipe-sensitive-20261227 小幅度/快速小甩即返回，不用过半屏*/
    animating=true;
    prep.top.style.transition=TRD;(prep.under||[]).forEach(function(el){el.style.transition=TRD;});
    if(commit){setX(prep.top,w);setGroup(prep.under,0,1);}
@@ -589,11 +605,11 @@ window.DLNav=(function(){
    };
    timer=setTimeout(function(){timer=null;animating=false;var f=pendingFinish;pendingFinish=null;if(f)f();},360);
   }
-  document.addEventListener("touchstart",function(e){if(e.touches.length!==1)return;begin("touch",e.touches[0].identifier,e.touches[0].clientX,e.touches[0].clientY,e.target);},{passive:true,capture:true});
+  document.addEventListener("touchstart",function(e){if(e.touches.length!==1)return;begin("touch",e.touches[0].identifier,e.touches[0].clientX,e.touches[0].clientY,e.target,nowOf(e));},{passive:true,capture:true});
   document.addEventListener("touchmove",function(e){if(!st||e.touches.length!==1)return;move("touch",e.touches[0].identifier,e.touches[0].clientX,e.touches[0].clientY,e);},{passive:false,capture:true});
   document.addEventListener("touchend",function(e){var t=e.changedTouches&&e.changedTouches[0];if(t)end("touch",t.identifier,t.clientX,t.clientY,e,false);},{passive:true,capture:true});
   document.addEventListener("touchcancel",function(e){var t=e.changedTouches&&e.changedTouches[0];if(t)end("touch",t.identifier,t.clientX,t.clientY,e,true);},{passive:true,capture:true});
-  document.addEventListener("pointerdown",function(e){if(e.pointerType==="mouse")return;begin("pointer",e.pointerId,e.clientX,e.clientY,e.target);},{passive:true,capture:true});
+  document.addEventListener("pointerdown",function(e){if(e.pointerType==="mouse")return;begin("pointer",e.pointerId,e.clientX,e.clientY,e.target,nowOf(e));},{passive:true,capture:true});
   document.addEventListener("pointermove",function(e){move("pointer",e.pointerId,e.clientX,e.clientY,e);},{passive:false,capture:true});
   document.addEventListener("pointerup",function(e){end("pointer",e.pointerId,e.clientX,e.clientY,e,false);},{passive:true,capture:true});
   document.addEventListener("pointercancel",function(e){end("pointer",e.pointerId,e.clientX,e.clientY,e,true);},{passive:true,capture:true});
@@ -1216,7 +1232,7 @@ function closeSupportList(){if(!$("supView").classList.contains("hide")){closeSu
   supListClosedAt=Date.now();DLNav.pop(v,DLNav.adminUnder(),closeSupportListCleanup);} /*dailing-ios-nav-20261225 客服列表pop滑出回首页*/
 $("supEntry").onclick=openSupportList;
 $("supListBack").onclick=closeSupportList;
-/*dailing-ios-nav-20261225 后台全部返回统一中间右滑：客服聊天→列表→首页、用户记录→窗口→列表→首页；跟随手指、过半完成、没过半弹回，输入框/按钮/悬浮不起手*/
+/*dailing-ios-nav-20261225 后台全部返回统一中间右滑：客服聊天→列表→首页、用户记录→窗口→列表→首页；跟随手指、>60px或快速小甩完成、不过阈值弹回，底栏/输入/横滚区/悬浮不起手（dailing-swipe-sensitive-20261227）*/
 DLNav.dragInit(function(){
   if(!$("supView").classList.contains("hide"))return{prepare:function(){
     var lv=$("supListView");lv.classList.remove("hide");document.body.classList.add("supListOpen");
