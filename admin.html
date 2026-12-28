@@ -2,7 +2,7 @@
 <html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>达令代聊助手 · 管理后台</title><link rel="manifest" href="admin-manifest.json"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><!-- dailing-status-gradient-20261225 dailing-admin-status-gradient-20261225 状态栏透明，背景渐变透上去和页面连成一片 --><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="达令管理"><!-- icon-distinct-20261225 达令管理墨绿气泡图标，与用户端区分 --><link rel="icon" type="image/png" href="icon-dailing-admin-192.png"><link rel="apple-touch-icon" href="icon-dailing-admin-180.png"><!-- dailing-admin-status2-20261225 Safari状态栏同色融合：theme-color取页面顶边粉紫 --><meta name="theme-color" content="#edcde5"><meta name="color-scheme" content="light">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://kdxveegbjsvdtcgrmtan.supabase.co" crossorigin><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 *{box-sizing:border-box}body{margin:0;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:#fff5f7;color:#222}
 .wrap{width:100%;max-width:720px;margin:0 auto;padding:16px 14px 60px}
@@ -657,6 +657,7 @@ async function enterAdmin(){
   if(passwordRecoveryMode){showResetPanel();return;} /*dailing-admin-forgot-20261225 重置回跳先设新密码，不直接进后台*/
   if(enteringAdmin||adminEntered)return;
   enteringAdmin=true;
+  try{const c=JSON.parse(localStorage.getItem("dlAdmUsers")||"null");if(c&&c.length){users=c;$("authLoading").classList.add("hide");$("auth").classList.add("hide");$("main").classList.remove("hide");$("stTotal").textContent=users.length;$("stPaid").textContent=users.filter(u=>u.effective_tier!=="free").length;const rn=users.filter(isTodayReg).length;$("stReg").textContent=rn;$("stToday").textContent=users.reduce((a,u)=>a+(u.today_used||0),0);$("stAll").textContent=users.reduce((a,u)=>a+(u.total_suggestions||0),0);$("usersEntrySub").textContent="共 "+users.length+" 人，点开看";setUsersViewMode(usersViewMode);}}catch(e){}
   try{
   let data=null,error=null;
   for(let i=0;i<3;i++){ /*dailing-admin-forgot-20261225 状态接口瞬时失败重试，别误判成自动退出*/
@@ -694,7 +695,7 @@ async function loadAdmin(){
     $("admUsers").innerHTML = '<span class="err">' + esc(error.message) + '</span>';
     return;
   }
-  users = data || [];
+  users = data || [];try{localStorage.setItem("dlAdmUsers",JSON.stringify(users));}catch(e){}
   $("stTotal").textContent = users.length;
   $("stPaid").textContent = users.filter(u => u.effective_tier !== "free").length;
   const regN = users.filter(isTodayReg).length; /*dailing-admin-today-reg-20261225*/

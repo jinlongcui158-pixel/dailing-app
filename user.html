@@ -2,7 +2,7 @@
 <html lang="zh-CN"><head><meta charset="utf-8"><script>/*dailing-no-username-20261226 旧github.io地址自动跳dailing.pages.dev，下载描述文件弹窗不露用户名*/if(location.hostname.indexOf("github.io")>-1){location.replace("https://dailing.pages.dev/"+location.search+location.hash);}</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <title>达令代聊助手</title><link rel="manifest" href="manifest.json"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><!-- dailing-status-gradient-20261225 状态栏透明，背景渐变透上去和页面连成一片 --><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="达令"><!-- icon-distinct-20261225 达令粉红气泡图标，与后台/心恋区分 --><link rel="icon" type="image/png" href="icon-dailing-192.png"><link rel="apple-touch-icon" href="icon-dailing-180.png"><meta name="theme-color" content="#ffeef4">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://kdxveegbjsvdtcgrmtan.supabase.co" crossorigin><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2">
 </script>
 <style>
 *{box-sizing:border-box}body{margin:0;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:#fff5f7;color:#222}
@@ -601,11 +601,13 @@ function avatarHtml(w,size){const st=size?` style="width:${size}px;height:${size
   return w.avatar_url?`<img class="avatar"${st} src="${w.avatar_url.replace(/"/g,"&quot;")}">`
     :`<span class="avatarFallback"${st}>${(w.remark||"?").slice(0,1).replace(/</g,"&lt;")}</span>`;}
 let winCache={};
-async function loadWindows(){const {data}=await sb.from("chat_windows").select("*").order("updated_at",{ascending:false});
-  winCache={};(data||[]).forEach(w=>winCache[w.id]=w);
+function renderWindows(data){winCache={};(data||[]).forEach(w=>winCache[w.id]=w);
   $("winList").innerHTML=(data||[]).map(w=>`<div class="win" data-id="${w.id}">${avatarHtml(w)}<span style="flex:1"><b>${w.remark.replace(/</g,"&lt;")}</b><div class="sub">${w.profile_notes?w.profile_notes.replace(/</g,"&lt;").slice(0,40):"点开继续聊"}</div></span><button class="delBtn" data-del="${w.id}">删除</button></div>`).join("")||'<div class="sub">还没有窗口，先新建一个。</div>';
   document.querySelectorAll(".win").forEach(el=>el.onclick=()=>openWin(winCache[el.dataset.id]));
   document.querySelectorAll("[data-del]").forEach(b=>b.onclick=async e=>{e.stopPropagation();await deleteWindow(winCache[b.dataset.del]);});}
+async function loadWindows(){try{const c=JSON.parse(localStorage.getItem("dlWinCache")||"null");if(c&&c.length)renderWindows(c);}catch(e){}
+  const {data}=await sb.from("chat_windows").select("*").order("updated_at",{ascending:false});
+  renderWindows(data||[]);try{localStorage.setItem("dlWinCache",JSON.stringify(data||[]));}catch(e){}}
 async function deleteWindow(w){if(!w)return;
   if(!confirm(`删除窗口「${w.remark}」？里面的聊天记录和回复建议会一起删掉，删了恢复不了。`))return;
   const {error}=await sb.from("chat_windows").delete().eq("id",w.id);
@@ -614,7 +616,7 @@ async function deleteWindow(w){if(!w)return;
     if(user)await sb.storage.from("avatars").remove([`${user.id}/${w.id}.jpg`]);}catch(e){}
   if(curWin&&curWin.id===w.id){curWin=null;lastSug=null;$("result").innerHTML="";$("history").innerHTML="";}
   $("winMsg").innerHTML='<span class="ok">窗口已删除</span>';
-  await refreshStatus();loadWindows();}
+  loadWindows();refreshStatus();}
 
 async function openWin(w){if(window.closeResultPage)window.closeResultPage(true);curWin=w;lastSug=null;$("tab-chat").classList.remove("hasResult");$("resultReopen").classList.add("hide");/*dailing-result-page-20261225*/$("chatTitle").textContent=w.remark;$("result").innerHTML="";$("history").innerHTML="";/*dailing-history-float-20261225 换窗口先清旧历史*/
   $("profileAvatar").innerHTML=avatarHtml(w,64);$("profileNotes").value=w.profile_notes||"";$("profileMsg").innerHTML="";
