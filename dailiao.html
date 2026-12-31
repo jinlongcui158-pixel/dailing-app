@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>达令 · 代聊助手</title>
+<style>
+body{margin:0;font-family:-apple-system,"PingFang SC",sans-serif;background:#f6f2ef;color:#222}
+.wrap{max-width:560px;margin:0 auto;padding:14px}
+h2{margin:6px 0 2px}.sub{color:#888;font-size:13px;margin-bottom:12px}
+.card{background:#fff;border-radius:16px;padding:14px;margin-bottom:12px;box-shadow:0 1px 4px rgba(0,0,0,.05)}
+.win{display:flex;justify-content:space-between;align-items:center;padding:10px 4px;border-bottom:1px solid #f0f0f0;cursor:pointer}
+.win.on{color:#e88bb0;font-weight:700}
+input,textarea{width:100%;box-sizing:border-box;border:1px solid #ddd;border-radius:12px;padding:10px;font-size:15px;font-family:inherit;margin:6px 0}
+textarea{height:70px;resize:none}
+button{border:0;background:#e88bb0;color:#fff;border-radius:14px;padding:11px 16px;font-size:15px}
+button.ghost{background:#fff;color:#e88bb0;border:1px solid #e88bb0}
+.row{display:flex;gap:8px}.row>*{flex:1}
+.opt{border:1px solid #eee;border-radius:14px;padding:11px;margin-top:9px;line-height:1.5}
+.tag{font-size:11px;color:#e88bb0;font-weight:700}
+.hist{font-size:14px;line-height:1.7;color:#555;white-space:pre-wrap}
+img.preview{max-width:100%;border-radius:12px;margin-top:8px}
+</style><link rel="apple-touch-startup-image" href="splash.png"></head><body><div class="wrap">
+<h2>达令 · 代聊助手</h2>
+<div class="sub">每个女生一个窗口，自己备注。截图上传或粘贴她的话，我给你回复参考。</div>
+
+<div class="card">
+<b>聊天窗口</b>
+<div id="wins"></div>
+<div class="row"><input id="newRemark" placeholder="新窗口备注，如：小雨-探探">
+<button class="ghost" id="addWin" style="flex:0 0 90px">新建</button></div>
+</div>
+
+<div class="card">
+<b id="curTitle">先建一个窗口</b>
+<div class="hist" id="hist"></div>
+<textarea id="herMsg" placeholder="粘贴她刚说的话…"></textarea>
+<div class="row">
+<label class="ghost" style="text-align:center;border:1px solid #e88bb0;color:#e88bb0;border-radius:14px;padding:11px 0">
+上传截图<input type="file" id="shot" accept="image/*" hidden></label>
+<button id="go">给我回复参考</button>
+</div>
+<img class="preview" id="preview" hidden>
+<div id="out"></div>
+</div>
+</div>
+<script>
+// 原型：窗口与记录存本地；接服务器后改为账号云端同步
+let db=JSON.parse(localStorage.getItem('dailiao')||'{"wins":[],"cur":null}');
+let shotB64=null;
+const $=id=>document.getElementById(id);
+function save(){localStorage.setItem('dailiao',JSON.stringify(db))}
+function cur(){return db.wins.find(w=>w.id===db.cur)}
+function render(){
+ $('wins').innerHTML=db.wins.map(w=>
+  `<div class="win ${w.id===db.cur?'on':''}" data-id="${w.id}"><span>${w.remark}</span><span>${w.msgs.length}条记录</span></div>`).join('')
+  ||'<div class="hist">还没有窗口</div>';
+ document.querySelectorAll('.win').forEach(el=>el.onclick=()=>{db.cur=el.dataset.id;save();render()});
+ const w=cur();
+ $('curTitle').textContent=w?('正在聊：'+w.remark):'先建一个窗口';
+ $('hist').textContent=w?w.msgs.slice(-8).map(m=>(m.s==='her'?'她：':'我：')+m.t).join('\n'):'';
+}
+$('addWin').onclick=()=>{const r=$('newRemark').value.trim();if(!r)return;
+ const w={id:Date.now()+'',remark:r,msgs:[]};db.wins.push(w);db.cur=w.id;$('newRemark').value='';save();render()};
+$('shot').onchange=e=>{const f=e.target.files[0];if(!f)return;
+ const rd=new FileReader();rd.onload=()=>{shotB64=rd.result.split(',')[1];
+  $('preview').src=rd.result;$('preview').hidden=false};rd.readAsDataURL(f)};
+$('go').onclick=async()=>{
+ const w=cur();if(!w){alert('先建一个窗口');return}
+ const q=$('herMsg').value.trim();
+ if(!q&&!shotB64){alert('粘贴她的话，或上传截图');return}
+ if(q)w.msgs.push({s:'her',t:q});save();render();
+ $('out').innerHTML='<div class="opt">达令思考中…</div>';
+ // TODO 接服务器：POST /functions/v1/suggest-reply {history,herMessage,screenshotBase64}
+ setTimeout(()=>{ // 演示回复
+  const opts=[['稳重型','辛苦啦，先歇一会儿，别太拼了'],
+              ['幽默型','哈哈，你这话我可得好好想想怎么回'],
+              ['心动型','跟你聊天时间过得特别快，你发现没']];
+  $('out').innerHTML=opts.map(o=>
+   `<div class="opt"><span class="tag">${o[0]}</span><br>${o[1]}
+    <div style="margin-top:6px"><button class="ghost" onclick="pick('${o[1]}')">就发这条</button></div></div>`).join('')
+   +'<div class="hist">演示回复。接上大模型后结合本窗口历史生成。</div>';
+ },700);
+};
+window.pick=t=>{const w=cur();w.msgs.push({s:'me',t});save();render();
+ navigator.clipboard&&navigator.clipboard.writeText(t);alert('已复制，去微信粘贴发送')};
+render();
+</script></body></html>

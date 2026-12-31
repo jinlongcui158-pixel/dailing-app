@@ -1,7 +1,8 @@
 <!DOCTYPE html>
-<html lang="zh-CN"><head><meta charset="utf-8"><!--anti-white-flash--><meta name="theme-color" content="#ffeef4"><style>html,body{background-color:#ffeef4!important}</style><script>/*dailing-no-username-20261226 旧github.io地址自动跳dailing.pages.dev，下载描述文件弹窗不露用户名*/if(location.hostname.indexOf("github.io")>-1){location.replace("https://dailing.pages.dev/"+location.search+location.hash);}</script>
+<html lang="zh-CN"><head><meta charset="utf-8"><script>/*dailing-no-username-20261226 旧github.io地址自动跳dailing.pages.dev，下载描述文件弹窗不露用户名*/if(location.hostname.indexOf("github.io")>-1){location.replace("https://dailing.pages.dev/"+location.search+location.hash);}</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
-<title>达令代聊助手</title><link rel="manifest" href="manifest.json"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><!-- dailing-status-gradient-20261225 状态栏透明，背景渐变透上去和页面连成一片 --><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="达令"><!-- icon-distinct-20261225 达令粉红气泡图标，与后台/心恋区分 --><link rel="icon" type="image/png" href="icon-dailing-192.png"><link rel="apple-touch-icon" href="icon-dailing-180.png"><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://kdxveegbjsvdtcgrmtan.supabase.co" crossorigin><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2">
+<title>达令代聊助手</title><link rel="manifest" href="manifest.json"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><!-- dailing-status-gradient-20261225 状态栏透明，背景渐变透上去和页面连成一片 --><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="达令"><!-- icon-distinct-20261225 达令粉红气泡图标，与后台/心恋区分 --><link rel="icon" type="image/png" href="icon-dailing-192.png"><link rel="apple-touch-icon" href="icon-dailing-180.png"><meta name="theme-color" content="#ffeef4">
+<link rel="preconnect" href="https://kdxveegbjsvdtcgrmtan.supabase.co" crossorigin><script src="vendor/supabase-2.121.0.min.js">
 </script>
 <style>
 *{box-sizing:border-box}body{margin:0;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:#fff5f7;color:#222}
@@ -267,7 +268,7 @@ body{min-height:0!important}
 #resetMsg .err,#resetMsg .ok,#authMsg .err,#authMsg .ok{display:block;line-height:1.6;margin-top:8px}
 #forgotBtn{min-height:36px}
 #resetPanel input{width:100%}
-</style><link rel="apple-touch-startup-image" media="(device-width:430px) and (device-height:932px) and (-webkit-device-pixel-ratio:3)" href="splash-1290x2796.png"><link rel="apple-touch-startup-image" media="(device-width:393px) and (device-height:852px) and (-webkit-device-pixel-ratio:3)" href="splash-1179x2556.png"><link rel="apple-touch-startup-image" media="(device-width:428px) and (device-height:926px) and (-webkit-device-pixel-ratio:3)" href="splash-1284x2778.png"><link rel="apple-touch-startup-image" media="(device-width:390px) and (device-height:844px) and (-webkit-device-pixel-ratio:3)" href="splash-1170x2532.png"><link rel="apple-touch-startup-image" media="(device-width:375px) and (device-height:812px) and (-webkit-device-pixel-ratio:3)" href="splash-1125x2436.png"><link rel="apple-touch-startup-image" media="(device-width:414px) and (device-height:896px) and (-webkit-device-pixel-ratio:3)" href="splash-1242x2688.png"><link rel="apple-touch-startup-image" media="(device-width:414px) and (device-height:896px) and (-webkit-device-pixel-ratio:2)" href="splash-828x1792.png"><link rel="apple-touch-startup-image" media="(device-width:375px) and (device-height:667px) and (-webkit-device-pixel-ratio:2)" href="splash-750x1334.png"></head><body><div class="wrap">
+</style><link rel="apple-touch-startup-image" href="splash.png"></head><body><div class="wrap">
 <h1>💌 达令代聊助手</h1>
 <!--dailing-swipe-noheader-20261225 顶部只留标题-->
 
@@ -326,7 +327,7 @@ body{min-height:0!important}
     <div class="card payCard memberCard" data-item="standard"><div class="payHead" style="cursor:pointer"><div class="memberHead"><b>标准版</b><div class="price">¥99<span>/月</span></div></div><div class="memberDesc">5 个窗口 · 每天 300 次建议</div><div class="memberPayLink">点开付款开通 <span class="payChev">›</span></div></div>
       <div class="payPanel hide" style="text-align:center;margin-top:12px">
         <div class="sub">微信扫码付 <b style="color:#ff4d7e;font-size:18px">¥99</b>（1个月），<b>备注你的注册邮箱 + 标准版</b></div>
-        <img src="pay-qr.jpg" alt="微信收款码" style="width:220px;max-width:70vw;height:auto;border-radius:16px;background:#fff;padding:8px;box-sizing:border-box">
+        <img loading="lazy" decoding="async" src="pay-qr.jpg" alt="微信收款码" style="width:220px;max-width:70vw;height:auto;border-radius:16px;background:#fff;padding:8px;box-sizing:border-box">
         <div class="sub" style="font-size:12px">本机付款：长按保存图片，再到微信「扫一扫」从相册选取。个人收款码点开不能直接跳转付款。</div>
         <div style="text-align:left"><div class="sub" style="margin:8px 0 2px">付完上传付款截图（必填，没付款不能提交）</div>
         <input class="payProof" type="file" accept="image/*">
@@ -336,7 +337,7 @@ body{min-height:0!important}
     <div class="card payCard memberCard" data-item="pro"><div class="payHead" style="cursor:pointer"><div class="memberHead"><b>专业版</b><div class="price">¥199<span>/月</span></div></div><div class="memberDesc">不限窗口 · 每天 1000 次建议</div><div class="memberPayLink">点开付款开通 <span class="payChev">›</span></div></div>
       <div class="payPanel hide" style="text-align:center;margin-top:12px">
         <div class="sub">微信扫码付 <b style="color:#ff4d7e;font-size:18px">¥199</b>（1个月），<b>备注你的注册邮箱 + 专业版</b></div>
-        <img src="pay-qr.jpg" alt="微信收款码" style="width:220px;max-width:70vw;height:auto;border-radius:16px;background:#fff;padding:8px;box-sizing:border-box">
+        <img loading="lazy" decoding="async" src="pay-qr.jpg" alt="微信收款码" style="width:220px;max-width:70vw;height:auto;border-radius:16px;background:#fff;padding:8px;box-sizing:border-box">
         <div class="sub" style="font-size:12px">本机付款：长按保存图片，再到微信「扫一扫」从相册选取。个人收款码点开不能直接跳转付款。</div>
         <div style="text-align:left"><div class="sub" style="margin:8px 0 2px">付完上传付款截图（必填，没付款不能提交）</div>
         <input class="payProof" type="file" accept="image/*">
@@ -884,7 +885,7 @@ $("resetPasswordBtn").onclick=async()=>{ /*dailing-forgot-password-20261225 等�
         headers:{"apikey":SUPABASE_ANON_KEY,
           "Authorization":"Bearer "+recoveryUrlParams.access_token,
           "Content-Type":"application/json"},
-        body:JSON.stringify({password:p1})});
+        body:JSON.stringify({password:p1}),signal:(typeof AbortSignal!=="undefined"&&AbortSignal.timeout)?AbortSignal.timeout(15000):undefined});
       const body=await resp.json().catch(()=>({}));
       if(resp.ok){data={user:body};error=null;}
       else error={code:body.error_code||body.code||resp.status,
@@ -985,9 +986,11 @@ async function refreshSupportUnread(){try{const{data}=await sb.rpc("dl_support_u
   const n=data||0,b=$("supportBadge");b.textContent=n?(n>99?"99+":n):"";b.classList.toggle("hide",!n); /*dailing-badge-zero-20261225 没消息角标清空隐藏，不显示0*/
   document.title=n?`(${n}) 达令代聊助手 · 客服回复`:"达令代聊助手";}catch(e){}}
 async function loadSupport(){const{data,error}=await sb.rpc("dl_support_my");if(error)return;
-  $("supportMsgs").innerHTML=(data||[]).map(m=>`<div class="supRow ${m.from_admin?"her":"me"}"><div class="msg ${m.from_admin?"her":"me"}">${esc(m.body)}</div><div class="histTime">${m.from_admin?"客服":"我"} · ${fmtTime(m.created_at)}</div></div>`).join("") /*dailing-support-bubble-20261225*/
+  const _box=$("supportMsgs"),_near=_box.scrollHeight-_box.scrollTop-_box.clientHeight<120; /*perf-20261231 未变不重绘、上滑看历史不拽回*/
+  const _html=(data||[]).map(m=>`<div class="supRow ${m.from_admin?"her":"me"}"><div class="msg ${m.from_admin?"her":"me"}">${esc(m.body)}</div><div class="histTime">${m.from_admin?"客服":"我"} · ${fmtTime(m.created_at)}</div></div>`).join("") /*dailing-support-bubble-20261225*/
    ||'<div class="sub">有问题直接留言，客服看到会回复。付款后记得在会员页上传截图提交开通。</div>';
-  $("supportMsgs").scrollTop=$("supportMsgs").scrollHeight;refreshSupportUnread();}
+  if(_box._perfSig!==_html){_box._perfSig=_html;_box.innerHTML=_html;if(_near)_box.scrollTop=_box.scrollHeight;}
+  refreshSupportUnread();}
 function closeSupportCleanup(){supportOpen=false;clearInterval(supportTimer);refreshSupportUnread();} /*dailing-ios-nav-20261225*/
 function openSupport(){if(supportOpen)return;supportOpen=true;loadSupport(); /*dailing-ios-nav-20261225 客服push滑入，旧页左移变暗*/
   clearInterval(supportTimer);supportTimer=setInterval(()=>{if(supportOpen)loadSupport();},8000);
@@ -1669,7 +1672,7 @@ body{background:radial-gradient(420px 320px at 12% 0%,rgba(255,120,170,.38),tran
  }
  function fetchResult(token,pop){
   if(!token)return Promise.resolve(false);
-  return fetch(SUPABASE_URL+"/functions/v1/dl-udid?action=result&t="+encodeURIComponent(token))
+  return fetch(SUPABASE_URL+"/functions/v1/dl-udid?action=result&t="+encodeURIComponent(token),{signal:(typeof AbortSignal!=="undefined"&&AbortSignal.timeout)?AbortSignal.timeout(15000):undefined}) /*perf-20261231 轮询fetch超时兜底，防请求堆积*/
    .then(function(r){return r.json();})
    .then(function(d){
     if(d&&d.udid&&UDID_RE.test(d.udid)){showUdid(d.udid,infoText(d),pop,token);setUdidState(d.status,d.reject_reason);return true;}

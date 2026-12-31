@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="utf-8"><!--anti-white-flash--><meta name="theme-color" content="#edcde5"><style>html,body{background-color:#edcde5!important}</style>
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="format-detection" content="telephone=no">
 <title>达令代聊助手 · 管理后台</title><link rel="manifest" href="admin-manifest.json"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><!-- dailing-status-gradient-20261225 dailing-admin-status-gradient-20261225 状态栏透明，背景渐变透上去和页面连成一片 --><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="达令管理"><!-- icon-distinct-20261225 达令管理墨绿气泡图标，与用户端区分 --><link rel="icon" type="image/png" href="icon-dailing-admin-192.png"><link rel="apple-touch-icon" href="icon-dailing-admin-180.png"><!-- dailing-admin-status2-20261225 Safari状态栏同色融合：theme-color取页面顶边粉紫 --><meta name="color-scheme" content="light">
-<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://kdxveegbjsvdtcgrmtan.supabase.co" crossorigin><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<link rel="preconnect" href="https://kdxveegbjsvdtcgrmtan.supabase.co" crossorigin><script src="vendor/supabase-2.121.0.min.js"></script>
 <style>
 *{box-sizing:border-box}body{margin:0;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:#fff5f7;color:#222}
 .wrap{width:100%;max-width:720px;margin:0 auto;padding:16px 14px 60px}
@@ -1001,7 +1001,7 @@ $("resetPasswordBtn").onclick=async()=>{ /*dailing-admin-forgot-20261225 等会�
         headers:{"apikey":SUPABASE_ANON_KEY,
           "Authorization":"Bearer "+recoveryUrlParams.access_token,
           "Content-Type":"application/json"},
-        body:JSON.stringify({password:p1})});
+        body:JSON.stringify({password:p1}),signal:(typeof AbortSignal!=="undefined"&&AbortSignal.timeout)?AbortSignal.timeout(15000):undefined});
       const body=await resp.json().catch(()=>({}));
       if(resp.ok){data={user:body};error=null;}
       else error={code:body.error_code||body.code||resp.status,
@@ -1103,13 +1103,15 @@ async function loadPayRequests(){
   $("payBadge").textContent=pending?pending+" 条待开通":"";
   $("payBadge").classList.toggle("hide",!pending);
   window._dlPending=pending;dlAdminTitle();
+  const _psig=JSON.stringify(data.map(r=>[r.id,r.status,r.proof_path,r.reject_reason]))+"@"+Math.floor(Date.now()/1800000); /*perf-20261231 未变不重绘也不重复要签名链接*/
+  if($("payList")._perfSig===_psig)return;$("payList")._perfSig=_psig;
   if(!data.length){$("payList").innerHTML='<span class="sub">暂无申请</span>';return;}
   const proofUrls={};
   await Promise.all(data.filter(r=>r.proof_path).map(async r=>{
     const {data:sd}=await sb.storage.from("payment-proofs").createSignedUrl(r.proof_path,3600);
     if(sd)proofUrls[r.id]=sd.signedUrl;}));
   $("payList").innerHTML=data.map(r=>`<div class="row payRow" style="align-items:center">
-    ${proofUrls[r.id]?`<a href="${esc(proofUrls[r.id])}" target="_blank" rel="noopener" style="flex:0 0 auto"><img src="${esc(proofUrls[r.id])}" alt="付款截图" style="width:54px;height:54px;object-fit:cover;border-radius:10px"></a>`:'<span class="sub" style="flex:0 0 auto">无截图</span>'}
+    ${proofUrls[r.id]?`<a href="${esc(proofUrls[r.id])}" target="_blank" rel="noopener" style="flex:0 0 auto"><img loading="lazy" decoding="async" src="${esc(proofUrls[r.id])}" alt="付款截图" style="width:54px;height:54px;object-fit:cover;border-radius:10px"></a>`:'<span class="sub" style="flex:0 0 auto">无截图</span>'}
     <span style="flex:1"><b>${esc(r.email)}</b><br><span class="sub">${PAY_NAMES[r.item]||r.item} · 应付 ¥${r.amount_yuan} · ${fmtTime(r.created_at)} · ${PAY_STATUS[r.status]||r.status}${r.status==="rejected"&&r.reject_reason?`<br><span class="err">驳回原因：${esc(r.reject_reason)}</span>`:""}</span></span>
     ${r.status==="pending"?`<button class="small" data-pay-ok="${r.id}" style="flex:0 0 auto">一键开通</button>
     <button class="ghost small" data-pay-no="${r.id}" style="flex:0 0 auto">驳回</button>`:""}
@@ -1141,6 +1143,8 @@ async function loadUdidRequests(){
   $("udidBadge").textContent=pending?pending+" 条待确认":"";
   $("udidBadge").classList.toggle("hide",!pending);
   window._dlUdidPending=pending;dlAdminTitle();
+  const _usig=JSON.stringify((data||[]).map(r=>[r.token,r.status,r.reviewed_at,r.reject_reason])); /*perf-20261231 未变不重绘*/
+  if($("udidList")._perfSig===_usig)return;$("udidList")._perfSig=_usig;
   if(!data||!data.length){$("udidList").innerHTML='<span class="sub">暂无 UDID 申请，用户在会员页获取 UDID 上传后会出现在这里。</span>';return;}
   $("udidList").innerHTML=data.map(r=>`<div class="userRow" style="margin:6px 0">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
@@ -1195,6 +1199,8 @@ async function loadSupportThreads(){
   $("supListBadge").classList.toggle("hide",!unread);
   /*dailing-admin-support-list-20261225 入口副标题*/
   $("supEntrySub").textContent=(data||[]).length?("共 "+data.length+" 个会话"+(unread?" · "+unread+" 条未读":"")+"，点开看"):"暂无客服消息，点开看";
+  const _tsig=JSON.stringify((data||[]).map(t=>[t.user_id,t.unread,t.last_at,t.last_body])); /*perf-20261231 未变不重绘*/
+  if($("supList")._perfSig===_tsig)return;$("supList")._perfSig=_tsig;
   $("supList").innerHTML=(data||[]).map(t=>`<div class="userRow supThread" data-sup="${t.user_id}" data-email="${esc(t.email)}">
     <b>${esc(t.email)}</b>${t.unread?` <span class="supNumBadge">${t.unread>99?"99+":t.unread}</span>`:""}<!--dailing-admin-support-badge-20261225-->
     <div class="sub">${esc((t.last_body||"").slice(0,60))} · ${fmtTime(t.last_at)}</div></div>`).join("")
@@ -1204,9 +1210,9 @@ async function loadSupportThread(){if(!supUser)return;
   const box=$("supMsgs"),nearBottom=box.scrollHeight-box.scrollTop-box.clientHeight<120;
   const{data,error}=await sb.rpc("dl_admin_support_thread",{p_user_id:supUser});if(error||!supUser)return;
   /*dailing-admin-support-page-20261225 气泡贴合内容+时间在气泡外*/
-  box.innerHTML=(data||[]).map(m=>`<div class="supRow ${m.from_admin?"me":"her"}"><div class="msg ${m.from_admin?"me":"her"}">${esc(m.body)}</div><div class="supTime">${m.from_admin?"客服":"用户"} · ${fmtTime(m.created_at)}</div></div>`).join("")
+  const _html=(data||[]).map(m=>`<div class="supRow ${m.from_admin?"me":"her"}"><div class="msg ${m.from_admin?"me":"her"}">${esc(m.body)}</div><div class="supTime">${m.from_admin?"客服":"用户"} · ${fmtTime(m.created_at)}</div></div>`).join("")
    ||'<div class="sub">暂无消息</div>';
-  if(nearBottom)box.scrollTop=box.scrollHeight;
+  if(box._perfSig!==supUser+"|"+_html){box._perfSig=supUser+"|"+_html;box.innerHTML=_html;if(nearBottom)box.scrollTop=box.scrollHeight;} /*perf-20261231 未变不重绘*/
   loadSupportThreads();}
 function openSupportThread(uid,email){ /*dailing-ios-nav-20261225 点会话push滑入聊天，列表左移变暗留在下面*/
   if(Date.now()-supClosedAt<700)return; /*dailing-admin-support-page-20261225 防右滑松手残留点击重开*/
